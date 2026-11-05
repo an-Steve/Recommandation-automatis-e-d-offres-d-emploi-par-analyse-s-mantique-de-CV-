@@ -92,7 +92,17 @@ cv_uploads/
 *-checkpoint.ipynb
 
 # ------------------------------------------------------------------------------
-# 9. IDE, Éditeurs & Systèmes d'Exploitation
+# 9. Frontend (Node.js & React / Vite)
+# ------------------------------------------------------------------------------
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ------------------------------------------------------------------------------
+# 10. IDE, Éditeurs & Systèmes d'Exploitation
 # ------------------------------------------------------------------------------
 .vscode/
 .idea/

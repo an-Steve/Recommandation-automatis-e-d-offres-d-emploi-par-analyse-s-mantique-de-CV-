@@ -480,3 +480,185 @@ def enrich_pending_jobs():
         return jsonify({"status": "error", "error": str(e)}), 500
     finally:
         db.close()
+
+
+# ------------------------------------------------------------------------------
+# 8. Phase 4 : Endpoints Recommandation & Matching Hybride (UI / Frontend)
+# ------------------------------------------------------------------------------
+_HYBRID_ENGINE = None
+_CV_ENRICHER = None
+
+def _get_engine():
+    global _HYBRID_ENGINE
+    if _HYBRID_ENGINE is None:
+        from src.matching.hybrid_engine import HybridEngine
+        _HYBRID_ENGINE = HybridEngine()
+    return _HYBRID_ENGINE
+
+def _get_enricher():
+    global _CV_ENRICHER
+    if _CV_ENRICHER is None:
+        from src.parsers.cv_enricher import CvEnricher
+        _CV_ENRICHER = CvEnricher()
+    return _CV_ENRICHER
+
+
+@api_bp.route("/candidates", methods=["GET"])
+def list_candidates():
+    """
+    Retourne la liste des 66 profils candidats pré-parsés du dataset.
+    Permet une sélection instantanée dans l'interface sans ré-uploader de PDF.
+    """
+    import json
+    from pathlib import Path
+    json_dir = Path("data/processed/cvs/json")
+    if not json_dir.exists():
+        return jsonify({"candidates": []}), 200
+
+    candidates_summary = []
+    for f in sorted(json_dir.glob("*.json")):
+        try:
+            with open(f, "r", encoding="utf-8") as fp:
+                data = json.load(fp)
+            candidates_summary.append({
+                "id": data.get("id", f.stem),
+                "nom": data.get("nom", "Candidat"),
+                "poste_cible": data.get("poste_cible") or data.get("domaine_cible") or "Non spécifié",
+                "type_contrat_cible": data.get("type_contrat_cible") or "Indifférent",
+                "secteur_cible": data.get("secteur_cible") or "Transverse",
+                "niveau_etude_max": data.get("niveau_etude_max", 0),
+                "skills_count": len(data.get("hard_skills", [])),
+                "top_skills": data.get("hard_skills", [])[:5]
+            })
+        except Exception as e:
+            logger.warning(f"Impossible de lire le profil {f}: {e}")
+
+    return jsonify({
+        "status": "success",
+        "total": len(candidates_summary),
+        "candidates": candidates_summary
+    }), 200
+
+
+@api_bp.route("/candidates/<candidate_id>", methods=["GET"])
+def get_candidate_details(candidate_id):
+    """Retourne l'intégralité du profil structuré d'un candidat par son ID."""
+    import json
+    from pathlib import Path
+    json_file = Path("data/processed/cvs/json") / f"{candidate_id}.json"
+    if not json_file.exists():
+        return jsonify({"status": "error", "message": f"Candidat '{candidate_id}' introuvable"}), 404
+
+    with open(json_file, "r", encoding="utf-8") as fp:
+        data = json.load(fp)
+    return jsonify({"status": "success", "candidate": data}), 200
+
+
+@api_bp.route("/match/candidate/<candidate_id>", methods=["POST"])
+def match_existing_candidate(candidate_id):
+    """
+    Exécute le matching hybride pour un candidat déjà parsé dans la base JSON.
+    Retourne les Top-5 recommandations en < 50 ms.
+    """
+    import json
+    from pathlib import Path
+    from src.parsers.candidate_profile import CandidateProfile
+
+    json_file = Path("data/processed/cvs/json") / f"{candidate_id}.json"
+    if not json_file.exists():
+        return jsonify({"status": "error", "message": f"Candidat '{candidate_id}' introuvable"}), 404
+
+    try:
+        with open(json_file, "r", encoding="utf-8") as fp:
+            data = json.load(fp)
+        candidate = CandidateProfile(**data)
+
+        engine = _get_engine()
+        top_k = request.args.get("top_k", default=5, type=int)
+        result = engine.recommend_jobs_for_candidate(candidate, top_k=top_k)
+
+        return jsonify({
+            "status": "success",
+            "candidate": candidate.model_dump(),
+            "result": result.model_dump()
+        }), 200
+    except Exception as e:
+        logger.error(f"Erreur matching candidat {candidate_id}: {e}")
+        return jsonify({"status": "error", "error": str(e)}), 500
+
+
+@api_bp.route("/match/upload", methods=["POST"])
+def match_uploaded_cv():
+    """
+    Endpoint principal pour l'UI : Ingestion d'un nouveau CV PDF via Drag & Drop.
+    1. Parse le PDF (Docling + GLiNER) en profil CandidateProfile.
+    2. Exécute le matching hybride (Filtres, ChromaDB, bm25s, FlashRank).
+    3. Retourne le profil extrait et les Top recommandations avec Skill Gaps.
+    """
+    import os
+    from werkzeug.utils import secure_filename
+    from pathlib import Path
+
+    if "file" not in request.files:
+        return jsonify({"status": "error", "message": "Aucun fichier transmis dans la requête"}), 400
+
+    file = request.files["file"]
+    if file.filename == "":
+        return jsonify({"status": "error", "message": "Nom de fichier vide"}), 400
+
+    if not file.filename.lower().endswith(".pdf"):
+        return jsonify({"status": "error", "message": "Seuls les fichiers PDF sont acceptés"}), 400
+
+    upload_dir = Path("data/uploads")
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    filename = secure_filename(file.filename)
+    saved_path = upload_dir / filename
+    file.save(str(saved_path))
+
+    try:
+        enricher = _get_enricher()
+        candidate = enricher.enrich_cv_from_pdf(saved_path)
+
+        engine = _get_engine()
+        top_k = request.args.get("top_k", default=5, type=int)
+        result = engine.recommend_jobs_for_candidate(candidate, top_k=top_k)
+
+        return jsonify({
+            "status": "success",
+            "candidate": candidate.model_dump(),
+            "result": result.model_dump()
+        }), 200
+    except Exception as e:
+        logger.error(f"Erreur traitement CV uploadé: {e}")
+        return jsonify({"status": "error", "error": str(e)}), 500
+
+
+@api_bp.route("/match/explain", methods=["POST"])
+def explain_job_match():
+    """
+    Génère à la demande l'explication conversationnelle détaillée par le SLM local Qwen 2.5.
+    """
+    from src.parsers.candidate_profile import CandidateProfile
+    from src.matching.schemas import JobRecommendation
+    from src.matching.explainer import MatchExplainer
+
+    body = request.get_json(force=True, silent=True) or {}
+    cand_data = body.get("candidate")
+    rec_data = body.get("recommendation")
+
+    if not cand_data or not rec_data:
+        return jsonify({"status": "error", "message": "Données 'candidate' et 'recommendation' requises"}), 400
+
+    try:
+        candidate = CandidateProfile(**cand_data)
+        rec = JobRecommendation(**rec_data)
+        llm_text = MatchExplainer.generate_llm_explanation(candidate, rec, max_tokens=120)
+
+        return jsonify({
+            "status": "success",
+            "job_id": rec.job_id,
+            "explanation": llm_text
+        }), 200
+    except Exception as e:
+        logger.error(f"Erreur explicabilité LLM: {e}")
+        return jsonify({"status": "error", "error": str(e)}), 500
