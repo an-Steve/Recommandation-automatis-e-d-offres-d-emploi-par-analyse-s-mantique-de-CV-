@@ -10,7 +10,8 @@ import {
   User, 
   CheckCircle2, 
   Layers,
-  Briefcase
+  Briefcase,
+  Globe
 } from "lucide-react";
 
 export default function Sidebar({ 
@@ -21,6 +22,7 @@ export default function Sidebar({
   onLogout 
 }) {
   const navItems = [
+    { id: "intro", label: "Intro 3D Globe Mesh", icon: Globe },
     { id: "landing", label: "Accueil & Concept", icon: Home },
     { id: "dashboard", label: "Dashboard Matching", icon: LayoutDashboard },
     { id: "settings", label: "Mon Compte & Préférences", icon: Settings },
@@ -47,7 +49,7 @@ export default function Sidebar({
         {/* Navigation list */}
         <div className="p-3">
           <div className="px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-            Plateforme
+            Navigation
           </div>
           <nav className="space-y-1">
             {navItems.map((item) => {
@@ -57,7 +59,7 @@ export default function Sidebar({
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                     isActive
                       ? "bg-zinc-800 text-white shadow-sm font-semibold border border-zinc-700/60"
                       : "text-zinc-300 hover:text-white hover:bg-zinc-900"
@@ -116,7 +118,7 @@ export default function Sidebar({
             <button
               onClick={onLogout}
               title="Se déconnecter"
-              className="p-1.5 text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 rounded-lg transition-colors"
+              className="p-1.5 text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -124,7 +126,7 @@ export default function Sidebar({
         ) : (
           <button
             onClick={onOpenAuth}
-            className="w-full py-2.5 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-semibold text-xs transition-colors flex items-center justify-center gap-2 shadow-sm"
+            className="w-full py-2.5 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-semibold text-xs transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
             Connexion / Inscription

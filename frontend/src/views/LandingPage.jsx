@@ -1,4 +1,5 @@
 import React from "react";
+import GlobeMesh from "../components/GlobeMesh";
 import { 
   Sparkles, 
   ArrowRight, 
@@ -12,10 +13,11 @@ import {
   Layers, 
   Bot, 
   BarChart3,
-  ExternalLink
+  ExternalLink,
+  Globe
 } from "lucide-react";
 
-export default function LandingPage({ onGoToDashboard, onOpenAuth }) {
+export default function LandingPage({ onGoToDashboard, onOpenAuth, onOpenIntro }) {
   const steps = [
     {
       num: "01",
@@ -68,48 +70,78 @@ export default function LandingPage({ onGoToDashboard, onOpenAuth }) {
         {/* Glow background */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-emerald-500/10 blur-[120px] rounded-full pointer-events-none -z-10" />
 
-        <div className="flex flex-col items-center text-center max-w-3xl mx-auto">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 mb-8 shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span className="font-semibold text-emerald-400">Phase 4 Active</span>
-            <span className="text-zinc-600">|</span>
-            <span>Architecture Catalyst SaaS & Matching Hybride</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Hero Left Content */}
+          <div className="lg:col-span-7 flex flex-col items-start text-left">
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 mb-6 shadow-xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span className="font-semibold text-emerald-400">OriginKit DA & Catalyst</span>
+              <span className="text-zinc-600">|</span>
+              <span>Matching Hybride & SLM</span>
+            </div>
+
+            {/* Headline */}
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
+              Le matching intelligent pour les talents de la{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">
+                Data & de l'IA
+              </span>
+            </h1>
+
+            {/* Subheading */}
+            <p className="mt-5 text-base sm:text-lg text-zinc-400 max-w-xl leading-relaxed">
+              Déposez votre CV, laissez notre moteur multi-niveaux analyser votre parcours et classer <strong className="text-zinc-200">829 offres réelles</strong> du marché par ordre de pertinence absolue, avec explicabilité complète et analyse des écarts de compétences.
+            </p>
+
+            {/* CTA Buttons */}
+            <div className="mt-8 flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+              <button
+                onClick={onGoToDashboard}
+                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2.5 cursor-pointer"
+              >
+                <span>Accéder au Dashboard</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              
+              {onOpenIntro && (
+                <button
+                  onClick={onOpenIntro}
+                  className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Globe className="w-4 h-4 text-emerald-400" />
+                  <span>Voir l'Intro 3D Mesh</span>
+                </button>
+              )}
+
+              <button
+                onClick={onOpenAuth}
+                className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>Tester un profil</span>
+              </button>
+            </div>
           </div>
 
-          {/* Headline */}
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
-            Le matching intelligent pour les talents de la{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-sky-400">
-              Data & de l'IA
-            </span>
-          </h1>
-
-          {/* Subheading */}
-          <p className="mt-6 text-base sm:text-lg text-zinc-400 max-w-2xl leading-relaxed">
-            Déposez votre CV, laissez notre moteur multi-niveaux analyser votre parcours et classer <strong className="text-zinc-200">829 offres réelles</strong> du marché par ordre de pertinence absolue, avec explicabilité complète et analyse des écarts de compétences.
-          </p>
-
-          {/* CTA Buttons */}
-          <div className="mt-10 flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
-            <button
-              onClick={onGoToDashboard}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2.5 cursor-pointer"
-            >
-              <span>Accéder au Dashboard de Matching</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onOpenAuth}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-medium text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>Créer un compte ou Tester un profil</span>
-            </button>
+          {/* Hero Right: Interactive 3D Globe Mesh Card */}
+          <div className="lg:col-span-5 relative flex items-center justify-center">
+            <div className="w-full h-[400px] sm:h-[460px] rounded-3xl bg-zinc-900/50 border border-zinc-800/80 p-2 overflow-hidden relative group">
+              <div className="absolute top-4 left-4 z-10 flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-950/80 border border-zinc-800 text-[11px] font-mono text-zinc-400 backdrop-blur-md">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <span>3D GLOBE MESH • LIVE INTERACTION</span>
+              </div>
+              <GlobeMesh className="rounded-2xl" />
+              <div className="absolute bottom-4 inset-x-4 text-center z-10 pointer-events-none">
+                <span className="text-[11px] text-zinc-400 font-mono bg-zinc-950/80 px-3 py-1 rounded-full border border-zinc-800/80">
+                  Déplacez le curseur pour explorer le réseau
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Live Metrics Grid */}
-        <div className="mt-20 grid grid-cols-2 lg:grid-cols-4 gap-4 p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 backdrop-blur-sm">
+        <div className="mt-16 grid grid-cols-2 lg:grid-cols-4 gap-4 p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 backdrop-blur-sm">
           <div className="text-center p-3 border-r border-zinc-800/60 last:border-none">
             <div className="text-3xl font-extrabold text-white tracking-tight">829</div>
             <div className="text-xs text-zinc-400 mt-1">Offres Réelles Indexées</div>
@@ -123,7 +155,7 @@ export default function LandingPage({ onGoToDashboard, onOpenAuth }) {
             <div className="text-xs text-zinc-400 mt-1">Conformité des Contrats</div>
           </div>
           <div className="text-center p-3">
-            <div className="text-3xl font-extrabold text-sky-400 tracking-tight">&lt; 50ms</div>
+            <div className="text-3xl font-extrabold text-cyan-400 tracking-tight">&lt; 50ms</div>
             <div className="text-xs text-zinc-400 mt-1">Latence Hybride RRF</div>
           </div>
         </div>
@@ -190,7 +222,7 @@ export default function LandingPage({ onGoToDashboard, onOpenAuth }) {
       {/* Footer */}
       <footer className="mt-auto py-8 border-t border-zinc-900 text-center text-xs text-zinc-400">
         <p>Projet Universel de Recrutement IA — Master 2 IA 2024-2026</p>
-        <p className="mt-1 text-[11px] text-zinc-500">Moteur propulsé par Docling, GLiNER, FastEmbed, ChromaDB, bm25s, FlashRank et Qwen 2.5.</p>
+        <p className="mt-1 text-[11px] text-zinc-400">Moteur propulsé par OriginKit 3D Mesh, Docling, GLiNER, FastEmbed, ChromaDB, bm25s, FlashRank et Qwen 2.5.</p>
       </footer>
     </div>
   );

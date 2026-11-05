@@ -9,6 +9,8 @@ export default function Navbar({
 }) {
   const getTabLabel = () => {
     switch (activeTab) {
+      case "intro":
+        return "Intro 3D Globe Mesh";
       case "landing":
         return "Accueil & Présentation";
       case "dashboard":

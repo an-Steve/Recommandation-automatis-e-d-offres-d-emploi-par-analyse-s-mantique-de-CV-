@@ -6,13 +6,15 @@ import DropZone3D from "./components/DropZone3D";
 import CandidateCard from "./components/CandidateCard";
 import JobCard from "./components/JobCard";
 import AuthModal from "./components/AuthModal";
+import IntroScreen from "./views/IntroScreen";
 import LandingPage from "./views/LandingPage";
 import SettingsPage from "./views/SettingsPage";
 import { api } from "./services/api";
 import { Loader2, Sparkles, Filter, Clock, AlertCircle, ArrowRight, UserCheck } from "lucide-react";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("dashboard"); // 'landing' | 'dashboard' | 'settings'
+  // L'application s'ouvre sur l'écran d'introduction 3D Globe Mesh OriginKit
+  const [activeTab, setActiveTab] = useState("intro"); // 'intro' | 'landing' | 'dashboard' | 'settings'
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState({
     name: "Ahounou Evrard",
@@ -121,6 +123,12 @@ export default function App() {
     setCurrentUser(null);
   };
 
+  // 1. Écran d'Intro 3D Globe Mesh OriginKit plein écran
+  if (activeTab === "intro") {
+    return <IntroScreen onEnter={() => setActiveTab("landing")} />;
+  }
+
+  // 2. Application SaaS Catalyst complète (Sidebar + Header + Vues)
   return (
     <div className="min-h-screen bg-zinc-100 flex flex-row font-sans text-zinc-900 selection:bg-emerald-500/20 selection:text-emerald-900">
       {/* Sidebar Catalyst Analytics */}
@@ -146,6 +154,7 @@ export default function App() {
           <LandingPage
             onGoToDashboard={() => setActiveTab("dashboard")}
             onOpenAuth={() => setIsAuthOpen(true)}
+            onOpenIntro={() => setActiveTab("intro")}
           />
         )}
 
@@ -171,7 +180,7 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setIsAuthOpen(true)}
-                  className="px-3 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700 transition-colors shadow-2xs"
+                  className="px-3 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700 transition-colors shadow-2xs cursor-pointer"
                 >
                   Changer de profil
                 </button>
