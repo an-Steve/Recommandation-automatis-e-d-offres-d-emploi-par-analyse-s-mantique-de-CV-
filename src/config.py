@@ -15,10 +15,11 @@ class Settings(BaseSettings):
     # 2. Base de Données PostgreSQL
     DATABASE_URL: str = ""
 
-    # 3. Base Vectorielle ChromaDB
+    # 3. Base Vectorielle ChromaDB & Index Lexical BM25
     CHROMA_PERSIST_DIR: str = "./data/chromadb"
     CHROMA_COLLECTION_OFFRES: str = "offres"
     CHROMA_COLLECTION_CANDIDATS: str = "candidats"
+    BM25_INDEX_DIR: str = "./data/indices/bm25_offres"
 
     # 4. Modèles IA, Embeddings & Matériel (Dossier local models/ exclu de Git)
     MODELS_DIR: str = "./models"
