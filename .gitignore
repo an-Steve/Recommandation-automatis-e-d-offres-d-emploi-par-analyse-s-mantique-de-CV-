@@ -41,6 +41,7 @@ htmlcov/
 # 4. Données Locales, Bases Vectorielles & Exports CSV/SQL
 # ------------------------------------------------------------------------------
 data/
+datasets/
 *.sqlite3
 *.db
 *.csv
@@ -54,7 +55,8 @@ chroma.sqlite3
 # 5. Caches IA, Poids de Modèles & Frameworks (Docling, HuggingFace, Ollama)
 # ------------------------------------------------------------------------------
 .cache/
-models/
+models/*
+!models/.gitkeep
 huggingface/
 .huggingface/
 docling/
@@ -94,6 +96,7 @@ cv_uploads/
 # ------------------------------------------------------------------------------
 .vscode/
 .idea/
+.agents/
 *.swp
 *.swo
 *~

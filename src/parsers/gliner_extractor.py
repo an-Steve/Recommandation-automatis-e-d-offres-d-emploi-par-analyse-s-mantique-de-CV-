@@ -193,12 +193,12 @@ class JobRequirementsHeuristic:
     """
 
     DIPLOMA_PATTERNS = [
-        (r"\b(?:bac\s*\+\s*8|doctorat|ph\.?d)\b", 8),
-        (r"\b(?:bac\s*\+\s*5|master(?:\s*2)?|ing[eé]nieur|dipl[oô]me d['’]ing[eé]nieur|m2|dea|dess)\b", 5),
+        (r"\b(?:bac\s*\+\s*8|doctorat|ph\.?d|doctorate)\b", 8),
+        (r"\b(?:bac\s*\+\s*5|master(?:\s*2)?|msc|ing[eé]nieur|dipl[oô]me d['’]ing[eé]nieur|m2|dea|dess|master's(?:\s*degree)?)\b", 5),
         (r"\b(?:bac\s*\+\s*4|master\s*1|m1)\b", 4),
-        (r"\b(?:bac\s*\+\s*3|licence(?:\s*pro)?|bachelor|but)\b", 3),
-        (r"\b(?:bac\s*\+\s*2|bts|dut|deug)\b", 2),
-        (r"\b(?:baccalaur[eé]at|niveau bac)\b", 1),
+        (r"\b(?:bac\s*\+\s*3|licence(?:\s*pro)?|bachelor|but|bsc|bachelor's(?:\s*degree)?)\b", 3),
+        (r"\b(?:bac\s*\+\s*2|bts|dut|deug|associate(?:\s*degree)?)\b", 2),
+        (r"\b(?:baccalaur[eé]at|niveau bac|high\s*school)\b", 1),
     ]
 
     @classmethod

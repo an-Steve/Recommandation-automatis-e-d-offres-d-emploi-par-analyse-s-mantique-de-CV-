@@ -74,6 +74,19 @@ def get_offres_collection() -> Collection:
     )
 
 
+def get_candidats_collection() -> Collection:
+    """
+    Récupère ou crée la collection vectorielle pour les profils candidats.
+    Configure explicitement la distance cosinus HNSW et l'embedding FastEmbed ONNX.
+    """
+    collection_name = getattr(settings, "CHROMA_COLLECTION_CANDIDATS", "candidats")
+    return chroma_client.get_or_create_collection(
+        name=collection_name,
+        embedding_function=get_embedding_function(),
+        metadata={"hnsw:space": "cosine"}
+    )
+
+
 def upsert_job_vector(
     job_id: str,
     document: str,

@@ -3,20 +3,22 @@
 
 Ce document est le **plan d'action pas-à-pas** pour implémenter la première phase opérationnelle :
 1. La création de la base de données relationnelle (**PostgreSQL via pgAdmin**) et vectorielle (**ChromaDB**).
-2. La collecte automatisée d'offres d'emploi via **3 options développées une par une**.
-3. La déduplication, la normalisation des critères et la double indexation synchronisée.
+2. La collecte automatisée d'offres d'emploi multi-sources (**Indeed, LinkedIn via JobSpy, et Adzuna via API REST**).
+3. La déduplication, l'assainissement textuel et la **séparation intelligente des missions par pipeline NLP en cascade à 2 niveaux (Regex + spaCy)**.
+4. L'enrichissement sémantique Zero-Shot (GLiNER multi-v2.1) et la double indexation vectorielle haute performance (FastEmbed ONNX C++).
 
 ---
 
 ## 1. Architecture des Fichiers de la Phase 1
 
-Tous ces fichiers ont été créés vides à la racine du projet et sont prêts à être implémentés :
-
 ```
 Projet_CV/
 ├── .env                             # Vos variables secrètes locales (DATABASE_URL, clés API)
 ├── .env.example                     # Modèle de configuration
-├── requirements.txt                 # Dépendances Python (installées en Phase 0)
+├── requirements.txt                 # Dépendances Python (PyTorch, ChromaDB, spaCy, Ollama)
+├── scripts/
+│   ├── migrate_split_missions.py    # Script de migration rétroactive 'description' vs 'mission'
+│   └── test_spacy_split_preview.py  # Validation visuelle Avant/Après du normaliseur
 ├── src/
 │   ├── __init__.py
 │   ├── config.py                    # Settings Pydantic (device CUDA/CPU, URLs, clés)
@@ -24,18 +26,20 @@ Projet_CV/
 │   │   ├── __init__.py
 │   │   ├── db_session.py            # Moteur & session SQLAlchemy vers PostgreSQL
 │   │   ├── sql_models.py            # Modèles déclaratifs SQLAlchemy (Offre, CVUser, Evaluation)
-│   │   └── vector_store.py          # Client ChromaDB persistant & collection 'offres'
+│   │   ├── vector_store.py          # Client ChromaDB persistant & collection 'offres'
+│   │   └── export_chroma.py         # Script d'audit et export JSON
 │   ├── scrapers/
 │   │   ├── __init__.py
 │   │   ├── base_scraper.py          # Classe abstraite unifiant les scrapers
-│   │   ├── france_travail_api.py    # [Option 1] Connecteur officiel API France Travail
-│   │   ├── jobspy_scraper.py        # [Option 2] Scraper LinkedIn / Indeed
-│   │   └── adzuna_scraper.py        # [Option 3] Connecteur Adzuna
+│   │   ├── jobspy_scraper.py        # Scraper LinkedIn / Indeed
+│   │   ├── adzuna_scraper.py        # Connecteur API REST Adzuna
+│   │   └── daily_scraper.py         # Orchestrateur de collecte quotidienne multi-sources
 │   ├── pipeline/
 │   │   ├── __init__.py
 │   │   ├── deduplication.py         # Calcul du hash MD5 et détection des doublons
-│   │   ├── job_normalizer.py        # Normalisation vers le schéma Pydantic JobOffer
-│   │   └── job_indexer.py           # Orchestrateur d'ingestion (Scrape -> PostgreSQL + ChromaDB)
+│   │   ├── job_normalizer.py        # Normaliseur cascade 2 niveaux (JobTextSanitizer : Regex + spaCy)
+│   │   ├── batch_enrich_jobs.py     # Worker batch d'enrichissement LLM (Llama 3.2 1B)
+│   │   └── job_indexer.py           # Orchestrateur d'ingestion & Gabarit canonique ChromaDB
 │   └── cli/
 │       ├── __init__.py
 │       └── ingest_jobs.py           # Script CLI pour lancer la collecte en terminal
@@ -53,17 +57,12 @@ Projet_CV/
 ```mermaid
 flowchart TD
     E0["Étape 0 : Socle Base de Données\n1. Création projet_cv_db dans pgAdmin\n2. Exécution du script SQL DDL\n3. Modèles Python dans src/database/"]
-    E1["Étape 1 : Option 1 (France Travail)\n1. OAuth2 Client Credentials\n2. Requête /offres/search\n3. Test unitaire"]
-    E2["Étape 2 : Option 2 (JobSpy)\n1. Scraping LinkedIn & Indeed\n2. Gestion des filtres France\n3. Test unitaire"]
-    E3["Étape 3 : Option 3 (Adzuna)\n1. Client REST Adzuna\n2. Récupération des offres tech"]
-    E4["Étape 4 : Déduplication & Normalisation\n1. Calcul job_hash MD5\n2. Extraction niveau d'études & compétences\n3. Validation JobOffer Pydantic"]
-    E5["Étape 5 : Double Indexation & CLI\n1. INSERT PostgreSQL (table offres)\n2. Embedding BGE-M3 (CUDA/CPU)\n3. UPSERT ChromaDB (collection offres)\n4. Commande CLI ingest_jobs.py"]
+    E1["Étape 1 : Collecte Multi-Sources\n1. JobSpy (LinkedIn & Indeed)\n2. API REST Adzuna\n3. Orchestrateur daily_scraper.py"]
+    E2["Étape 2 : Déduplication MD5\n1. Calcul job_hash MD5(company_poste_location)\n2. Filtrage pré-insertion PostgreSQL"]
+    E3["Étape 3 : Normalisation NLP en Cascade (2 Niveaux)\n1. Nettoyage du bruit RH (-33%)\n2. Niveau 1 : Regex Déterministe\n3. Niveau 2 : spaCy fr_core_news_sm\n4. Fallback Honnête anti-hallucination"]
+    E4["Étape 4 : Enrichissement LLM & Double Indexation\n1. Extraction Llama 3.2 1B (Compétences, Bac+X, Exp)\n2. Stockage PostgreSQL (Vérité Terrain)\n3. Gabarit Canonique & Vecteurs ChromaDB (all-minilm)"]
 
-    E0 --> E1
-    E1 --> E2
-    E2 --> E3
-    E3 --> E4
-    E4 --> E5
+    E0 --> E1 --> E2 --> E3 --> E4
 ```
 
 ---
@@ -89,125 +88,40 @@ CREATE TABLE offres (
     id VARCHAR(64) PRIMARY KEY,
     poste VARCHAR(255) NOT NULL,
     company VARCHAR(255) NOT NULL,
+    location VARCHAR(255) DEFAULT 'France',
+    source VARCHAR(50) DEFAULT 'unknown',
+    secteur VARCHAR(50) DEFAULT 'it_data',
     type_de_contrat VARCHAR(50) NOT NULL,
     niveau_etude_min INTEGER DEFAULT 0,
     min_experience_years NUMERIC(4, 1) DEFAULT 0.0,
     competences_necessaires TEXT[] NOT NULL DEFAULT '{}',
     description TEXT NOT NULL,
     mission TEXT NOT NULL,
+    source_url TEXT DEFAULT '',
+    date_posted DATE DEFAULT CURRENT_DATE,
     is_active BOOLEAN DEFAULT TRUE,
+    is_indexed BOOLEAN DEFAULT FALSE,
+    indexed_at TIMESTAMP WITH TIME ZONE DEFAULT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
-
--- 2. Table des Candidats (CVs)
-CREATE TABLE cv_users (
-    id VARCHAR(64) PRIMARY KEY,
-    full_name VARCHAR(255) NOT NULL,
-    email VARCHAR(255),
-    desired_contract_types VARCHAR(50)[] NOT NULL DEFAULT '{}',
-    parcours_academique INTEGER NOT NULL DEFAULT 5,
-    total_experience_years NUMERIC(4, 1) DEFAULT 0.0,
-    competences TEXT[] NOT NULL DEFAULT '{}',
-    experiences_professionnelles JSONB DEFAULT '[]'::jsonb,
-    experiences_universitaires JSONB DEFAULT '[]'::jsonb,
-    raw_markdown TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- 3. Table des Évaluations de Matching (Scores)
-CREATE TABLE evaluations (
-    id SERIAL PRIMARY KEY,
-    cv_user_id VARCHAR(64) NOT NULL REFERENCES cv_users(id) ON DELETE CASCADE,
-    offre_id VARCHAR(64) NOT NULL REFERENCES offres(id) ON DELETE CASCADE,
-    dense_score FLOAT,
-    bm25_score FLOAT,
-    reranker_score FLOAT,
-    final_score INTEGER NOT NULL,
-    matched_skills TEXT[] DEFAULT '{}',
-    missing_skills TEXT[] DEFAULT '{}',
-    justification TEXT,
-    conseils_candidature TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT unique_cv_offre UNIQUE (cv_user_id, offre_id)
-);
-
--- Index pour accélérer les recherches et tris
-CREATE INDEX idx_offres_competences ON offres USING GIN(competences_necessaires);
-CREATE INDEX idx_cv_competences ON cv_users USING GIN(competences);
-CREATE INDEX idx_eval_user_score ON evaluations (cv_user_id, final_score DESC);
 ```
 
-#### 0.3 Configuration du fichier `.env`
-Assurez-vous que votre fichier [`.env`](file:///C:/MASTER2_IA/Projet_CV/.env) contient votre mot de passe pgAdmin :
-```env
-DATABASE_URL=postgresql://postgres:VOTRE_MOT_DE_PASSE@localhost:5432/projet_cv_db
-CHROMA_PERSIST_DIR=./data/chromadb
-CHROMA_COLLECTION_OFFRES=offres
-```
+---
 
-#### 0.4 Implémentation du module Python `src/database/`
-* **`src/database/db_session.py`** :
-  - Créer `engine = create_engine(settings.database_url)`.
-  - Créer `SessionLocal = sessionmaker(bind=engine, autoflush=False)`.
-  - Fournir un générateur de session `get_db()`.
-* **`src/database/sql_models.py`** :
-  - Définir `Base = declarative_base()`.
-  - Définir le modèle `class Offre(Base): __tablename__ = "offres" ...` avec les colonnes correspondantes.
-* **`src/database/vector_store.py`** :
-  - Initialiser `chromadb.PersistentClient(path=settings.chroma_persist_dir)`.
-  - Fournir une fonction `get_or_create_offres_collection()`.
+### Étape 1 : Collecte Multi-Sources des Offres
+
+Les offres d'emploi proviennent de 3 sources complémentaires unifiées via `BaseJobScraper` :
+1. **Indeed** (via JobSpy) : Scraping des annonces récentes du secteur IT / Data.
+2. **LinkedIn** (via JobSpy) : Annonces professionnelles à fort volume.
+3. **Adzuna** (via API REST officielle) : Flux structuré d'annonces certifiées.
 
 ---
 
-### Étape 1 : Option 1 — Connecteur API France Travail (Priorité 1)
+### Étape 2 : Déduplication par Empreinte MD5
 
-L'API France Travail est l'API officielle Open Data en France.
-
-#### 1. Fichiers à implémenter :
-* **`src/scrapers/base_scraper.py`** :
-  - Classe abstraite `BaseJobScraper` définissant la méthode `scrape(self, query: str, location: str, limit: int) -> List[Dict]`.
-* **`src/scrapers/france_travail_api.py`** :
-  - Hérite de `BaseJobScraper`.
-  - Gère l'authentification OAuth2 (`client_credentials`) sur `https://entreprise.francetravail.fr/connexion/oauth2/access_token`.
-  - Interroge l'endpoint `https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search`.
-  - Transforme le JSON retourné en dictionnaire standardisé.
-
-#### 2. Test unitaire :
-* **`tests/test_france_travail.py`** : Tester la récupération de 5 offres avec la requête `"Data Scientist"` et vérifier que les champs `titre`, `description` et `entreprise` sont bien présents.
-
----
-
-### Étape 2 : Option 2 — Scraper Multi-Plateformes avec JobSpy (Priorité 2)
-
-Utilisation de la bibliothèque `python-jobspy` pour requêter directement **LinkedIn** et **Indeed**.
-
-#### 1. Fichier à implémenter :
-* **`src/scrapers/jobspy_scraper.py`** :
-  - Hérite de `BaseJobScraper`.
-  - Appelle `jobspy.scrape_jobs(site_name=["linkedin", "indeed"], search_term=query, location="France", results_wanted=limit)`.
-  - Convertit le DataFrame Pandas retourné en liste de dictionnaires normalisés.
-
-#### 2. Test unitaire :
-* **`tests/test_jobspy.py`** : Tester le scraping de 5 offres sur LinkedIn/Indeed et vérifier la présence de l'intitulé et du lien source.
-
----
-
-### Étape 3 : Option 3 — Connecteur APIs Agrégatrices (Priorité 3)
-
-#### 1. Fichier à implémenter :
-* **`src/scrapers/adzuna_scraper.py`** :
-  - Hérite de `BaseJobScraper`.
-  - Interroge l'API REST Adzuna (`https://api.adzuna.com/v1/api/jobs/fr/search/1`).
-  - Gère la pagination et le parsing des salaires et localisations.
-
----
-
-### Étape 4 : Déduplication & Normalisation Pydantic
-
-Une offre peut être récupérée à la fois sur France Travail, LinkedIn et Indeed.
-
-#### 1. Déduplication (`src/pipeline/deduplication.py`) :
-* Calcul d'une clé de hachage unique :
+Une offre peut être publiée simultanément sur Indeed et LinkedIn.
+* **Fichier** : `src/pipeline/deduplication.py`
+* **Formule** :
   ```python
   import hashlib
 
@@ -215,44 +129,94 @@ Une offre peut être récupérée à la fois sur France Travail, LinkedIn et Ind
       raw = f"{company.strip().lower()}_{poste.strip().lower()}_{location.strip().lower()}"
       return f"job_{hashlib.md5(raw.encode('utf-8')).hexdigest()[:12]}"
   ```
-* Vérification de l'existence de l'`id` dans la table PostgreSQL `offres`.
-
-#### 2. Normalisation Légère (`src/pipeline/job_normalizer.py`) :
-* Normalisation des champs bruts vers le modèle SQLAlchemy `Offre` :
-  * Le type de contrat (`CDI`, `CDD`, `Stage`, `Alternance`).
-  * Les champs textuels (poste, entreprise, lieu, description complète).
-  * `is_indexed = False` (en attente du worker d'embedding Ollama bge-m3).
-  * **Zéro dictionnaire en dur** : Le texte intégral est préservé pour le modèle BGE-M3 et le LLM.
+* Si l'identifiant existe déjà dans PostgreSQL, l'offre n'est pas insérée en double.
 
 ---
 
-### Étape 5 : Double Indexation Synchronisée & Commande CLI
+### Étape 3 : Assainissement Textuel & Pipeline NLP en Cascade à 2 Niveaux
 
-#### 1. Indexeur (`src/pipeline/job_indexer.py`) :
-Pour chaque offre normalisée :
-1. **Sauvegarde PostgreSQL** : Insertion ou mise à jour dans la table `offres` via SQLAlchemy.
-2. **Vectorisation sémantique avec Ollama (`bge-m3`)** :
-   ChromaDB est configuré avec `OllamaEmbeddingFunction` (modèle `bge-m3` sur `http://localhost:11434`).
-   Le texte enrichi de l'offre est vectorisé automatiquement en dimension 1024 par lots sans saturer le CPU.
-3. **Insertion ChromaDB** : Upsert du vecteur avec le **même `id`** que PostgreSQL et les métadonnées de pré-filtrage (`type_de_contrat`, `niveau_etude_min`, `is_active`).
+#### 1. Problématique des Données Brutes
+Sur les agrégateurs comme Adzuna, un seul champ de texte est renvoyé. Les scrapers naïfs dupliquaient ce texte dans `description` et dans `mission`.  
+* **Conséquence** : 233 offres sur 367 se retrouvaient avec `description == mission`, faussant la recherche sémantique vectorielle.
+* **Pourquoi pas un LLM génératif pour réécrire les missions ?** Risque critique d'**hallucination** (l'IA invente des missions non mentionnées dans l'annonce), latence CPU élevée (> 5 s par offre) et surcharge thermique.
 
-#### 2. Script CLI (`src/cli/ingest_jobs.py`) :
-Permet de déclencher l'ingestion directement en terminal :
-```bash
-python -m src.cli.ingest_jobs --source france_travail --query "Data Scientist" --limit 50
+#### 2. Architecture du Pipeline en Cascade à 2 Niveaux (`JobTextSanitizer`)
+Pour garantir **100% d'extraction verbatim sans aucune hallucination**, le module [`job_normalizer.py`](file:///C:/MASTER2_IA/Projet_CV/src/pipeline/job_normalizer.py) applique une cascade déterministe :
+
+1. **Suppression du Bruit RH** :
+   - Élimination des intros d'entreprises historiques (*"À propos de nous..."*).
+   - Élimination des avantages de pied de page (*Tickets resto Swile, mutuelle, clause RGPD*).
+2. **Niveau 1 : Regex Déterministe (Ancres structurelles)** :
+   - Détection des sections explicites (*"Vos missions :"*, *"Ce que vous ferez :"*, *"Profil recherché :"*).
+   - Découpe instantanée (0 ms).
+3. **Niveau 2 : spaCy NLP Syntaxique (`fr_core_news_sm`)** :
+   - Déclenché si le Niveau 1 n'a pas trouvé d'ancres structurelles (cas typique d'Adzuna).
+   - Analyse grammaticale phrase par phrase :
+     - Détection des **verbes à l'infinitif** en tête de proposition (`token.pos_ == "VERB"` et `"VerbForm=Inf"`).
+     - Détection des tournures idiomatiques d'action (*"Vous intervenez"*, *"La mission consiste à"*, *"En charge de"*).
+   - Isole les phrases de missions dans `mission` et le reste du contexte dans `description`.
+4. **Fallback Honnête (Bouclier Anti-Hallucination)** :
+   - Si l'annonce ne contient aucune tâche opérationnelle (ex. pur blabla de présentation d'entreprise de 3 lignes), le système refuse d'inventer des missions et consigne explicitement :
+     `mission = "Non spécifié dans l'annonce"`.
+
+#### 3. Installation et Configuration de spaCy
+
+Pour activer le Niveau 2 du pipeline, installez la bibliothèque et son modèle linguistique français :
+
+```powershell
+# 1. Installation du package spaCy
+pip install spacy>=3.7.0
+
+# 2. Téléchargement du modèle linguistique français léger (12 Mo)
+python -m spacy download fr_core_news_sm
 ```
+
+#### 4. Migration Rétroactive des Données Existantes
+Pour corriger les annonces déjà insérées dans PostgreSQL :
+```powershell
+# Simulation sans écriture :
+python scripts/migrate_split_missions.py --dry-run
+
+# Validation et commit dans PostgreSQL :
+python scripts/migrate_split_missions.py
+```
+
+---
+
+### Étape 4 : Enrichissement LLM par Lots & Double Indexation
+
+#### 1. Enrichissement Structuré (Llama 3.2 1B Local)
+* **Fichier** : `src/parsers/job_enricher.py` & `src/pipeline/batch_enrich_jobs.py`
+* Extrait sous schéma Pydantic strict :
+  - `competences_necessaires` : `["Python", "SQL", "Docker", "PyTorch"]`
+  - `niveau_etude_min` : `5` (Bac+5)
+  - `min_experience_years` : `3.0`
+* Intègre une **protection thermique CPU** (lots de 5 offres + pause de repos de 5 s).
+
+#### 2. Double Indexation Synchronisée
+Pour chaque offre finalisée :
+1. **PostgreSQL (Table relationnelle `offres`)** : Stocke la vérité terrain pour les filtres stricts et l'auditabilité.
+2. **ChromaDB (Collection vectorielle `offres`)** :
+   - Construction d'un **gabarit canonique structuré** éliminant les redondances :
+     ```
+     POSTE: Data Scientist
+     ENTREPRISE: Ekimetrics (Paris - CDI)
+     COMPÉTENCES CLÉS: Python, PyTorch, SQL, Machine Learning
+     NIVEAU MINIMAL: Bac+5 | EXPÉRIENCE: 3 ans
+     MISSIONS:
+     • Développer les modèles prédictifs
+     • Industrialiser les pipelines IA
+     PROFIL RECHERCHÉ:
+     Formation ingénieur ou master data science.
+     ```
+   - Embedding dense via **`all-minilm`** (384 dimensions) et similarité cosinus.
 
 ---
 
 ## 3. Critères de Validation du Livrable Phase 1
 
-À la fin de la Phase 1, vous devez pouvoir :
-1. ✅ Ouvrir **pgAdmin** et voir au moins 100 offres d'emploi réelles dans la table `offres`.
-2. ✅ Ouvrir un terminal Python et vérifier que ChromaDB contient le même nombre de vecteurs :
-   ```python
-   import chromadb
-   client = chromadb.PersistentClient(path="./data/chromadb")
-   col = client.get_collection("offres")
-   print("Nombre d'offres indexées :", col.count())
-   ```
-3. ✅ Vérifier qu'une recherche vectorielle sur ChromaDB renvoie des IDs qui correspondent exactement aux offres dans PostgreSQL.
+À la fin de la Phase 1, vous devez pouvoir vérifier :
+1. ✅ **PostgreSQL** : Les offres ont des colonnes `description` et `mission` distinctes (`description != mission`).
+2. ✅ **spaCy NLP** : Le modèle `fr_core_news_sm` extrait correctement les verbes d'action sans halluciner.
+3. ✅ **ChromaDB** : Le nombre d'offres vectorisées correspond exactement aux offres indexées dans PostgreSQL.
+4. ✅ **Recherche Sémantique** : L'API `/api/jobs/search-vector` renvoie des offres hautement pertinentes par similarité cosinus.

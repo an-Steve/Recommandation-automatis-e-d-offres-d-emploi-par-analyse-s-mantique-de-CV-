@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     # 3. Base Vectorielle ChromaDB
     CHROMA_PERSIST_DIR: str = "./data/chromadb"
     CHROMA_COLLECTION_OFFRES: str = "offres"
+    CHROMA_COLLECTION_CANDIDATS: str = "candidats"
 
     # 4. Modèles IA, Embeddings & Matériel (Dossier local models/ exclu de Git)
     MODELS_DIR: str = "./models"
