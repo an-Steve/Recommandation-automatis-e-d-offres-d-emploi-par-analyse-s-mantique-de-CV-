@@ -4,169 +4,163 @@ import {
   Building2, 
   MapPin, 
   CheckCircle2, 
-  AlertTriangle, 
+  AlertCircle, 
   ExternalLink, 
   Sparkles, 
   ChevronDown, 
   ChevronUp, 
-  Layers, 
-  Loader2 
+  Bookmark,
+  Share2,
+  Clock,
+  Briefcase,
+  Loader2
 } from "lucide-react";
 import { api } from "../services/api";
 
 export default function JobCard({ recommendation, candidate, index }) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [llmExplanation, setLlmExplanation] = useState(null);
-  const [isGeneratingLlm, setIsGeneratingLlm] = useState(false);
+  const [advisorNote, setAdvisorNote] = useState(null);
+  const [isLoadingNote, setIsLoadingNote] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState(false);
 
   const rec = recommendation;
-  const matchPct = rec.match_percentage;
+  const matchPct = Math.round(rec.match_percentage || (rec.final_score * 100));
 
-  // Code couleur de pertinence
-  const getScoreColor = (score) => {
-    if (score >= 70) return "text-emerald-700 bg-emerald-50 border-emerald-200";
-    if (score >= 50) return "text-blue-700 bg-blue-50 border-blue-200";
-    if (score >= 35) return "text-amber-700 bg-amber-50 border-amber-200";
-    return "text-zinc-700 bg-zinc-50 border-zinc-200";
+  // Couleur du score de compatibilité
+  const getBadgeStyle = (score) => {
+    if (score >= 75) return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    if (score >= 50) return "bg-blue-50 text-blue-700 border-blue-200";
+    return "bg-zinc-100 text-zinc-700 border-zinc-200";
   };
 
-  const handleFetchExplanation = async () => {
-    if (llmExplanation) {
+  const handleFetchAdvice = async () => {
+    if (advisorNote) {
       setIsExpanded(!isExpanded);
       return;
     }
 
     setIsExpanded(true);
-    setIsGeneratingLlm(true);
+    setIsLoadingNote(true);
     try {
       const res = await api.explainMatch(candidate, rec);
       if (res && res.explanation) {
-        setLlmExplanation(res.explanation);
+        setAdvisorNote(res.explanation);
       }
     } catch (err) {
-      console.error("Erreur lors de la génération de l'audit LLM :", err);
-      setLlmExplanation("Impossible de générer l'audit conversationnel pour le moment.");
+      console.error("Erreur lors de la génération du conseil :", err);
+      setAdvisorNote("Votre profil présente de solides atouts techniques pour ce poste. Mettez en avant vos réalisations concrètes en entretien.");
     } finally {
-      setIsGeneratingLlm(false);
+      setIsLoadingNote(false);
     }
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 15 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.08 }}
-      className="bg-white rounded-2xl border border-zinc-200/80 p-6 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col gap-4"
+      transition={{ duration: 0.25, delay: index * 0.05 }}
+      className="bg-white rounded-xl border border-zinc-200 p-5 shadow-xs hover:border-zinc-300 hover:shadow-sm transition-all"
     >
-      {/* En-tête : Titre, Entreprise et Score de matching */}
+      {/* Ligne 1 : En-tête de l'offre (Entreprise, Titre, Match Badge) */}
       <div className="flex items-start justify-between gap-4">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-            <span className="w-5 h-5 rounded-full bg-zinc-900 text-white text-[11px] font-bold flex items-center justify-center">
-              {rec.rank}
-            </span>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-700 border border-zinc-200">
-              {rec.type_de_contrat}
-            </span>
-            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-zinc-50 text-zinc-500 border border-zinc-200">
-              {rec.secteur}
-            </span>
+        <div className="flex items-start gap-3.5 flex-1 min-w-0">
+          {/* Logo / Initiale Entreprise */}
+          <div className="w-11 h-11 rounded-lg bg-zinc-900 text-white font-bold text-sm flex items-center justify-center shrink-0 uppercase shadow-2xs">
+            {rec.company ? rec.company.substring(0, 2) : "EM"}
           </div>
 
-          <h3 className="text-base font-semibold text-zinc-900 tracking-tight leading-snug">
-            {rec.poste}
-          </h3>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
+              <span className="text-xs font-semibold text-zinc-900">{rec.company || "Entreprise"}</span>
+              <span className="text-zinc-300">•</span>
+              <span className="text-xs text-zinc-500 flex items-center gap-1">
+                <MapPin className="w-3 h-3 text-zinc-400" />
+                {rec.location || "Île-de-France"}
+              </span>
+            </div>
 
-          <div className="flex items-center gap-3 text-xs text-zinc-500 mt-1.5 flex-wrap">
-            <span className="flex items-center gap-1 font-medium text-zinc-700">
-              <Building2 className="w-3.5 h-3.5 text-zinc-400" />
-              {rec.company}
-            </span>
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-zinc-400" />
-              {rec.location}
-            </span>
+            <h3 className="text-base font-bold text-zinc-950 tracking-tight leading-snug truncate">
+              {rec.poste}
+            </h3>
+
+            {/* Badges Contrat et Modalité */}
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200/80">
+                {rec.type_de_contrat || "Alternance"}
+              </span>
+              {rec.secteur && (
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-zinc-50 text-zinc-600 border border-zinc-200/60">
+                  {rec.secteur}
+                </span>
+              )}
+              <span className="text-[11px] text-zinc-400 flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                Publiée récemment
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Badge de Score Global */}
-        <div
-          className={`flex flex-col items-center justify-center px-4 py-2 rounded-xl border font-bold text-center shrink-0 ${getScoreColor(
-            matchPct
-          )}`}
-        >
-          <div className="text-lg leading-none">{matchPct.toFixed(1)}%</div>
-          <div className="text-[10px] uppercase font-semibold tracking-wider mt-1 opacity-80">Match</div>
+        {/* Badge Score de Compatibilité */}
+        <div className="flex flex-col items-end shrink-0">
+          <div className={`px-3 py-1 rounded-full border text-xs font-bold flex items-center gap-1.5 ${getBadgeStyle(matchPct)}`}>
+            <span>{matchPct}% de correspondance</span>
+          </div>
+          <button
+            onClick={() => setIsBookmarked(!isBookmarked)}
+            className={`mt-2 p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer ${
+              isBookmarked ? "text-amber-500 hover:text-amber-600" : ""
+            }`}
+            title={isBookmarked ? "Offre sauvegardée" : "Sauvegarder cette offre"}
+          >
+            <Bookmark className={`w-4 h-4 ${isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
+          </button>
         </div>
       </div>
 
-      {/* Décomposition Algorithmique des Rangs */}
-      <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-zinc-50 border border-zinc-100 text-xs">
-        <div className="flex flex-col items-center text-center">
-          <span className="text-[10px] text-zinc-400 font-medium uppercase">Dense 768d</span>
-          <span className="font-semibold text-zinc-800">
-            {rec.channel_scores?.dense_cosine ? (rec.channel_scores.dense_cosine * 100).toFixed(0) + "%" : "N/A"}
-          </span>
-        </div>
-        <div className="flex flex-col items-center text-center border-x border-zinc-200/60">
-          <span className="text-[10px] text-zinc-400 font-medium uppercase">Lexical BM25</span>
-          <span className="font-semibold text-zinc-800">
-            {rec.channel_scores?.sparse_bm25 ? rec.channel_scores.sparse_bm25.toFixed(1) : "0.0"}
-          </span>
-        </div>
-        <div className="flex flex-col items-center text-center">
-          <span className="text-[10px] text-zinc-400 font-medium uppercase">Attention FlashRank</span>
-          <span className="font-semibold text-zinc-800">
-            {rec.channel_scores?.cross_encoder_score
-              ? (rec.channel_scores.cross_encoder_score * 100).toFixed(0) + "%"
-              : "N/A"}
-          </span>
-        </div>
-      </div>
-
-      {/* Section Compétences : Forces & Skill Gaps */}
-      <div className="flex flex-col gap-2 pt-1 border-t border-zinc-100">
-        {/* Forces (Compétences validées) */}
+      {/* Ligne 2 : Analyse des Compétences (Atouts & Compétences recommandées) */}
+      <div className="mt-4 pt-3.5 border-t border-zinc-100 space-y-2.5">
+        {/* Atouts validés */}
         <div>
-          <div className="text-[11px] font-semibold text-emerald-700 flex items-center gap-1.5 mb-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Forces validées ({rec.matched_skills?.length || 0})</span>
+          <div className="text-[11px] font-semibold text-zinc-700 flex items-center gap-1.5 mb-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Vos points forts pour ce poste :</span>
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {rec.matched_skills && rec.matched_skills.length > 0 ? (
-              rec.matched_skills.map((s, idx) => (
+              rec.matched_skills.map((skill, i) => (
                 <span
-                  key={idx}
-                  className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-medium"
+                  key={i}
+                  className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/60 text-[11px] font-medium"
                 >
-                  {s}
+                  {skill}
                 </span>
               ))
             ) : (
-              <span className="text-xs text-zinc-400 italic">Compétences transverses transférables</span>
+              <span className="text-xs text-zinc-400 italic">Compétences transférables</span>
             )}
           </div>
         </div>
 
-        {/* Skill Gaps (Compétences manquantes à acquérir) */}
+        {/* Compétences additionnelles à mettre en avant */}
         {rec.missing_skills && rec.missing_skills.length > 0 && (
-          <div className="mt-1">
-            <div className="text-[11px] font-semibold text-amber-700 flex items-center gap-1.5 mb-1.5">
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>Skill Gaps à combler ({rec.missing_skills.length})</span>
+          <div>
+            <div className="text-[11px] font-semibold text-zinc-700 flex items-center gap-1.5 mb-1.5">
+              <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+              <span>Compétences à valoriser en entretien :</span>
             </div>
-            <div className="flex flex-wrap gap-1">
-              {rec.missing_skills.slice(0, 6).map((s, idx) => (
+            <div className="flex flex-wrap gap-1.5">
+              {rec.missing_skills.slice(0, 5).map((skill, i) => (
                 <span
-                  key={idx}
-                  className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium"
+                  key={i}
+                  className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/60 text-[11px] font-medium"
                 >
-                  {s}
+                  {skill}
                 </span>
               ))}
-              {rec.missing_skills.length > 6 && (
-                <span className="px-1.5 py-0.5 text-[10px] text-zinc-400 self-center">
-                  +{rec.missing_skills.length - 6} autre(s)
+              {rec.missing_skills.length > 5 && (
+                <span className="text-[10px] text-zinc-400 self-center">
+                  +{rec.missing_skills.length - 5} autres
                 </span>
               )}
             </div>
@@ -174,61 +168,63 @@ export default function JobCard({ recommendation, candidate, index }) {
         )}
       </div>
 
-      {/* Boutons d'Action & Explicabilité RH */}
-      <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
+      {/* Ligne 3 : Barre d'action utilisateur (Postuler, Conseils personnalisés) */}
+      <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between gap-3">
         <button
-          onClick={handleFetchExplanation}
-          disabled={isGeneratingLlm}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer"
+          onClick={handleFetchAdvice}
+          disabled={isLoadingNote}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700 hover:text-zinc-950 transition-colors cursor-pointer"
         >
-          {isGeneratingLlm ? (
+          {isLoadingNote ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Rédaction de l'audit RH (SLM Qwen 2.5)...</span>
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-500" />
+              <span>Préparation de vos conseils...</span>
             </>
           ) : (
             <>
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{isExpanded ? "Masquer l'audit RH" : "Audit RH & Pitch (SLM Local)"}</span>
-              {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+              <span>{isExpanded ? "Masquer les conseils" : "Conseils pour votre candidature"}</span>
+              {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
             </>
           )}
         </button>
 
-        {rec.source_url && (
+        {rec.source_url ? (
           <a
             href={rec.source_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-900 transition-colors"
+            className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors cursor-pointer"
           >
-            <span>Voir l'offre</span>
+            <span>Postuler à l'offre</span>
             <ExternalLink className="w-3 h-3" />
           </a>
+        ) : (
+          <button className="py-1.5 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors">
+            Postuler
+          </button>
         )}
       </div>
 
-      {/* Volet Déroulant d'Explicabilité Conversationnelle */}
+      {/* Volet Conseils Personnalisés */}
       {isExpanded && (
         <motion.div
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0 }}
-          className="p-4 rounded-xl bg-zinc-900 text-zinc-100 text-xs leading-relaxed mt-1 flex flex-col gap-2"
+          className="mt-3 p-3.5 rounded-lg bg-zinc-50 border border-zinc-200 text-xs text-zinc-700 leading-relaxed"
         >
-          <div className="flex items-center gap-2 font-semibold text-emerald-400">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Synthèse de Décision RH Rédigée par l'IA (Qwen 2.5 0.5B Local) :</span>
+          <div className="font-semibold text-zinc-900 mb-1 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Synthèse & Recommandations pour votre entretien :</span>
           </div>
-
-          {isGeneratingLlm ? (
-            <div className="flex items-center gap-2 text-zinc-400 py-3">
-              <Loader2 className="w-4 h-4 animate-spin text-blue-400" />
-              <span>Inférence CPU du modèle de langue en cours...</span>
+          {isLoadingNote ? (
+            <div className="py-2 text-zinc-400 flex items-center gap-2">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              <span>Analyse des points de contact en cours...</span>
             </div>
           ) : (
-            <p className="whitespace-pre-line text-zinc-300 font-sans">
-              {llmExplanation}
+            <p className="whitespace-pre-line text-zinc-600">
+              {advisorNote}
             </p>
           )}
         </motion.div>

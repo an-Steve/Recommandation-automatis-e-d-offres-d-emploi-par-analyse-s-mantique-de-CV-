@@ -1,22 +1,21 @@
 import React, { useState, useRef } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { UploadCloud, FileText, Sparkles, CheckCircle2, ChevronDown } from "lucide-react";
+import { UploadCloud, FileText, CheckCircle2, ChevronDown } from "lucide-react";
 
 export default function DropZone3D({ onFileSelect, onCandidateSelect, candidates = [], isLoading = false }) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState(null);
   const fileInputRef = useRef(null);
 
-  // Valeurs pour la perspective 3D au survol (OriginKit / 3D Card Tilt)
+  // Valeurs pour la perspective 3D au survol
   const x = useMotionValue(0);
   const y = useMotionValue(0);
 
-  // Amortissement fluide de la rotation
   const mouseXSpring = useSpring(x, { stiffness: 150, damping: 20 });
   const mouseYSpring = useSpring(y, { stiffness: 150, damping: 20 });
 
-  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["7deg", "-7deg"]);
-  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-7deg", "7deg"]);
+  const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["5deg", "-5deg"]);
+  const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-5deg", "5deg"]);
 
   const handleMouseMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -24,10 +23,8 @@ export default function DropZone3D({ onFileSelect, onCandidateSelect, candidates
     const height = rect.height;
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
-    const xPct = mouseX / width - 0.5;
-    const yPct = mouseY / height - 0.5;
-    x.set(xPct);
-    y.set(yPct);
+    x.set(mouseX / width - 0.5);
+    y.set(mouseY / height - 0.5);
   };
 
   const handleMouseLeave = () => {
@@ -58,8 +55,8 @@ export default function DropZone3D({ onFileSelect, onCandidateSelect, candidates
   };
 
   return (
-    <div className="w-full flex flex-col gap-4">
-      {/* Container 3D Tilt interactif */}
+    <div className="w-full flex flex-col gap-3.5">
+      {/* Zone de Dépôt 3D */}
       <motion.div
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
@@ -69,9 +66,9 @@ export default function DropZone3D({ onFileSelect, onCandidateSelect, candidates
           transformStyle: "preserve-3d",
         }}
         animate={{
-          scale: isDragOver ? 1.02 : 1,
+          scale: isDragOver ? 1.01 : 1,
         }}
-        transition={{ duration: 0.2 }}
+        transition={{ duration: 0.15 }}
         onClick={() => fileInputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
@@ -79,10 +76,10 @@ export default function DropZone3D({ onFileSelect, onCandidateSelect, candidates
         }}
         onDragLeave={() => setIsDragOver(false)}
         onDrop={handleDrop}
-        className={`relative cursor-pointer rounded-2xl p-8 border-2 transition-all duration-300 bg-white shadow-xl shadow-zinc-200/50 ${
+        className={`relative cursor-pointer rounded-xl p-6 border-2 border-dashed transition-all bg-white shadow-2xs ${
           isDragOver
-            ? "border-blue-600 bg-blue-50/30"
-            : "border-zinc-200/80 hover:border-zinc-400"
+            ? "border-emerald-600 bg-emerald-50/20"
+            : "border-zinc-300 hover:border-zinc-400"
         }`}
       >
         <input
@@ -95,38 +92,33 @@ export default function DropZone3D({ onFileSelect, onCandidateSelect, candidates
         />
 
         <div
-          style={{ transform: "translateZ(40px)" }}
-          className="flex flex-col items-center justify-center text-center gap-3 select-none pointer-events-none"
+          style={{ transform: "translateZ(25px)" }}
+          className="flex flex-col items-center justify-center text-center gap-2.5 select-none pointer-events-none"
         >
-          <div className="w-14 h-14 rounded-2xl bg-zinc-900 text-white flex items-center justify-center shadow-lg shadow-zinc-900/20">
+          <div className="w-11 h-11 rounded-xl bg-zinc-950 text-white flex items-center justify-center shadow-xs">
             {selectedFileName ? (
-              <CheckCircle2 className="w-7 h-7 text-emerald-400 animate-pulse" />
+              <CheckCircle2 className="w-6 h-6 text-emerald-400" />
             ) : (
-              <UploadCloud className="w-7 h-7 text-zinc-100" />
+              <UploadCloud className="w-6 h-6 text-zinc-200" />
             )}
           </div>
 
           <div>
-            <h3 className="text-lg font-semibold text-zinc-900 tracking-tight">
-              {selectedFileName ? selectedFileName : "Glissez-déposez votre CV (PDF)"}
+            <h3 className="text-sm font-bold text-zinc-900 tracking-tight">
+              {selectedFileName ? selectedFileName : "Glissez votre CV ici ou cliquez pour importer"}
             </h3>
-            <p className="text-sm text-zinc-500 mt-1 max-w-xs">
-              Extraction Zero-Shot (GLiNER) & Matching Hybride sur 829 offres réelles.
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Format PDF accepté • Analyse automatique instantanée
             </p>
-          </div>
-
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-100 border border-zinc-200/80 text-xs font-medium text-zinc-600">
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-            <span>Format PDF textuel ou scanné (OCR ONNX inclus)</span>
           </div>
         </div>
       </motion.div>
 
-      {/* Sélecteur d'échantillons du Dataset pour test immédiat */}
-      <div className="flex flex-col gap-2 pt-1">
-        <div className="flex items-center justify-between text-xs font-medium text-zinc-500 px-1">
-          <span>Ou testez en 1 clic un candidat du dataset ({candidates.length}) :</span>
-        </div>
+      {/* Sélecteur de profils démo */}
+      <div className="flex flex-col gap-1.5">
+        <label className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
+          Ou sélectionner un profil pré-chargé :
+        </label>
 
         <div className="relative">
           <select
@@ -137,18 +129,18 @@ export default function DropZone3D({ onFileSelect, onCandidateSelect, candidates
               }
             }}
             defaultValue=""
-            className="w-full appearance-none bg-white border border-zinc-200 text-zinc-800 text-sm rounded-xl px-4 py-2.5 pr-10 hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors shadow-sm cursor-pointer"
+            className="w-full appearance-none bg-white border border-zinc-200 text-zinc-800 text-xs rounded-lg px-3 py-2 pr-8 hover:border-zinc-300 focus:outline-hidden focus:ring-2 focus:ring-zinc-900 transition-colors shadow-2xs cursor-pointer font-medium"
           >
             <option value="" disabled>
-              Sélectionner un profil candidat réel (Master 2 IA)...
+              Choisir un profil candidat...
             </option>
             {candidates.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nom} — {c.type_contrat_cible} | {c.poste_cible} (Bac+{c.niveau_etude_max})
+              <option key={c.id || c.candidate_id} value={c.id || c.candidate_id}>
+                {c.name || c.nom} — {c.target_contract || c.type_contrat_cible} | {c.target_role || c.poste_cible || "Data & IA"}
               </option>
             ))}
           </select>
-          <ChevronDown className="w-4 h-4 text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <ChevronDown className="w-3.5 h-3.5 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
       </div>
     </div>
