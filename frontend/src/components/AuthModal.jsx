@@ -61,17 +61,17 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
         {/* Modal Header */}
         <div className="px-6 pt-6 pb-4 border-b border-zinc-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600">
-              <Sparkles className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-zinc-900 flex items-center justify-center font-bold text-xs text-white">
+              TM
             </div>
             <div>
-              <h2 className="text-base font-semibold text-zinc-900">Catalyst Recrutement</h2>
-              <p className="text-xs text-zinc-500">Plateforme SaaS de matching IA</p>
+              <h2 className="text-base font-bold text-zinc-950">TalentMatch</h2>
+              <p className="text-xs text-zinc-500">Connexion à votre espace candidat</p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 transition-colors"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

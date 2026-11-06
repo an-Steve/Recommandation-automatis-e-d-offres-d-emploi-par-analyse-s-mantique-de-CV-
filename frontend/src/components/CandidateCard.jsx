@@ -1,5 +1,5 @@
 import React from "react";
-import { User, Briefcase, GraduationCap, Clock, Mail, Phone, MapPin, Award } from "lucide-react";
+import { User, Briefcase, GraduationCap, Clock, Mail, MapPin, Award } from "lucide-react";
 
 export default function CandidateCard({ candidate }) {
   if (!candidate) return null;
@@ -12,7 +12,7 @@ export default function CandidateCard({ candidate }) {
   const experience = candidate.years_of_experience ?? candidate.annees_experience_totale;
 
   return (
-    <div className="bg-white rounded-xl border border-zinc-200 p-5 shadow-2xs flex flex-col gap-4">
+    <div className="bg-white rounded-xl border border-zinc-200/90 p-5 shadow-2xs flex flex-col gap-4">
       {/* En-tête profil */}
       <div className="flex items-start justify-between border-b border-zinc-100 pb-3.5">
         <div className="flex items-center gap-3">

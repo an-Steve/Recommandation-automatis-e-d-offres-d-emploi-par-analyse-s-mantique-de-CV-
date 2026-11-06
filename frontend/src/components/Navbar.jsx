@@ -1,5 +1,5 @@
 import React from "react";
-import { User, LogIn, Menu, Bell } from "lucide-react";
+import { User, LogIn, Menu, ShieldCheck } from "lucide-react";
 
 export default function Navbar({ 
   activeTab, 
@@ -14,7 +14,7 @@ export default function Navbar({
       case "landing":
         return "Présentation";
       case "dashboard":
-        return "Mes Recommandations";
+        return "Mes Opportunités";
       case "settings":
         return "Mon Profil & Critères";
       default:
