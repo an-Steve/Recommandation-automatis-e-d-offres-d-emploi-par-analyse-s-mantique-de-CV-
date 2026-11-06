@@ -1,26 +1,30 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 export default function GlobeMesh({ className = "" }) {
   const containerRef = useRef(null);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || window.innerWidth;
-    const height = container.clientHeight || window.innerHeight;
+    let renderer, animationFrameId;
 
-    // 1. Scène & Caméra
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-    camera.position.z = 5.2;
+    try {
+      const width = container.clientWidth || window.innerWidth;
+      const height = container.clientHeight || window.innerHeight;
 
-    // 2. Renderer WebGL avec support alpha & antialiasing
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.appendChild(renderer.domElement);
+      // 1. Scène & Caméra
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+      camera.position.z = 5.2;
+
+      // 2. Renderer WebGL avec vérification de compatibilité
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
 
     // Groupe racine pour la rotation combinée
     const globeGroup = new THREE.Group();
@@ -172,23 +176,43 @@ export default function GlobeMesh({ className = "" }) {
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("resize", handleResize);
-      cancelAnimationFrame(animationFrameId);
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
 
-      sphereGeometry.dispose();
-      wireframeMaterial.dispose();
-      coreGeo.dispose();
-      coreMat.dispose();
-      pointsGeometry.dispose();
-      pointsMaterial.dispose();
-      ringGeo.dispose();
-      ringMat.dispose();
-      renderer.dispose();
+      try {
+        sphereGeometry?.dispose();
+        wireframeMaterial?.dispose();
+        coreGeo?.dispose();
+        coreMat?.dispose();
+        pointsGeometry?.dispose();
+        pointsMaterial?.dispose();
+        ringGeo?.dispose();
+        ringMat?.dispose();
+        renderer?.dispose();
 
-      if (container.contains(renderer.domElement)) {
-        container.removeChild(renderer.domElement);
+        if (renderer?.domElement && container?.contains(renderer.domElement)) {
+          container.removeChild(renderer.domElement);
+        }
+      } catch (e) {
+        console.warn("Nettoyage WebGL :", e);
       }
     };
+    } catch (err) {
+      console.warn("WebGL indisponible, activation du fallback SVG Mesh 3D :", err);
+      setHasError(true);
+    }
   }, []);
+
+  if (hasError) {
+    return (
+      <div className={`w-full h-full flex items-center justify-center relative ${className}`}>
+        <div className="relative w-64 h-64 rounded-full border border-emerald-500/30 flex items-center justify-center animate-spin" style={{ animationDuration: "25s" }}>
+          <div className="absolute inset-4 rounded-full border border-dashed border-emerald-400/40 animate-spin" style={{ animationDuration: "18s", animationDirection: "reverse" }}></div>
+          <div className="absolute inset-10 rounded-full border border-dotted border-cyan-400/30"></div>
+          <div className="w-4 h-4 rounded-full bg-emerald-400 shadow-lg shadow-emerald-400/50"></div>
+        </div>
+      </div>
+    );
+  }
 
   return <div ref={containerRef} className={`w-full h-full ${className}`} />;
 }
