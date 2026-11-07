@@ -127,20 +127,49 @@ export default function App() {
 
   const handleLoginSuccess = async (userObj) => {
     setCurrentUser(userObj);
-    // Si compte de démo spécifique (ex: Sami ou Evrard), charge son profil structuré pour visualisation
-    if (userObj.candidateId) {
+    // Pour les comptes test, on charge directement le CV pour le faire visualiser avec le bouton de traitement
+    const candidateId = userObj.candidateId || (userObj.email?.includes("ahounou") ? "cv_ahounouevrard" : userObj.email?.includes("rosa") ? "cv_rosaadrien" : null);
+    if (candidateId) {
       try {
-        const cRes = await api.getCandidate(userObj.candidateId);
+        const cRes = await api.getCandidate(candidateId);
         if (cRes && cRes.candidate) {
           setCurrentCandidate(cRes.candidate);
           setHasMatched(false);
+          setRecommendations([]);
+          setSelectedOffer(null);
         }
       } catch (e) {
-        console.warn("Profil démo non chargé :", e);
+        console.warn("Profil test non chargé :", e);
       }
     }
     setActiveTab("dashboard");
-    toast.success(`Bienvenue, ${userObj.name || userObj.email} !`);
+    toast.success(`Bienvenue, ${userObj.name || userObj.email} ! Votre profil est prêt pour le matching.`);
+  };
+
+  const handleGoToDashboard = async () => {
+    // Si aucun profil n'est chargé, on précharge le profil test (Evrard Ahounou) pour visualiser directement son CV extrait
+    if (!currentCandidate) {
+      try {
+        const cRes = await api.getCandidate("cv_ahounouevrard");
+        if (cRes && cRes.candidate) {
+          setCurrentCandidate(cRes.candidate);
+          setHasMatched(false);
+          setRecommendations([]);
+          setSelectedOffer(null);
+          if (!currentUser) {
+            setCurrentUser({
+              name: cRes.candidate.nom || "Evrard Ahounou",
+              email: "evrard.ahounou@master2-ia.fr",
+              contract: cRes.candidate.type_contrat_cible || "Alternance",
+              role: cRes.candidate.poste_cible || "Alternance Systèmes, Réseaux & Data"
+            });
+          }
+        }
+      } catch (e) {
+        console.warn("Préchargement profil test :", e);
+      }
+    }
+    setActiveTab("dashboard");
   };
 
   const handleOpenAuth = (tab = "login", email = "") => {
@@ -165,7 +194,7 @@ export default function App() {
         <Toaster position="top-right" theme="dark" richColors />
         <LandingPage
           currentUser={currentUser}
-          onGoToDashboard={() => setActiveTab("dashboard")}
+          onGoToDashboard={handleGoToDashboard}
           onOpenAuth={handleOpenAuth}
           onLogout={handleLogout}
         />

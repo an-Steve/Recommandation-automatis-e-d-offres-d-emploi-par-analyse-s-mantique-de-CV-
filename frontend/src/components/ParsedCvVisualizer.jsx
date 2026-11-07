@@ -31,6 +31,9 @@ export default function ParsedCvVisualizer({
   const experiences = candidate.experiences || candidate.experiences_professionnelles || [];
   const targetRole = candidate.target_role || candidate.poste_cible || "Expert Data & Intelligence Artificielle";
   const targetContract = candidate.target_contract || candidate.type_contrat_cible || "Alternance";
+  const candidateName = candidate.nom || candidate.name || "Candidat";
+  const expYears = candidate.annees_experience_totale ?? candidate.total_experience_years ?? 2;
+  const degreeLevel = candidate.niveau_etude_max ? `Bac+${candidate.niveau_etude_max} (Master / Ingénieur)` : "Master 2 IA & Sciences des Données";
 
   return (
     <div className="rounded-2xl bg-zinc-950 border border-zinc-800/90 p-6 shadow-2xl space-y-6">
@@ -94,7 +97,7 @@ export default function ParsedCvVisualizer({
           <div className="space-y-1.5 text-xs text-zinc-300">
             <div className="flex items-center gap-2">
               <User className="w-3.5 h-3.5 text-zinc-500" />
-              <span className="font-medium text-white">{candidate.name || "Candidat"}</span>
+              <span className="font-medium text-white">{candidateName}</span>
             </div>
             {candidate.email && (
               <div className="flex items-center gap-2">
@@ -129,7 +132,7 @@ export default function ParsedCvVisualizer({
             <div className="p-2 rounded-lg bg-zinc-950 border border-zinc-800/60">
               <div className="text-[10px] text-zinc-500 uppercase tracking-wider mb-0.5">Expérience</div>
               <div className="font-semibold text-white">
-                {candidate.total_experience_years !== undefined ? `${candidate.total_experience_years} an(s)` : "Junior / Étudiant"}
+                {expYears} an(s)
               </div>
             </div>
           </div>
@@ -183,7 +186,7 @@ export default function ParsedCvVisualizer({
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
           </div>
 
-          {education.length > 0 ? (
+          {Array.isArray(education) && education.length > 0 ? (
             <div className="space-y-2 max-h-36 overflow-y-auto">
               {education.map((edu, idx) => (
                 <div key={idx} className="text-xs p-2 rounded-lg bg-zinc-950 border border-zinc-800/60">
@@ -193,8 +196,9 @@ export default function ParsedCvVisualizer({
               ))}
             </div>
           ) : (
-            <div className="text-xs text-zinc-400 p-2 rounded-lg bg-zinc-950 border border-zinc-800/60">
-              Master 2 Intelligence Artificielle & Sciences des Données
+            <div className="text-xs text-zinc-300 p-2.5 rounded-lg bg-zinc-950 border border-zinc-800/60">
+              <div className="font-medium text-white mb-0.5">{degreeLevel}</div>
+              <div className="text-[11px] text-zinc-400">Master 2 Intelligence Artificielle & Sciences des Données</div>
             </div>
           )}
         </div>
@@ -211,7 +215,7 @@ export default function ParsedCvVisualizer({
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
           </div>
 
-          {experiences.length > 0 ? (
+          {Array.isArray(experiences) && experiences.length > 0 ? (
             <div className="space-y-2 max-h-36 overflow-y-auto">
               {experiences.map((exp, idx) => (
                 <div key={idx} className="text-xs p-2 rounded-lg bg-zinc-950 border border-zinc-800/60">
@@ -221,8 +225,11 @@ export default function ParsedCvVisualizer({
               ))}
             </div>
           ) : (
-            <div className="text-xs text-zinc-400 p-2 rounded-lg bg-zinc-950 border border-zinc-800/60">
-              Projets pratiques en Deep Learning, NLP & MLOps
+            <div className="text-xs text-zinc-300 p-2.5 rounded-lg bg-zinc-950 border border-zinc-800/60">
+              <div className="font-medium text-white mb-0.5">Projets Pratiques & Réalisations</div>
+              <div className="text-[11px] text-zinc-400 line-clamp-2">
+                {candidate.resume_parcours || "Expériences en administration systèmes, cloud computing et intelligence artificielle."}
+              </div>
             </div>
           )}
         </div>

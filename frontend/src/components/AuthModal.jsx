@@ -22,21 +22,21 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, initialTab 
 
   if (!isOpen) return null;
 
-  // Profils démo pré-enregistrés
+  // Profils démo / test pré-enregistrés
   const demoProfiles = [
     {
       name: "Evrard Ahounou",
       email: "evrard.ahounou@master2-ia.fr",
       contract: "Alternance",
-      candidateId: "cv_ahounou_evrard_1772658820",
-      role: "Alternant M2 IA & Data Engineering"
+      candidateId: "cv_ahounouevrard",
+      role: "Alternance Systèmes, Réseaux & Data"
     },
     {
-      name: "Sami Benali",
-      email: "sami.benali@master2-ia.fr",
-      contract: "CDI",
-      candidateId: "cv_sami_benali_1772658821",
-      role: "Data Scientist NLP / LLM"
+      name: "Adrien Rosa",
+      email: "adrien.rosa@master2-ia.fr",
+      contract: "Alternance",
+      candidateId: "cv_rosaadrien",
+      role: "Alternance Administration Systèmes & Réseaux"
     }
   ];
 
