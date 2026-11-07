@@ -66,14 +66,14 @@ def ensure_postgres_database_exists() -> bool:
 
 
 def init_relational_tables() -> bool:
-    """Crée l'ensemble des tables déclaratives SQLAlchemy (offres, cv_users, evaluations)."""
+    """Crée l'ensemble des tables déclaratives SQLAlchemy (offres, users, evaluations)."""
     try:
         from src.database.db_session import engine
         from src.database.sql_models import Base
 
         logger.info("📦 Création des tables relationnelles dans PostgreSQL...")
         Base.metadata.create_all(bind=engine)
-        logger.info("✅ Tables relationnelles prêtes : 'offres', 'cv_users', 'evaluations'.")
+        logger.info("✅ Tables relationnelles prêtes : 'offres', 'users', 'evaluations'.")
         return True
     except Exception as e:
         logger.error(f"❌ Erreur lors de la création des tables PostgreSQL : {e}")

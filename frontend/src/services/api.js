@@ -7,30 +7,51 @@ const apiClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 120000, // 2 minutes max pour parsing Docling à froid
+  timeout: 120000,
 });
 
 export const api = {
-  // Liste des 66 candidats pré-parsés
+  // --- Authentification & Comptes Utilisateurs (Table `users` PostgreSQL) ---
+  async register({ email, password, full_name, target_contract }) {
+    const res = await apiClient.post("/auth/register", {
+      email,
+      password,
+      full_name,
+      target_contract,
+    });
+    return res.data;
+  },
+
+  async login({ email, password }) {
+    const res = await apiClient.post("/auth/login", {
+      email,
+      password,
+    });
+    return res.data;
+  },
+
+  async getDemoUsers() {
+    const res = await apiClient.get("/auth/demo-users");
+    return res.data;
+  },
+
+  // --- Candidats & Profils ---
   async getCandidates() {
     const res = await apiClient.get("/candidates");
     return res.data;
   },
 
-  // Récupération des détails d'un candidat
   async getCandidate(candidateId) {
     const res = await apiClient.get(`/candidates/${candidateId}`);
     return res.data;
   },
 
-  // Matching pour un candidat existant
-  async matchCandidate(candidateId, topK = 5) {
+  async matchCandidate(candidateId, topK = 8) {
     const res = await apiClient.post(`/match/candidate/${candidateId}?top_k=${topK}`);
     return res.data;
   },
 
-  // Upload d'un nouveau CV PDF et matching
-  async uploadAndMatch(file, topK = 5) {
+  async uploadAndMatch(file, topK = 8) {
     const formData = new FormData();
     formData.append("file", file);
 
@@ -42,7 +63,6 @@ export const api = {
     return res.data;
   },
 
-  // Explication conversationnelle par le LLM local
   async explainMatch(candidate, recommendation) {
     const res = await apiClient.post("/match/explain", {
       candidate,

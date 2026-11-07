@@ -8,9 +8,10 @@ import logging
 from flask import Blueprint, request, jsonify
 from sqlalchemy import func
 
+from werkzeug.security import generate_password_hash, check_password_hash
 from src.config import settings
 from src.database.db_session import SessionLocal
-from src.database.sql_models import Offre, CVUser, Evaluation
+from src.database.sql_models import Offre, User, Evaluation, CVUser
 from src.database.vector_store import get_offres_collection, count_indexed_jobs
 from src.parsers.job_enricher import JobEnricher
 from src.utils.ollama_client import OllamaClient
@@ -662,3 +663,151 @@ def explain_job_match():
     except Exception as e:
         logger.error(f"Erreur explicabilité LLM: {e}")
         return jsonify({"status": "error", "error": str(e)}), 500
+
+
+# ------------------------------------------------------------------------------
+# 8. Authentification & Gestion des Comptes Utilisateurs (Table `users`)
+# ------------------------------------------------------------------------------
+@api_bp.route("/auth/register", methods=["POST"])
+def auth_register():
+    """
+    Crée un nouveau compte utilisateur dans la table PostgreSQL `users`.
+    """
+    body = request.get_json(force=True, silent=True) or {}
+    email = (body.get("email") or "").strip().lower()
+    password = body.get("password") or ""
+    full_name = (body.get("full_name") or body.get("name") or "").strip()
+    target_contract = body.get("target_contract") or "Alternance"
+    target_role = body.get("target_role") or "Data & IA"
+
+    if not email or "@" not in email:
+        return jsonify({"status": "error", "message": "Adresse email invalide"}), 400
+    if len(password) < 4:
+        return jsonify({"status": "error", "message": "Le mot de passe doit comporter au moins 4 caractères"}), 400
+    if not full_name:
+        full_name = email.split("@")[0].capitalize()
+
+    db = SessionLocal()
+    try:
+        existing = db.query(User).filter(User.email == email).first()
+        if existing:
+            return jsonify({"status": "error", "message": "Cette adresse email est déjà enregistrée"}), 409
+
+        hashed_pwd = generate_password_hash(password)
+        new_user = User(
+            email=email,
+            password_hash=hashed_pwd,
+            full_name=full_name,
+            role="candidat",
+            desired_contract_types=[target_contract] if target_contract else ["Alternance"],
+            target_role=target_role
+        )
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
+
+        return jsonify({
+            "status": "success",
+            "message": "Compte créé avec succès",
+            "user": {
+                "id": new_user.id,
+                "email": new_user.email,
+                "name": new_user.full_name,
+                "role": new_user.role,
+                "contract": target_contract,
+                "target_role": target_role
+            }
+        }), 201
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Erreur inscription utilisateur: {e}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        db.close()
+
+
+@api_bp.route("/auth/login", methods=["POST"])
+def auth_login():
+    """
+    Vérifie les identifiants et connecte l'utilisateur depuis la table `users`.
+    """
+    body = request.get_json(force=True, silent=True) or {}
+    email = (body.get("email") or "").strip().lower()
+    password = body.get("password") or ""
+
+    if not email or not password:
+        return jsonify({"status": "error", "message": "Email et mot de passe requis"}), 400
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.email == email).first()
+        if not user or not user.password_hash or not check_password_hash(user.password_hash, password):
+            return jsonify({"status": "error", "message": "Email ou mot de passe incorrect"}), 401
+
+        contract = user.desired_contract_types[0] if user.desired_contract_types else "Alternance"
+        return jsonify({
+            "status": "success",
+            "message": "Connexion réussie",
+            "user": {
+                "id": user.id,
+                "email": user.email,
+                "name": user.full_name,
+                "role": user.role,
+                "contract": contract,
+                "target_role": user.target_role or "Data & IA"
+            }
+        }), 200
+    except Exception as e:
+        logger.error(f"Erreur connexion utilisateur: {e}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        db.close()
+
+
+@api_bp.route("/auth/demo-users", methods=["GET"])
+def auth_demo_users():
+    """
+    Retourne la liste des comptes de test initialisés dans PostgreSQL.
+    """
+    demo_list = [
+        {
+            "name": "Evrard Ahounou",
+            "email": "evrard.ahounou@master2-ia.fr",
+            "contract": "Alternance",
+            "role": "Alternant M2 IA & Data Engineering",
+            "candidateId": "cv_ahounou_evrard_1772658820"
+        },
+        {
+            "name": "Sami Benali",
+            "email": "sami.benali@master2-ia.fr",
+            "contract": "CDI",
+            "role": "Data Scientist NLP / LLM",
+            "candidateId": "cv_sami_benali_1772658821"
+        }
+    ]
+
+    # Assure que les utilisateurs de démonstration sont insérés dans PostgreSQL
+    db = SessionLocal()
+    try:
+        for d in demo_list:
+            u = db.query(User).filter(User.email == d["email"]).first()
+            if not u:
+                pwd = generate_password_hash("demo1234")
+                new_u = User(
+                    email=d["email"],
+                    password_hash=pwd,
+                    full_name=d["name"],
+                    role="candidat",
+                    desired_contract_types=[d["contract"]],
+                    target_role=d["role"]
+                )
+                db.add(new_u)
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        logger.warning(f"Erreur initialisation comptes démo: {e}")
+    finally:
+        db.close()
+
+    return jsonify({"status": "success", "demo_users": demo_list}), 200
+

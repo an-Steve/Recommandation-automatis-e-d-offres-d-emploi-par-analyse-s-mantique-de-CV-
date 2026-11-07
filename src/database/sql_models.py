@@ -2,6 +2,7 @@
 Modèles de tables relationnelles SQLAlchemy 2.0 pour PostgreSQL.
 Correspondance exacte avec le schéma DDL du projet.
 """
+import uuid
 from sqlalchemy import (
     Column,
     String,
@@ -60,43 +61,56 @@ class Offre(Base):
         return f"<Offre(id='{self.id}', poste='{self.poste}', company='{self.company}', contrat='{self.type_de_contrat}')>"
 
 
-class CVUser(Base):
+class User(Base):
     """
-    Table des Candidats (Profils de CVs extraits par Docling et Pydantic).
+    Table des Utilisateurs et Candidats (Authentification & Profils).
+    Remplace cv_users en unifiant les identifiants de connexion et le profil candidat.
     """
-    __tablename__ = "cv_users"
+    __tablename__ = "users"
 
-    id = Column(String(64), primary_key=True, index=True, comment="Identifiant unique cand_xxx")
+    id = Column(String(64), primary_key=True, index=True, default=lambda: f"usr_{uuid.uuid4().hex[:16]}", comment="Identifiant unique usr_xxx")
+    email = Column(String(255), unique=True, nullable=False, index=True)
+    password_hash = Column(String(255), nullable=True, comment="Hash sécurisé PBKDF2/Werkzeug")
     full_name = Column(String(255), nullable=False)
-    email = Column(String(255), nullable=True)
-    
+    role = Column(String(50), default="candidat", index=True, comment="Rôle: candidat, recruteur, admin")
+    is_active = Column(Boolean, default=True, index=True)
+
+    # Profil candidat & critères de recherche
     desired_contract_types = Column(ARRAY(String(50)), nullable=False, default=list)
+    target_role = Column(String(255), nullable=True)
+    target_location = Column(String(255), default="Île-de-France")
     parcours_academique = Column(Integer, nullable=False, default=5)  # 3 (Bac+3), 5 (Bac+5)
     total_experience_years = Column(Numeric(4, 1), default=0.0)
-    
+
+    # Données extraites du CV et sémantiques
     competences = Column(ARRAY(Text), nullable=False, default=list)
     experiences_professionnelles = Column(JSONB, default=list)
     experiences_universitaires = Column(JSONB, default=list)
-    
+
     raw_markdown = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     # Relations
-    evaluations = relationship("Evaluation", back_populates="cv_user", cascade="all, delete-orphan")
+    evaluations = relationship("Evaluation", back_populates="user", cascade="all, delete-orphan")
 
     def __repr__(self) -> str:
-        return f"<CVUser(id='{self.id}', name='{self.full_name}', bac='{self.parcours_academique}')>"
+        return f"<User(id='{self.id}', email='{self.email}', name='{self.full_name}')>"
+
+
+# Alias de rétrocompatibilité
+CVUser = User
 
 
 class Evaluation(Base):
     """
-    Table d'association Many-to-Many entre Candidats et Offres.
+    Table d'association Many-to-Many entre Utilisateurs/Candidats et Offres.
     Conserve les scores décomposés (Dense, BM25, Reranker) et l'explicabilité LLM.
     """
     __tablename__ = "evaluations"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    cv_user_id = Column(String(64), ForeignKey("cv_users.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     offre_id = Column(String(64), ForeignKey("offres.id", ondelete="CASCADE"), nullable=False, index=True)
     
     # Décomposition des scores pour l'évaluation et l'auditabilité
@@ -112,14 +126,14 @@ class Evaluation(Base):
     conseils_candidature = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
-    # Contrainte d'unicité : 1 seule évaluation par couple (CV, Offre)
+    # Contrainte d'unicité : 1 seule évaluation par couple (User, Offre)
     __table_args__ = (
-        UniqueConstraint("cv_user_id", "offre_id", name="uq_eval_cv_offre"),
+        UniqueConstraint("user_id", "offre_id", name="uq_eval_user_offre"),
     )
 
     # Relations inverses
-    cv_user = relationship("CVUser", back_populates="evaluations")
+    user = relationship("User", back_populates="evaluations")
     offre = relationship("Offre", back_populates="evaluations")
 
     def __repr__(self) -> str:
-        return f"<Evaluation(cv='{self.cv_user_id}', offre='{self.offre_id}', score={self.final_score})>"
+        return f"<Evaluation(user='{self.user_id}', offre='{self.offre_id}', score={self.final_score})>"
