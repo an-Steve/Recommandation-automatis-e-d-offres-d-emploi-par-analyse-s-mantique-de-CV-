@@ -634,6 +634,72 @@ def match_uploaded_cv():
         return jsonify({"status": "error", "error": str(e)}), 500
 
 
+@api_bp.route("/cv/parse", methods=["POST"])
+def parse_uploaded_cv():
+    """
+    Parse un CV PDF (Docling + GLiNER) et retourne le profil structuré sans lancer le matching.
+    Permet la visualisation pas-à-pas des données extraites avant de lancer le matching.
+    """
+    import os
+    from werkzeug.utils import secure_filename
+    from pathlib import Path
+
+    if "file" not in request.files:
+        return jsonify({"status": "error", "message": "Aucun fichier transmis dans la requête"}), 400
+
+    file = request.files["file"]
+    if file.filename == "":
+        return jsonify({"status": "error", "message": "Nom de fichier vide"}), 400
+
+    if not file.filename.lower().endswith(".pdf"):
+        return jsonify({"status": "error", "message": "Seuls les fichiers PDF sont acceptés"}), 400
+
+    upload_dir = Path("data/uploads")
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    filename = secure_filename(file.filename)
+    saved_path = upload_dir / filename
+    file.save(str(saved_path))
+
+    try:
+        enricher = _get_enricher()
+        candidate = enricher.enrich_cv_from_pdf(saved_path)
+
+        return jsonify({
+            "status": "success",
+            "candidate": candidate.model_dump()
+        }), 200
+    except Exception as e:
+        logger.error(f"Erreur parsing CV uploadé: {e}")
+        return jsonify({"status": "error", "error": str(e)}), 500
+
+
+@api_bp.route("/match/profile", methods=["POST"])
+def match_profile_object():
+    """
+    Exécute le matching hybride pour un profil candidat fourni en JSON (après validation par l'utilisateur).
+    """
+    from src.parsers.candidate_profile import CandidateProfile
+
+    body = request.get_json(force=True, silent=True) or {}
+    cand_data = body.get("candidate")
+    if not cand_data:
+        return jsonify({"status": "error", "message": "Le champ 'candidate' est requis"}), 400
+
+    try:
+        candidate = CandidateProfile(**cand_data)
+        engine = _get_engine()
+        top_k = request.args.get("top_k", default=8, type=int)
+        result = engine.recommend_jobs_for_candidate(candidate, top_k=top_k)
+
+        return jsonify({
+            "status": "success",
+            "result": result.model_dump()
+        }), 200
+    except Exception as e:
+        logger.error(f"Erreur matching profil candidat: {e}")
+        return jsonify({"status": "error", "error": str(e)}), 500
+
+
 @api_bp.route("/match/explain", methods=["POST"])
 def explain_job_match():
     """

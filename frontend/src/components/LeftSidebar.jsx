@@ -128,36 +128,6 @@ export default function LeftSidebar({
             })}
           </div>
         </div>
-
-        {/* Profils Démo Disponibles */}
-        {candidates && candidates.length > 0 && (
-          <div className="px-3 py-2">
-            <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-              Profils Démo Chargés
-            </div>
-            <div className="space-y-1 max-h-36 overflow-y-auto">
-              {candidates.map((cand) => {
-                const isCurrent = currentCandidate?.candidate_id === cand.candidate_id;
-                return (
-                  <button
-                    key={cand.candidate_id}
-                    onClick={() => onSelectCandidate(cand.candidate_id)}
-                    className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-all text-left truncate cursor-pointer ${
-                      isCurrent
-                        ? "bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 font-medium"
-                        : "text-zinc-400 hover:text-white hover:bg-zinc-900/40"
-                    }`}
-                  >
-                    <div className="w-5 h-5 rounded-full bg-zinc-800 text-zinc-300 text-[10px] font-bold flex items-center justify-center shrink-0">
-                      {cand.name ? cand.name.charAt(0) : "C"}
-                    </div>
-                    <span className="truncate">{cand.name || cand.candidate_id}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* User Session Footer (Inspiré de retouch userData footer) */}

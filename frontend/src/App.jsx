@@ -15,13 +15,14 @@ export default function App() {
   const [authInitialEmail, setAuthInitialEmail] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
 
-  const [candidates, setCandidates] = useState([]);
   const [currentCandidate, setCurrentCandidate] = useState(null);
+  const [hasMatched, setHasMatched] = useState(false);
   const [recommendations, setRecommendations] = useState([]);
   const [selectedOffer, setSelectedOffer] = useState(null);
   const [bookmarks, setBookmarks] = useState([]);
   const [matchMeta, setMatchMeta] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isMatchingLoading, setIsMatchingLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState("");
   const [error, setError] = useState(null);
 
@@ -29,77 +30,36 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [contractFilter, setContractFilter] = useState("Tous");
 
-  // Chargement des candidats pré-enregistrés au démarrage
-  useEffect(() => {
-    async function fetchDatasetCandidates() {
-      try {
-        const res = await api.getCandidates();
-        if (res && res.candidates) {
-          setCandidates(res.candidates);
-          if (res.candidates.length > 0) {
-            handleSelectCandidate(res.candidates[0].candidate_id);
-          }
-        }
-      } catch (err) {
-        console.warn("Chargement initial des profils :", err);
-      }
-    }
-    fetchDatasetCandidates();
-  }, []);
-
-  // Sélection d'un profil candidat existant
-  const handleSelectCandidate = async (candidateId) => {
-    setIsLoading(true);
-    setLoadingStep("Sélection des meilleures opportunités adaptées à votre profil...");
-    setError(null);
-    try {
-      const res = await api.matchCandidate(candidateId, 8);
-      if (res && res.status === "success") {
-        setCurrentCandidate(res.candidate);
-        setRecommendations(res.result.recommendations);
-        if (res.result.recommendations && res.result.recommendations.length > 0) {
-          setSelectedOffer(res.result.recommendations[0]);
-        }
-        setMatchMeta({
-          total_eligible: res.result.total_eligible_offers,
-          latency_ms: res.result.execution_latency_ms,
-        });
-      } else {
-        setError(res?.message || "Impossible de charger les recommandations.");
-      }
-    } catch (err) {
-      console.error(err);
-      setError("Erreur de connexion au serveur.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Upload d'un nouveau CV
+  // Upload et analyse pas-à-pas d'un CV
   const handleUploadFile = async (file) => {
     setIsLoading(true);
-    setLoadingStep("Analyse de votre CV et recherche d'offres correspondantes...");
+    setLoadingStep("Analyse et extraction structurée de votre CV...");
     setError(null);
     try {
-      const res = await api.uploadAndMatch(file, 8);
-      if (res && res.status === "success") {
-        setCurrentCandidate(res.candidate);
-        setRecommendations(res.result.recommendations);
-        if (res.result.recommendations && res.result.recommendations.length > 0) {
-          setSelectedOffer(res.result.recommendations[0]);
-        }
-        setMatchMeta({
-          total_eligible: res.result.total_eligible_offers,
-          latency_ms: res.result.execution_latency_ms,
-        });
-        if (res.candidate?.name) {
+      // 1. Tente l'extraction seule pour visualisation pas-à-pas
+      let res;
+      try {
+        res = await api.parseCv(file);
+      } catch (parseErr) {
+        // Fallback sur uploadAndMatch si besoin
+        res = await api.uploadAndMatch(file, 8);
+      }
+
+      if (res && (res.candidate || res.status === "success")) {
+        const candidateProfile = res.candidate;
+        setCurrentCandidate(candidateProfile);
+        setHasMatched(false);
+        setSelectedOffer(null);
+        setRecommendations([]);
+
+        if (candidateProfile?.name) {
           setCurrentUser((prev) => ({
             ...prev,
-            name: res.candidate.name,
-            contract: res.candidate.target_contract || prev?.contract || "Alternance"
+            name: candidateProfile.name,
+            contract: candidateProfile.target_contract || prev?.contract || "Alternance"
           }));
         }
-        toast.success(`CV de ${res.candidate?.name || 'candidat'} analysé avec succès !`);
+        toast.success(`CV de ${candidateProfile?.name || 'candidat'} extrait avec succès ! Vérifiez les éléments ci-dessous.`);
       } else {
         setError(res?.message || "Échec de l'analyse du document.");
         toast.error("Échec de l'analyse du document.");
@@ -110,6 +70,47 @@ export default function App() {
       toast.error("Erreur de connexion lors de l'envoi du CV.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Lancement du traitement matching (action explicite demandée par l'utilisateur)
+  const handleLaunchMatching = async () => {
+    if (!currentCandidate) {
+      toast.error("Veuillez d'abord déposer un CV.");
+      return;
+    }
+
+    setIsMatchingLoading(true);
+    setError(null);
+    try {
+      let res;
+      if (currentCandidate.candidate_id) {
+        res = await api.matchCandidate(currentCandidate.candidate_id, 8);
+      } else {
+        res = await api.matchProfile(currentCandidate, 8);
+      }
+
+      if (res && res.status === "success" && res.result?.recommendations) {
+        setRecommendations(res.result.recommendations);
+        if (res.result.recommendations.length > 0) {
+          setSelectedOffer(res.result.recommendations[0]);
+        }
+        setMatchMeta({
+          total_eligible: res.result.total_eligible_offers,
+          latency_ms: res.result.execution_latency_ms,
+        });
+        setHasMatched(true);
+        toast.success(`Matching calculé avec succès : ${res.result.recommendations.length} opportunités identifiées !`);
+      } else {
+        setError(res?.message || "Impossible de calculer les recommandations.");
+        toast.error("Erreur lors du calcul du matching.");
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Erreur lors du calcul du matching.");
+      toast.error("Erreur de connexion lors du matching.");
+    } finally {
+      setIsMatchingLoading(false);
     }
   };
 
@@ -124,10 +125,19 @@ export default function App() {
     });
   };
 
-  const handleLoginSuccess = (userObj) => {
+  const handleLoginSuccess = async (userObj) => {
     setCurrentUser(userObj);
+    // Si compte de démo spécifique (ex: Sami ou Evrard), charge son profil structuré pour visualisation
     if (userObj.candidateId) {
-      handleSelectCandidate(userObj.candidateId);
+      try {
+        const cRes = await api.getCandidate(userObj.candidateId);
+        if (cRes && cRes.candidate) {
+          setCurrentCandidate(cRes.candidate);
+          setHasMatched(false);
+        }
+      } catch (e) {
+        console.warn("Profil démo non chargé :", e);
+      }
     }
     setActiveTab("dashboard");
     toast.success(`Bienvenue, ${userObj.name || userObj.email} !`);
@@ -141,6 +151,10 @@ export default function App() {
 
   const handleLogout = () => {
     setCurrentUser(null);
+    setCurrentCandidate(null);
+    setRecommendations([]);
+    setSelectedOffer(null);
+    setHasMatched(false);
     toast.info("Vous avez été déconnecté.");
   };
 
@@ -166,7 +180,7 @@ export default function App() {
     );
   }
 
-  // 2. Application SaaS Workspace (Architecture 3-Colonnes inspirée de retouch en DA Enrolment)
+  // 2. Application SaaS Workspace (Architecture 3-Colonnes en DA Enrolment)
   return (
     <div className="h-screen w-screen overflow-hidden bg-black text-zinc-100 flex flex-row font-sans selection:bg-cyan-500/20 selection:text-cyan-300">
       <Toaster position="top-right" theme="dark" richColors />
@@ -178,9 +192,6 @@ export default function App() {
         currentUser={currentUser}
         contractFilter={contractFilter}
         onContractFilterChange={setContractFilter}
-        candidates={candidates}
-        currentCandidate={currentCandidate}
-        onSelectCandidate={handleSelectCandidate}
         bookmarksCount={bookmarks.length}
         onOpenAuth={() => handleOpenAuth("login")}
         onLogout={handleLogout}
@@ -205,6 +216,9 @@ export default function App() {
           contractFilter={contractFilter}
           onContractFilterChange={setContractFilter}
           onUploadFile={handleUploadFile}
+          onLaunchMatching={handleLaunchMatching}
+          isMatchingLoading={isMatchingLoading}
+          hasMatched={hasMatched}
           selectedOffer={selectedOffer}
           onSelectOffer={setSelectedOffer}
           bookmarks={bookmarks}
@@ -213,7 +227,7 @@ export default function App() {
         />
       )}
 
-      {/* Colonne 3 : Right Sidebar (Inspecteur Contextuel de l'Offre Sélectionnée) */}
+      {/* Colonne 3 : Right Sidebar (Inspecteur d'Offre ou Centre de Lancement Matching) */}
       {activeTab !== "settings" && (
         <RightSidebar
           selectedOffer={selectedOffer}
@@ -221,6 +235,10 @@ export default function App() {
           candidate={currentCandidate}
           isBookmarked={selectedOffer ? bookmarks.includes(selectedOffer.id) : false}
           onToggleBookmark={handleToggleBookmark}
+          onLaunchMatching={handleLaunchMatching}
+          isMatchingLoading={isMatchingLoading}
+          hasMatched={hasMatched}
+          recommendationsCount={recommendations.length}
         />
       )}
 

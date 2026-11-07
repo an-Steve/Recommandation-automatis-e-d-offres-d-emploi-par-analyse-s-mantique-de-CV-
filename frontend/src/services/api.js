@@ -51,6 +51,25 @@ export const api = {
     return res.data;
   },
 
+  async parseCv(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await apiClient.post("/cv/parse", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+    return res.data;
+  },
+
+  async matchProfile(candidate, topK = 8) {
+    const res = await apiClient.post(`/match/profile?top_k=${topK}`, {
+      candidate,
+    });
+    return res.data;
+  },
+
   async uploadAndMatch(file, topK = 8) {
     const formData = new FormData();
     formData.append("file", file);

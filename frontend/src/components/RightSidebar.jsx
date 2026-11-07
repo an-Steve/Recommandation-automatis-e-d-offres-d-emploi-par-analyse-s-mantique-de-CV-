@@ -18,7 +18,9 @@ import {
   Award,
   Loader2,
   ThumbsUp,
-  HelpCircle
+  Play,
+  ArrowRight,
+  Cpu
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "../services/api";
@@ -28,14 +30,17 @@ export default function RightSidebar({
   onClose,
   candidate,
   isBookmarked,
-  onToggleBookmark
+  onToggleBookmark,
+  onLaunchMatching,
+  isMatchingLoading = false,
+  hasMatched = false,
+  recommendationsCount = 0
 }) {
   const [advice, setAdvice] = useState(null);
   const [isLoadingAdvice, setIsLoadingAdvice] = useState(false);
   const [activeTab, setActiveTab] = useState("overview"); // 'overview' | 'advice' | 'company'
 
   useEffect(() => {
-    // Reset advice when selected offer changes
     setAdvice(null);
     if (selectedOffer && candidate) {
       fetchAdvice();
@@ -52,7 +57,7 @@ export default function RightSidebar({
       }
     } catch (err) {
       console.warn("Notice conseil :", err);
-      setAdvice("Votre bagage technique correspond aux attentes du poste. Mettez en avant vos projets récents en entretien.");
+      setAdvice("Votre bagage technique correspond aux attentes du poste. Mettez en avant vos réalisations concrètes en entretien.");
     } finally {
       setIsLoadingAdvice(false);
     }
@@ -65,62 +70,114 @@ export default function RightSidebar({
     }
   };
 
+  // 1. ÉTAT QUAND AUCUNE OFFRE N'EST SÉLECTIONNÉE : BOUTON DE LANCEMENT DU TRAITEMENT MATCHING
   if (!selectedOffer) {
-    // État par défaut : Synthèse Candidat quand aucune offre n'est sélectionnée
     return (
       <aside className="w-80 lg:w-96 bg-zinc-950 border-l border-zinc-800/80 flex flex-col shrink-0 select-none overflow-y-auto">
-        <div className="p-5 border-b border-zinc-800/80 flex items-center justify-between">
+        {/* Header */}
+        <div className="p-4 border-b border-zinc-800/80 flex items-center justify-between sticky top-0 bg-zinc-950/95 backdrop-blur-md z-10">
           <div className="flex items-center gap-2">
-            <Target className="w-4 h-4 text-cyan-400" />
+            <Cpu className="w-4 h-4 text-cyan-400" />
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
-              Inspecteur de Profil
+              Traitement Matching
             </h2>
           </div>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-            Prêt
+            {candidate ? "Prêt" : "En attente"}
           </span>
         </div>
 
-        <div className="p-6 flex-1 flex flex-col items-center justify-center text-center">
-          <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-cyan-400 mb-4 shadow-inner">
-            <Briefcase className="w-8 h-8 opacity-80" />
-          </div>
+        {/* Corps principal : Lancement du matching */}
+        <div className="p-6 flex-1 flex flex-col justify-between">
+          <div className="space-y-6">
+            {candidate ? (
+              <>
+                {/* Carte Statut CV Prêt */}
+                <div className="p-4 rounded-2xl bg-zinc-900/70 border border-zinc-800/80 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-white flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <span>CV Analysé & Prêt</span>
+                    </span>
+                    <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">
+                      829 Offres
+                    </span>
+                  </div>
 
-          <h3 className="text-sm font-semibold text-white mb-1">
-            Sélectionnez une offre
-          </h3>
-          <p className="text-xs text-zinc-400 max-w-[240px] leading-relaxed mb-6">
-            Cliquez sur une opportunité dans le panneau central pour afficher l'analyse d'adéquation détaillée, les compétences clés et les conseils d'entretien.
-          </p>
-
-          {/* Synthèse rapide du candidat actif */}
-          {candidate && (
-            <div className="w-full text-left p-4 rounded-xl bg-zinc-900/60 border border-zinc-800/80 space-y-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                Profil Actif
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-cyan-500/20 text-cyan-300 font-bold text-xs flex items-center justify-center border border-cyan-500/30">
-                  {candidate.name ? candidate.name.charAt(0) : "C"}
-                </div>
-                <div>
-                  <div className="text-xs font-medium text-white">{candidate.name || "Candidat"}</div>
-                  <div className="text-[10px] text-zinc-400">{candidate.target_contract || "Alternance"}</div>
-                </div>
-              </div>
-
-              {candidate.skills && candidate.skills.length > 0 && (
-                <div className="pt-2 border-t border-zinc-800">
-                  <div className="text-[10px] text-zinc-500 mb-2">Compétences extraites :</div>
-                  <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
-                    {candidate.skills.slice(0, 10).map((s, i) => (
-                      <span key={i} className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-800/80 text-zinc-300 border border-zinc-700/60">
-                        {s}
-                      </span>
-                    ))}
+                  <div className="text-xs space-y-1 text-zinc-300">
+                    <div><strong className="text-white">{candidate.name || "Candidat"}</strong></div>
+                    <div className="text-zinc-400">{candidate.target_contract || "Alternance"} • {candidate.target_role || "Data & IA"}</div>
+                    <div className="text-[11px] text-zinc-500 pt-1">
+                      {candidate.skills?.length || 0} compétences détectées
+                    </div>
                   </div>
                 </div>
-              )}
+
+                {/* Bouton de Lancement du Traitement Matching */}
+                <div className="space-y-2">
+                  <button
+                    onClick={onLaunchMatching}
+                    disabled={isMatchingLoading}
+                    className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-cyan-400 to-teal-300 hover:from-cyan-300 hover:to-teal-200 text-zinc-950 font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,255,225,0.25)] hover:shadow-[0_0_25px_rgba(0,255,225,0.4)] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {isMatchingLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-zinc-950" />
+                        <span>Calcul du matching en cours...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span>{hasMatched ? "Relancer le matching" : "Lancer le traitement matching"}</span>
+                      </>
+                    )}
+                  </button>
+
+                  <p className="text-[11px] text-zinc-500 text-center">
+                    Filtrage strict contrat • Recherche vectorielle & sémantique
+                  </p>
+                </div>
+
+                {/* Explication du Pipeline */}
+                <div className="p-3.5 rounded-xl bg-zinc-900/40 border border-zinc-800/60 space-y-2 text-xs">
+                  <div className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+                    Pipeline d'Adéquation
+                  </div>
+                  <ul className="space-y-1.5 text-zinc-400 text-[11px]">
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                      <span>Filtre strict sur le type de contrat</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                      <span>Calcul de similarité vectorielle</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                      <span>Classement par ordre de compatibilité réelle</span>
+                    </li>
+                  </ul>
+                </div>
+              </>
+            ) : (
+              /* En attente de CV */
+              <div className="text-center py-10 space-y-3">
+                <div className="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-500 flex items-center justify-center mx-auto">
+                  <FileText className="w-7 h-7" />
+                </div>
+                <h3 className="text-sm font-semibold text-white">
+                  En attente de votre CV
+                </h3>
+                <p className="text-xs text-zinc-400 leading-relaxed max-w-[220px] mx-auto">
+                  Importez votre CV au format PDF dans l'espace central. Ses données seront automatiquement visualisées avant de lancer le matching.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {hasMatched && recommendationsCount > 0 && (
+            <div className="p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs text-cyan-300 text-center">
+              <span className="font-semibold">{recommendationsCount} opportunités</span> identifiées. Cliquez sur une offre pour l'inspecter.
             </div>
           )}
         </div>
@@ -128,6 +185,7 @@ export default function RightSidebar({
     );
   }
 
+  // 2. ÉTAT QUAND UNE OFFRE EST SÉLECTIONNÉE : DÉTAIL COMPLET DE L'OFFRE
   const matchPct = Math.round(selectedOffer.match_percentage || (selectedOffer.final_score * 100));
 
   return (
@@ -262,7 +320,6 @@ export default function RightSidebar({
         {/* Contenu de l'onglet actif */}
         {activeTab === "overview" && (
           <div className="space-y-4">
-            {/* Compétences Validées */}
             <div>
               <div className="text-xs font-semibold text-white mb-2 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -286,7 +343,6 @@ export default function RightSidebar({
               )}
             </div>
 
-            {/* Atouts Spécifiques */}
             {selectedOffer.key_strengths && selectedOffer.key_strengths.length > 0 && (
               <div className="pt-3 border-t border-zinc-800/80">
                 <div className="text-xs font-semibold text-white mb-2 flex items-center gap-1.5">
