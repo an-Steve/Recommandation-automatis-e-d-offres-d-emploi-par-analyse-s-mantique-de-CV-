@@ -19,8 +19,21 @@ from src.api.routes import api_bp
 
 app = Flask(__name__)
 
-# Activation du CORS pour autoriser les interfaces web (React, Streamlit, etc.) et mobiles
-CORS(app, resources={r"/api/*": {"origins": "*"}})
+# Activation du CORS total pour le frontend Vite (http://localhost:5173) et toute origine
+CORS(
+    app,
+    resources={r"/*": {"origins": "*"}},
+    supports_credentials=True,
+    allow_headers=["Content-Type", "Authorization", "Accept", "X-Requested-With"],
+    methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD", "PATCH"]
+)
+
+@app.after_request
+def add_cors_headers(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, Accept, X-Requested-With"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, HEAD, PATCH"
+    return response
 
 # Enregistrement du Blueprint des routes API
 app.register_blueprint(api_bp)
