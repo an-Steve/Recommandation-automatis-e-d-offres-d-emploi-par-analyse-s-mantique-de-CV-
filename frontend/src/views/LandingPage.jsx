@@ -8,20 +8,30 @@ import {
   ArrowRight, 
   Target, 
   ShieldCheck, 
-  Sparkles,
-  Mail,
-  Move3d
+  Sparkles, 
+  Mail, 
+  Move3d, 
+  LogIn, 
+  LogOut, 
+  UserCheck, 
+  UserPlus, 
+  Briefcase 
 } from "lucide-react";
 
-export default function LandingPage({ onGoToDashboard, onOpenAuth }) {
+export default function LandingPage({ 
+  currentUser, 
+  onGoToDashboard, 
+  onOpenAuth, 
+  onLogout 
+}) {
   const [emailInput, setEmailInput] = useState("");
 
-  const handleJoin = (e) => {
+  const handleEmailSubmit = (e) => {
     e.preventDefault();
     if (emailInput.trim()) {
-      onOpenAuth(emailInput.trim());
+      onOpenAuth("login", emailInput.trim());
     } else {
-      onOpenAuth();
+      onOpenAuth("login");
     }
   };
 
@@ -72,20 +82,61 @@ export default function LandingPage({ onGoToDashboard, onOpenAuth }) {
           <span className="font-semibold text-sm tracking-tight text-white">TalentMatch</span>
         </div>
 
-        <div className="flex items-center gap-4 text-xs">
+        {/* Options Connexion / Déconnexion dans la barre supérieure */}
+        <div className="flex items-center gap-3 text-xs">
           <a
             href="mailto:contact@talentmatch.fr"
-            className="text-zinc-400 hover:text-white transition-colors hidden sm:inline-flex items-center gap-1.5"
+            className="text-zinc-400 hover:text-white transition-colors hidden sm:inline-flex items-center gap-1.5 mr-2"
           >
             <Mail className="w-3.5 h-3.5" />
             <span>Contact</span>
           </a>
-          <button
-            onClick={() => onOpenAuth()}
-            className="px-4 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white font-medium transition-all cursor-pointer"
-          >
-            Se connecter
-          </button>
+
+          {currentUser ? (
+            /* Utilisateur Connecté */
+            <div className="flex items-center gap-2.5">
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span className="font-medium truncate max-w-[140px]">{currentUser.name || currentUser.email}</span>
+              </div>
+
+              <button
+                onClick={onGoToDashboard}
+                className="px-4 py-2 rounded-full bg-white hover:bg-zinc-200 text-zinc-950 font-semibold transition-all cursor-pointer shadow-md flex items-center gap-1.5"
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>Mon Espace</span>
+              </button>
+
+              <button
+                onClick={onLogout}
+                className="px-3.5 py-2 rounded-full bg-zinc-900 hover:bg-red-950/40 border border-zinc-800 hover:border-red-800/60 text-zinc-400 hover:text-red-300 font-medium transition-all cursor-pointer flex items-center gap-1.5"
+                title="Se déconnecter"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Déconnexion</span>
+              </button>
+            </div>
+          ) : (
+            /* Utilisateur Non Connecté */
+            <div className="flex items-center gap-2.5">
+              <button
+                onClick={() => onOpenAuth("login")}
+                className="px-4 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white font-medium transition-all cursor-pointer flex items-center gap-1.5"
+              >
+                <LogIn className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Connexion</span>
+              </button>
+
+              <button
+                onClick={() => onOpenAuth("register")}
+                className="px-4 py-2 rounded-full bg-white hover:bg-zinc-200 text-zinc-950 font-semibold transition-all cursor-pointer shadow-md flex items-center gap-1.5"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Créer un compte</span>
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -93,9 +144,9 @@ export default function LandingPage({ onGoToDashboard, onOpenAuth }) {
       <section className="relative w-full max-w-6xl mx-auto px-6 pt-4 pb-16 flex-1 flex flex-col justify-center">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           
-          {/* Left Column: Enrolment Hero Copy & Form */}
+          {/* Left Column: Hero Content & Options Connexion / Déconnexion */}
           <div className="lg:col-span-7 flex flex-col items-start text-left">
-            {/* Launching Soon Badge */}
+            {/* Status Badge */}
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-950/90 border border-zinc-800 text-xs text-zinc-300 mb-6 shadow-sm">
               <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
               <span className="font-medium tracking-wide">Recrutement Tech & Data 2026</span>
@@ -111,35 +162,101 @@ export default function LandingPage({ onGoToDashboard, onOpenAuth }) {
               Rejoignez plus de 1 200 candidats et accédez instantanément à une sélection d'offres qualifiées, avec analyse de vos atouts et recommandations personnalisées.
             </p>
 
-            {/* Framer-Style Capsule Email Input Form */}
-            <form onSubmit={handleJoin} className="w-full max-w-md mb-6">
-              <div className="flex items-center p-1.5 rounded-2xl bg-zinc-900/90 border border-zinc-700/60 shadow-xl focus-within:border-cyan-400/80 transition-all">
-                <input
-                  type="email"
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="votre.email@exemple.com"
-                  className="flex-1 px-4 py-2 bg-transparent text-sm text-white placeholder-zinc-500 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-md shrink-0"
-                >
-                  <span>Rejoindre</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </form>
+            {/* BLOC PRINCIPAL D'ACTION : Connexion & Déconnexion à la place de "cliquer pour entrer" */}
+            <div className="w-full max-w-md mb-8">
+              {currentUser ? (
+                /* CAS 1 : UTILISATEUR CONNECTÉ */
+                <div className="p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800 shadow-xl flex flex-col gap-3.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center">
+                        <UserCheck className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-semibold text-white flex items-center gap-1.5">
+                          <span>{currentUser.name || currentUser.email}</span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        </div>
+                        <div className="text-[11px] text-zinc-400">{currentUser.email} • {currentUser.contract || "Alternance"}</div>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      Connecté
+                    </span>
+                  </div>
 
-            {/* Secondary Direct Action */}
-            <div className="flex items-center gap-3 mb-8">
-              <button
-                onClick={onGoToDashboard}
-                className="text-xs text-zinc-400 hover:text-white transition-colors flex items-center gap-1 cursor-pointer underline underline-offset-4 decoration-zinc-700 hover:decoration-white"
-              >
-                <span>Accéder directement au tableau de bord des offres</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
+                  <div className="flex items-center gap-2 pt-1 border-t border-zinc-800/80">
+                    <button
+                      onClick={onGoToDashboard}
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-all cursor-pointer shadow-md flex items-center justify-center gap-2"
+                    >
+                      <span>Accéder à mon espace</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      onClick={onLogout}
+                      className="py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-red-950/40 border border-zinc-700/80 hover:border-red-800/60 text-zinc-300 hover:text-red-300 font-medium text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Déconnexion</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* CAS 2 : UTILISATEUR NON CONNECTÉ (Options Connexion / Inscription) */
+                <div className="flex flex-col gap-3">
+                  {/* Formulaire Capsule Framer Enrolment */}
+                  <form onSubmit={handleEmailSubmit} className="w-full">
+                    <div className="flex items-center p-1.5 rounded-2xl bg-zinc-900/90 border border-zinc-700/60 shadow-xl focus-within:border-cyan-400/80 transition-all">
+                      <input
+                        type="email"
+                        value={emailInput}
+                        onChange={(e) => setEmailInput(e.target.value)}
+                        placeholder="votre.email@exemple.com"
+                        className="flex-1 px-4 py-2 bg-transparent text-sm text-white placeholder-zinc-500 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        className="px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-md shrink-0"
+                      >
+                        <LogIn className="w-3.5 h-3.5" />
+                        <span>Connexion</span>
+                      </button>
+                    </div>
+                  </form>
+
+                  {/* Boutons d'Action Rapides : Connexion & Créer un compte */}
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      onClick={() => onOpenAuth("login")}
+                      className="flex-1 py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-medium text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <LogIn className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>Se connecter</span>
+                    </button>
+
+                    <button
+                      onClick={() => onOpenAuth("register")}
+                      className="flex-1 py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-medium text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <UserPlus className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Créer un compte</span>
+                    </button>
+                  </div>
+
+                  {/* Accès direct invité */}
+                  <div className="text-left pt-1">
+                    <button
+                      onClick={onGoToDashboard}
+                      className="text-xs text-zinc-400 hover:text-white transition-colors flex items-center gap-1 cursor-pointer underline underline-offset-4 decoration-zinc-700 hover:decoration-white"
+                    >
+                      <span>Découvrir les 800+ offres sans connexion (mode invité)</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Social Proof: Overlapping Framer Avatars */}

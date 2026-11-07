@@ -2,14 +2,23 @@ import React, { useState } from "react";
 import { X, User, Mail, Lock, CheckCircle2, ArrowRight, Loader2, AlertCircle } from "lucide-react";
 import { api } from "../services/api";
 
-export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
-  const [tab, setTab] = useState("login"); // 'login' | 'register'
-  const [email, setEmail] = useState("");
+export default function AuthModal({ isOpen, onClose, onLoginSuccess, initialTab = "login", initialEmail = "" }) {
+  const [tab, setTab] = useState(initialTab); // 'login' | 'register'
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [targetContract, setTargetContract] = useState("Alternance");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+
+  // Sync initialTab and initialEmail when modal opens
+  React.useEffect(() => {
+    if (isOpen) {
+      setTab(initialTab);
+      if (initialEmail) setEmail(initialEmail);
+      setErrorMessage(null);
+    }
+  }, [isOpen, initialTab, initialEmail]);
 
   if (!isOpen) return null;
 

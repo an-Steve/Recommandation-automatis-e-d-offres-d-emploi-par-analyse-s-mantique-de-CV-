@@ -19,8 +19,7 @@ export default function Sidebar({
 }) {
   const navItems = [
     { id: "dashboard", label: "Mes Opportunités", icon: LayoutDashboard },
-    { id: "landing", label: "Présentation", icon: Home },
-    { id: "intro", label: "Animation 3D", icon: Globe },
+    { id: "landing", label: "Page d'Accueil", icon: Home },
     { id: "settings", label: "Mon Profil & Critères", icon: Settings },
   ];
 

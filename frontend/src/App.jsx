@@ -13,15 +13,11 @@ import { api } from "./services/api";
 import { Loader2, Search, Filter, AlertCircle, Sparkles, CheckCircle2 } from "lucide-react";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("intro"); // 'intro' | 'landing' | 'dashboard' | 'settings'
+  const [activeTab, setActiveTab] = useState("landing"); // 'landing' | 'dashboard' | 'settings'
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState({
-    name: "Evrard Ahounou",
-    email: "evrard.ahounou@master2-ia.fr",
-    contract: "Alternance",
-    candidateId: "cv_ahounou_evrard_1772658820",
-    role: "Alternant M2 IA & Data Engineering"
-  });
+  const [authInitialTab, setAuthInitialTab] = useState("login");
+  const [authInitialEmail, setAuthInitialEmail] = useState("");
+  const [currentUser, setCurrentUser] = useState(null);
 
   const [candidates, setCandidates] = useState([]);
   const [currentCandidate, setCurrentCandidate] = useState(null);
@@ -118,6 +114,12 @@ export default function App() {
     setActiveTab("dashboard");
   };
 
+  const handleOpenAuth = (tab = "login", email = "") => {
+    setAuthInitialTab(tab);
+    setAuthInitialEmail(email);
+    setIsAuthOpen(true);
+  };
+
   const handleLogout = () => {
     setCurrentUser(null);
   };
@@ -138,9 +140,25 @@ export default function App() {
     });
   }, [recommendations, searchQuery, contractFilter]);
 
-  // 1. Écran d'Intro 3D Minimaliste
-  if (activeTab === "intro") {
-    return <IntroScreen onEnter={() => setActiveTab("landing")} />;
+  // 1. Page d'Accueil Principale (Framer Enrolment DA avec Options Connexion / Déconnexion)
+  if (activeTab === "landing") {
+    return (
+      <>
+        <LandingPage
+          currentUser={currentUser}
+          onGoToDashboard={() => setActiveTab("dashboard")}
+          onOpenAuth={handleOpenAuth}
+          onLogout={handleLogout}
+        />
+        <AuthModal
+          isOpen={isAuthOpen}
+          initialTab={authInitialTab}
+          initialEmail={authInitialEmail}
+          onClose={() => setIsAuthOpen(false)}
+          onLoginSuccess={handleLoginSuccess}
+        />
+      </>
+    );
   }
 
   // 2. Application SaaS
@@ -348,6 +366,8 @@ export default function App() {
       {/* Modal d'authentification */}
       <AuthModal
         isOpen={isAuthOpen}
+        initialTab={authInitialTab}
+        initialEmail={authInitialEmail}
         onClose={() => setIsAuthOpen(false)}
         onLoginSuccess={handleLoginSuccess}
       />
