@@ -7,6 +7,8 @@ from typing import Callable, List, Optional, Sequence, Tuple, TypeVar
 
 import streamlit as st
 
+from i18n_theme import t
+
 T = TypeVar("T")
 
 
@@ -46,9 +48,11 @@ def run_async_job(submit: Callable[[], str], poll: Callable[[str], dict], *, tit
         elapsed = time.monotonic() - start
         with holder.container(border=True):
             st.markdown(f"**{title}**")
-            st.progress(min(0.99, float(job.get("progress") or 0)),
-                        text=f"{job.get('label') or 'Traitement'}…  ·  {_clock(elapsed)} écoulées")
-            st.caption("Ne quittez pas cette page.")
+            st.progress(
+                min(0.99, float(job.get("progress") or 0)),
+                text=f"{job.get('label') or t('processing')}…  ·  {_clock(elapsed)} {t('elapsed_suffix')}",
+            )
+            st.caption(t("dont_leave_page"))
             if tips:
                 st.caption(f":material/lightbulb: {tips[int(elapsed // 12) % len(tips)]}")
         time.sleep(poll_every_s)
@@ -74,13 +78,12 @@ def run_with_progress(task: Callable[[], T], *, title: str, stages: Sequence[Tup
             progress = min(0.95, 1 - math.exp(-elapsed / typical_s))
             with holder.container(border=True):
                 st.markdown(f"**{title}**")
-                st.progress(progress, text=f"{label}…  ·  {_clock(elapsed)} écoulées")
+                st.progress(progress, text=f"{label}…  ·  {_clock(elapsed)} {t('elapsed_suffix')}")
                 if elapsed > 1.5 * typical_s:
-                    st.caption("Cela prend plus de temps que d'habitude, mais le serveur travaille toujours. "
-                               "Ne quittez pas cette page.")
+                    st.caption(t("longer_than_usual"))
                 else:
                     usual = f"{round(typical_s / 60)} min" if typical_s >= 90 else f"{round(typical_s)} s"
-                    st.caption(f"Durée habituelle : environ {usual}. Ne quittez pas cette page.")
+                    st.caption(t("usual_duration", usual=usual))
                 if tips:
                     st.caption(f":material/lightbulb: {tips[int(elapsed // 12) % len(tips)]}")
             time.sleep(1)

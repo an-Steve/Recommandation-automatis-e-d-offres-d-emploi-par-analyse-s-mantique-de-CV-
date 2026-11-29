@@ -10,15 +10,11 @@ import pandas as pd
 import streamlit as st
 
 import api_client
+from i18n_theme import format_years, t, translate_sectors
 
 PAGE_SIZE = 25
 MAX_FETCH = 1000  # une seule requête, puis tri et pagination ici
-ALL = "Tous"
-
-
-def years_label(value: Any) -> str:
-    years = float(value or 0)
-    return f"{years:g} an{'s' if years >= 2 else ''}" if years else "—"
+ALL = "__all__"
 
 
 def degree_label(value: Any) -> str:
@@ -32,117 +28,150 @@ def sort_recent(jobs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def to_frame(jobs: List[Dict[str, Any]]) -> pd.DataFrame:
     """Une ligne par offre ; les dates deviennent de vraies dates pour un tri correct dans le tableau."""
-    columns: Dict[str, Any] = {}
-    columns.update({
-        "Poste": [j.get("poste") for j in jobs],
-        "Entreprise": [j.get("company") for j in jobs],
-        "Lieu": [j.get("location") for j in jobs],
-        "Contrat": [j.get("type_de_contrat") for j in jobs],
-        "Site": [api_client.SOURCE_LABEL.get(j.get("source"), j.get("source")) for j in jobs],
-        "Publiée le": pd.to_datetime([j.get("date_posted") for j in jobs], errors="coerce"),
-        "Ajoutée le": pd.to_datetime([j.get("created_at") for j in jobs], errors="coerce", utc=True).tz_localize(None),
-        "Études": [degree_label(j.get("niveau_etude_min")) for j in jobs],
-        "Expérience": [years_label(j.get("min_experience_years")) for j in jobs],
-        "Compétences": [j.get("competences_necessaires") or [] for j in jobs],
-        "Annonce": [j.get("source_url") or None for j in jobs],
-    })
+    columns: Dict[str, Any] = {
+        t("offers_col_role"): [j.get("poste") for j in jobs],
+        t("offers_col_company"): [j.get("company") for j in jobs],
+        t("offers_col_location"): [j.get("location") for j in jobs],
+        t("offers_col_contract"): [j.get("type_de_contrat") for j in jobs],
+        t("offers_col_site"): [api_client.SOURCE_LABEL.get(j.get("source"), j.get("source")) for j in jobs],
+        t("offers_col_published"): pd.to_datetime([j.get("date_posted") for j in jobs], errors="coerce"),
+        t("offers_col_added"): pd.to_datetime([j.get("created_at") for j in jobs], errors="coerce", utc=True).tz_localize(None),
+        t("offers_col_studies"): [degree_label(j.get("niveau_etude_min")) for j in jobs],
+        t("offers_col_experience"): [format_years(j.get("min_experience_years")) for j in jobs],
+        t("offers_col_skills"): [j.get("competences_necessaires") or [] for j in jobs],
+        t("offers_col_link"): [j.get("source_url") or None for j in jobs],
+    }
     return pd.DataFrame(columns)
 
 
-st.title("Les offres de la base")
-st.markdown("Toutes les offres collectées, avec leur lieu, leur site d'origine et leurs dates. "
-            "Les plus récentes d'abord.")
+def render_page() -> None:
+    st.title(t("offers_title"))
+    st.markdown(t("offers_subtitle"))
 
-try:
-    status = api_client.health()
-except api_client.ApiError as err:
-    st.error(str(err), icon=":material/error:")
-    st.stop()
+    try:
+        status = api_client.health()
+    except api_client.ApiError as err:
+        st.error(str(err), icon=":material/error:")
+        return
 
-by_source = status.get("database", {}).get("repartition_sources", {})
-total_db = status.get("database", {}).get("total_offres_sql", 0)
-st.caption(f"{total_db} offres au total · " + " · ".join(
-    f"{api_client.SOURCE_LABEL.get(s, s)} {n}" for s, n in sorted(by_source.items(), key=lambda kv: -kv[1])))
+    by_source = status.get("database", {}).get("repartition_sources", {})
+    total_db = status.get("database", {}).get("total_offres_sql", 0)
+    parts = [t("offers_total_caption", total=total_db)] + [
+        f"{api_client.SOURCE_LABEL.get(s, s)} {n}"
+        for s, n in sorted(by_source.items(), key=lambda kv: -kv[1])
+    ]
+    st.caption(" · ".join(parts))
 
-sector_labels = api_client.sectors()
-options = api_client.filter_options()
-site_label = {o["value"]: f"{o['label']} · {o['count']}" if "count" in o else o["label"] for o in options["sources"]}
-contract_label = {o["value"]: f"{o['value']} · {o['count']}" if "count" in o else o["value"] for o in options["contracts"]}
-region_label = {o["value"]: f"{o['label']} ({o['count']})" if "count" in o else o["label"] for o in options["regions"]}
+    sector_labels = translate_sectors(api_client.sectors())
+    options = api_client.filter_options()
+    site_label = {o["value"]: f"{o['label']} · {o['count']}" if "count" in o else o["label"] for o in options["sources"]}
+    contract_label = {o["value"]: f"{o['value']} · {o['count']}" if "count" in o else o["value"] for o in options["contracts"]}
+    region_label = {o["value"]: f"{o['label']} ({o['count']})" if "count" in o else o["label"] for o in options["regions"]}
 
-with st.form("filters", border=False):
-    c1, c2 = st.columns(2)
-    sector_choice = c1.selectbox("Domaine", [ALL, *sector_labels], format_func=lambda c: c if c == ALL else sector_labels[c])
-    place_choice = c2.multiselect("Lieu", list(region_label), format_func=region_label.get, placeholder="Toute la France et l'étranger",
-                                  help="« France » regroupe tous les lieux en France. Les offres dont le lieu est seulement "
-                                       "« France » ne ressortent qu'avec ce choix, pas avec une région.")
-    source_choice = st.pills("Site", list(site_label), selection_mode="multi", format_func=site_label.get,
-                             help="Aucun choix : tous les sites.")
-    contract_choice = st.pills("Contrat", list(contract_label), selection_mode="multi", format_func=contract_label.get,
-                               help="Aucun choix : tous les contrats.")
-    query = st.text_input("Rechercher par sens (facultatif)", placeholder="ex. data scientist NLP, conducteur de travaux…",
-                          help="Ne garde que les offres proches de votre recherche. "
-                               "Ne porte que sur les offres déjà indexées.").strip()
-    st.form_submit_button("Filtrer", icon=":material/filter_list:")
+    with st.form("filters", border=False):
+        c1, c2 = st.columns(2)
+        domain_labels = {ALL: t("offers_all"), **sector_labels}
+        sector_choice = c1.selectbox(
+            t("offers_domain"),
+            list(domain_labels),
+            format_func=domain_labels.get,
+        )
+        place_choice = c2.multiselect(
+            t("offers_place"),
+            list(region_label),
+            format_func=region_label.get,
+            placeholder=t("offers_place_placeholder"),
+            help=t("offers_place_help"),
+        )
+        source_choice = st.pills(
+            t("offers_site"),
+            list(site_label),
+            selection_mode="multi",
+            format_func=site_label.get,
+            help=t("offers_site_help"),
+        )
+        contract_choice = st.pills(
+            t("offers_contract"),
+            list(contract_label),
+            selection_mode="multi",
+            format_func=contract_label.get,
+            help=t("offers_contract_help"),
+        )
+        query = st.text_input(
+            t("offers_query"),
+            placeholder=t("offers_query_placeholder"),
+            help=t("offers_query_help"),
+        ).strip()
+        st.form_submit_button(t("offers_filter_btn"), icon=":material/filter_list:")
 
-sector = None if sector_choice == ALL else sector_choice
-try:
-    data = api_client.list_jobs(sector, tuple(source_choice or ()), tuple(contract_choice or ()), tuple(place_choice),
-                                MAX_FETCH, 0)
-    jobs: List[Dict[str, Any]] = data.get("jobs", [])
-    if query and jobs:
-        by_id = {j["id"]: j for j in jobs}
-        one_site = source_choice[0] if source_choice and len(source_choice) == 1 else None  # la recherche ne filtre qu'un site
-        jobs = [by_id[h["job_id"]] for h in api_client.search_jobs(query, sector, one_site) if h.get("job_id") in by_id]
-except api_client.ApiError as err:
-    st.error(str(err), icon=":material/error:")
-    st.stop()
+    sector = None if sector_choice == ALL else sector_choice
+    try:
+        data = api_client.list_jobs(
+            sector,
+            tuple(source_choice or ()),
+            tuple(contract_choice or ()),
+            tuple(place_choice),
+            MAX_FETCH,
+            0,
+        )
+        jobs: List[Dict[str, Any]] = data.get("jobs", [])
+        if query and jobs:
+            by_id = {j["id"]: j for j in jobs}
+            one_site = source_choice[0] if source_choice and len(source_choice) == 1 else None
+            jobs = [by_id[h["job_id"]] for h in api_client.search_jobs(query, sector, one_site) if h.get("job_id") in by_id]
+    except api_client.ApiError as err:
+        st.error(str(err), icon=":material/error:")
+        return
 
-state = (sector_choice, tuple(source_choice or ()), tuple(contract_choice or ()), tuple(place_choice), query)
-if st.session_state.get("offers_state") != state:  # nouveau filtre : retour à la première page
-    st.session_state["offers_state"] = state
-    st.session_state["offers_page"] = 0
-page = st.session_state.get("offers_page", 0)
+    state = (sector_choice, tuple(source_choice or ()), tuple(contract_choice or ()), tuple(place_choice), query)
+    if st.session_state.get("offers_state") != state:  # nouveau filtre : retour à la première page
+        st.session_state["offers_state"] = state
+        st.session_state["offers_page"] = 0
+    page = st.session_state.get("offers_page", 0)
 
-if not jobs:
-    st.info("Aucune offre ne correspond à ces filtres.", icon=":material/search_off:")
-    st.stop()
+    if not jobs:
+        st.info(t("offers_none"), icon=":material/search_off:")
+        return
 
-jobs = sort_recent(jobs)
-total = len(jobs)
-pages = -(-total // PAGE_SIZE)
-page = min(page, pages - 1)
-visible = jobs[page * PAGE_SIZE:(page + 1) * PAGE_SIZE]
+    jobs = sort_recent(jobs)
+    total = len(jobs)
+    pages = -(-total // PAGE_SIZE)
+    page = min(page, pages - 1)
+    visible = jobs[page * PAGE_SIZE:(page + 1) * PAGE_SIZE]
 
-st.markdown(f"**{total} offre{'s' if total > 1 else ''}**")
-if data.get("total", 0) > MAX_FETCH:
-    st.caption(f"Seules les {MAX_FETCH} offres les plus récentes sont chargées : affinez avec les filtres.")
-st.dataframe(
-    to_frame(visible),
-    hide_index=True,
-    width="stretch",
-    height=38 + 35 * len(visible),  # tout le tableau visible, sans défilement interne
-    alt="Liste des offres d'emploi, une ligne par offre",
-    column_config={  # largeurs en pixels : l'ensemble tient dans la page large, sans défilement horizontal
-        "Poste": st.column_config.TextColumn(width=230),
-        "Entreprise": st.column_config.TextColumn(width=140),
-        "Lieu": st.column_config.TextColumn(width=140),
-        "Contrat": st.column_config.TextColumn(width=65),
-        "Site": st.column_config.TextColumn(width=95),
-        "Publiée le": st.column_config.DateColumn(format="DD/MM/YYYY", width=95),
-        "Ajoutée le": st.column_config.DatetimeColumn(format="DD/MM/YYYY", width=95),
-        "Études": st.column_config.TextColumn(width=65),
-        "Expérience": st.column_config.TextColumn(width=85),
-        "Compétences": st.column_config.ListColumn(width=200),
-        "Annonce": st.column_config.LinkColumn(display_text="Ouvrir", width=70),
-    },
-)
+    count_key = "offers_count_many" if total > 1 else "offers_count_one"
+    st.markdown(f"**{t(count_key, n=total)}**")
+    if data.get("total", 0) > MAX_FETCH:
+        st.caption(t("offers_max_fetch_note", max_fetch=MAX_FETCH))
+    st.dataframe(
+        to_frame(visible),
+        hide_index=True,
+        width="stretch",
+        height=38 + 35 * len(visible),  # tout le tableau visible, sans défilement interne
+        alt=t("offers_table_alt"),
+        column_config={
+            t("offers_col_role"): st.column_config.TextColumn(width=230),
+            t("offers_col_company"): st.column_config.TextColumn(width=140),
+            t("offers_col_location"): st.column_config.TextColumn(width=140),
+            t("offers_col_contract"): st.column_config.TextColumn(width=65),
+            t("offers_col_site"): st.column_config.TextColumn(width=95),
+            t("offers_col_published"): st.column_config.DateColumn(format="DD/MM/YYYY", width=95),
+            t("offers_col_added"): st.column_config.DatetimeColumn(format="DD/MM/YYYY", width=95),
+            t("offers_col_studies"): st.column_config.TextColumn(width=65),
+            t("offers_col_experience"): st.column_config.TextColumn(width=85),
+            t("offers_col_skills"): st.column_config.ListColumn(width=200),
+            t("offers_col_link"): st.column_config.LinkColumn(display_text=t("offers_open_link"), width=70),
+        },
+    )
 
-prev_col, label_col, next_col = st.columns([1, 2, 1], vertical_alignment="center")
-if prev_col.button("Précédent", icon=":material/chevron_left:", disabled=page == 0):
-    st.session_state["offers_page"] = page - 1
-    st.rerun()
-label_col.caption(f"Page {page + 1} sur {pages}")
-if next_col.button("Suivant", icon=":material/chevron_right:", icon_position="right", disabled=page + 1 >= pages):
-    st.session_state["offers_page"] = page + 1
-    st.rerun()
+    prev_col, label_col, next_col = st.columns([1, 2, 1], vertical_alignment="center")
+    if prev_col.button(t("offers_prev"), icon=":material/chevron_left:", disabled=page == 0):
+        st.session_state["offers_page"] = page - 1
+        st.rerun()
+    label_col.caption(t("offers_page_of", page=page + 1, pages=pages))
+    if next_col.button(t("offers_next"), icon=":material/chevron_right:", icon_position="right", disabled=page + 1 >= pages):
+        st.session_state["offers_page"] = page + 1
+        st.rerun()
+
+
+render_page()
