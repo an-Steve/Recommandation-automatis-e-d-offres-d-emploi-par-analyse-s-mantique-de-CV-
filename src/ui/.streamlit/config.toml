@@ -21,6 +21,11 @@ headingFontWeights = [600, 600, 500, 500, 500, 500]
 greenColor = "#1F6F54"
 orangeColor = "#B5651D"
 
+[server]
+enableCORS = false
+enableXsrfProtection = false
+maxUploadSize = 200
+
 [client]
 toolbarMode = "minimal"
 

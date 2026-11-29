@@ -55,12 +55,30 @@ def render_page() -> None:
         return
 
     by_source = status.get("database", {}).get("repartition_sources", {})
-    total_db = status.get("database", {}).get("total_offres_sql", 0)
-    parts = [t("offers_total_caption", total=total_db)] + [
-        f"{api_client.SOURCE_LABEL.get(s, s)} {n}"
-        for s, n in sorted(by_source.items(), key=lambda kv: -kv[1])
-    ]
-    st.caption(" · ".join(parts))
+    total_db = int(status.get("database", {}).get("total_offres_sql", 0) or 0)
+    total_vec = int(status.get("vector_store", {}).get("total_vectors", 0) or 0)
+    active_sources = sum(1 for n in by_source.values() if n)
+
+    with st.container(border=True):
+        s1, s2, s3 = st.columns(3)
+        s1.caption(t("offers_stat_total"))
+        s1.markdown(f"### {total_db}")
+        s2.caption(t("offers_stat_indexed"))
+        s2.markdown(f"### {total_vec}")
+        s3.caption(t("offers_stat_sources"))
+        s3.markdown(f"### {active_sources}")
+        if by_source:
+            st.caption(
+                " · ".join(
+                    f"{api_client.SOURCE_LABEL.get(s, s)} {n}"
+                    for s, n in sorted(by_source.items(), key=lambda kv: -kv[1])
+                )
+            )
+
+    if total_db == 0:
+        st.info(t("reco_empty_db_info"), icon=":material/inbox:")
+        st.page_link("app_pages/mise_a_jour.py", label=t("offers_empty_db_cta"), icon=":material/sync:")
+        return
 
     sector_labels = translate_sectors(api_client.sectors())
     options = api_client.filter_options()
@@ -102,7 +120,7 @@ def render_page() -> None:
             placeholder=t("offers_query_placeholder"),
             help=t("offers_query_help"),
         ).strip()
-        st.form_submit_button(t("offers_filter_btn"), icon=":material/filter_list:")
+        st.form_submit_button(t("offers_filter_btn"), type="primary", icon=":material/filter_list:")
 
     sector = None if sector_choice == ALL else sector_choice
     try:
@@ -140,7 +158,17 @@ def render_page() -> None:
     visible = jobs[page * PAGE_SIZE:(page + 1) * PAGE_SIZE]
 
     count_key = "offers_count_many" if total > 1 else "offers_count_one"
-    st.markdown(f"**{t(count_key, n=total)}**")
+    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+        st.markdown(f"**{t(count_key, n=total)}**")
+        st.download_button(
+            t("offers_export_csv"),
+            data=to_frame(jobs).to_csv(index=False).encode("utf-8-sig"),
+            file_name="jobmatch_offres.csv",
+            mime="text/csv",
+            icon=":material/download:",
+            width="content",
+        )
+
     if data.get("total", 0) > MAX_FETCH:
         st.caption(t("offers_max_fetch_note", max_fetch=MAX_FETCH))
     st.dataframe(

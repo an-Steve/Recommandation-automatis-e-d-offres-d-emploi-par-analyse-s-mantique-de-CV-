@@ -64,8 +64,14 @@ class Settings(BaseSettings):
 
     @property
     def huggingface_cache_dir(self) -> Path:
-        """Dossier local dans le projet pour les poids Hugging Face (GLiNER, etc.)."""
+        """Dossier local pour les poids Hugging Face (GLiNER, Docling, reranker).
+
+        Sous Windows, un chemin trop long (> 90 car.) fait dépasser MAX_PATH (260 car.)
+        aux snapshots Docling (tableformer) : on bascule alors vers ~/.cache/jm/huggingface.
+        """
         p = (BASE_DIR / self.MODELS_DIR / "huggingface").resolve()
+        if os.name == "nt" and len(str(p)) > 90:
+            p = (Path.home() / ".cache" / "jm" / "huggingface").resolve()
         p.mkdir(parents=True, exist_ok=True)
         return p
 

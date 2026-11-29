@@ -68,17 +68,16 @@ sector_labels = translate_sectors(api_client.sectors())
 with st.form("scrape_form", border=False):
     domain_labels = {ALL: t("update_all_domains"), **sector_labels}
     domain_options = list(domain_labels)
-    domain = st.selectbox(
+
+    c_dom, c_lim = st.columns([2, 1], vertical_alignment="bottom")
+    domain = c_dom.selectbox(
         t("update_domain"),
         domain_options,
         index=domain_options.index("it_data") if "it_data" in sector_labels else 0,
         format_func=domain_labels.get,
     )
-    query = st.text_input(
-        t("update_query"),
-        placeholder=t("update_query_placeholder"),
-        help=t("update_query_help"),
-    )
+    limit = c_lim.segmented_control(t("update_limit"), LIMIT_CHOICES, default=20)
+
     sources = st.pills(
         t("update_sites"),
         api_client.SOURCES,
@@ -86,22 +85,32 @@ with st.form("scrape_form", border=False):
         default=api_client.SOURCES,
         format_func=lambda s: api_client.SOURCE_LABEL[s],
     )
-    regions_label = {o["value"]: o["label"] for o in api_client.filter_options()["regions"]}
-    places = st.multiselect(
-        t("update_places"),
-        list(regions_label),
-        format_func=regions_label.get,
-        placeholder=t("update_places_placeholder"),
-        help=t("update_places_help"),
-    )
-    c1, c2 = st.columns(2)
-    limit = c1.segmented_control(t("update_limit"), LIMIT_CHOICES, default=20)
-    day = c2.date_input(
-        t("update_date"),
-        value=None,
-        format="DD/MM/YYYY",
-        help=t("update_date_help"),
-    )
+
+    with st.expander(t("update_advanced_expander"), icon=":material/tune:"):
+        c_q, c_d = st.columns(2)
+        query = c_q.text_input(
+            t("update_query"),
+            placeholder=t("update_query_placeholder"),
+            help=t("update_query_help"),
+        )
+        day = c_d.date_input(
+            t("update_date"),
+            value=None,
+            format="DD/MM/YYYY",
+            help=t("update_date_help"),
+        )
+        regions_label = {o["value"]: o["label"] for o in api_client.filter_options()["regions"]}
+        places = st.multiselect(
+            t("update_places"),
+            list(regions_label),
+            format_func=regions_label.get,
+            placeholder=t("update_places_placeholder"),
+            help=t("update_places_help"),
+        )
+
+    est_sites = max(1, len(sources or api_client.SOURCES))
+    est_mins = max(1, round((SECONDS_PER_OFFER * (limit or 20) * (est_sites / 4)) / 60))
+    st.caption(t("update_estimate_caption", mins=est_mins, limit=limit or 20, sites=est_sites))
     submitted = st.form_submit_button(t("update_submit"), type="primary", icon=":material/sync:")
 
 if submitted:

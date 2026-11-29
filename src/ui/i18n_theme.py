@@ -57,9 +57,9 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
         "reco_warn_no_cv": "Ajoutez d'abord votre CV.",
         "reco_analyzing_title": "Analyse de votre CV",
         "reco_tips": [
+            "Les compétences « à renforcer » sont celles de l'offre que votre CV ne mentionne pas.",
             "Votre CV n'est pas conservé en entier : seul votre profil est enregistré.",
             "L'affinité mesure la proximité de sens entre votre CV et l'offre, pas une chance d'embauche.",
-            "Les compétences « à renforcer » sont celles de l'offre que votre CV ne mentionne pas.",
             "Vous pourrez trier les résultats par pertinence ou par date de publication.",
         ],
         "reco_profile_heading": "Votre profil tel que nous l'avons compris",
@@ -180,6 +180,32 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
         "update_see_offers": "Voir les offres",
         "year_singular": "an",
         "year_plural": "ans",
+        # Nouveaux éléments simples
+        "status_offers_zero": "Base vide",
+        "status_offers_one": "{n} offre en base",
+        "status_offers_many": "{n} offres en base",
+        "status_offline": "Serveur hors ligne",
+        "reco_empty_db_info": "Aucune offre n'est encore enregistrée dans la base. Lancez une première collecte pour obtenir des recommandations.",
+        "reco_go_update": "Collecter des offres",
+        "reco_filters_expander": "Filtres optionnels (contrat, lieu, sites)",
+        "reco_reset": "Nouveau CV",
+        "reco_export_csv": "Télécharger en CSV",
+        "offers_stat_total": "Offres en base",
+        "offers_stat_indexed": "Offres indexées",
+        "offers_stat_sources": "Sites actifs",
+        "offers_export_csv": "Exporter en CSV",
+        "offers_empty_db_cta": "Lancer une première collecte",
+        "update_advanced_expander": "Options avancées (mot-clé, lieux, date)",
+        "update_estimate_caption": "Estimation indicative : ~{mins} min pour {limit} offres × {sites} site(s).",
+        "cv_replace": "Remplacer",
+        "cv_remove": "Supprimer",
+        "cv_cancel_replace": "Annuler",
+        "cv_pages_one": "1 page",
+        "cv_pages_many": "{n} pages",
+        "stage_reading_cv": "Lecture de votre CV...",
+        "stage_extracting_skills": "Extraction des compétences...",
+        "stage_comparing_offers": "Comparaison avec l'offre...",
+        "stage_done": "Analyse terminée",
     },
     "en": {
         # Navigation & controls
@@ -217,9 +243,9 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
         "reco_warn_no_cv": "Please upload your resume first.",
         "reco_analyzing_title": "Analyzing your resume",
         "reco_tips": [
+            "“To strengthen” skills are those required by the job that are not mentioned in your resume.",
             "Your full resume is not stored: only your extracted profile is saved.",
             "Affinity measures semantic similarity between your resume and the job, not hiring probability.",
-            "“To strengthen” skills are those required by the job that are not mentioned in your resume.",
             "You can sort results by relevance or by publication date.",
         ],
         "reco_profile_heading": "Your profile as we understood it",
@@ -340,6 +366,32 @@ TRANSLATIONS: Dict[str, Dict[str, Any]] = {
         "update_see_offers": "View jobs",
         "year_singular": "yr",
         "year_plural": "yrs",
+        # Simple enhancements
+        "status_offers_zero": "Empty database",
+        "status_offers_one": "{n} job in DB",
+        "status_offers_many": "{n} jobs in DB",
+        "status_offline": "Server offline",
+        "reco_empty_db_info": "No job postings are saved in the database yet. Run a first collection to get recommendations.",
+        "reco_go_update": "Collect jobs",
+        "reco_filters_expander": "Optional filters (contract, location, job boards)",
+        "reco_reset": "New resume",
+        "reco_export_csv": "Download CSV",
+        "offers_stat_total": "Jobs in database",
+        "offers_stat_indexed": "Indexed jobs",
+        "offers_stat_sources": "Active sources",
+        "offers_export_csv": "Export CSV",
+        "offers_empty_db_cta": "Run a first collection",
+        "update_advanced_expander": "Advanced options (keyword, locations, date)",
+        "update_estimate_caption": "Rough estimate: ~{mins} min for {limit} jobs × {sites} board(s).",
+        "cv_replace": "Replace",
+        "cv_remove": "Remove",
+        "cv_cancel_replace": "Cancel",
+        "cv_pages_one": "1 page",
+        "cv_pages_many": "{n} pages",
+        "stage_reading_cv": "Reading your resume...",
+        "stage_extracting_skills": "Extracting skills...",
+        "stage_comparing_offers": "Comparing with job postings...",
+        "stage_done": "Analysis complete",
     },
 }
 
@@ -653,19 +705,142 @@ def inject_theme_css() -> None:
             box-shadow: var(--jm-shadow-sm) !important;
         }
 
-        /* Signature en bas de page */
+        /* Typographie calme, cartes douces et zone de dépôt soignée */
+        h1 {
+            font-size: 2.05rem !important;
+            letter-spacing: -0.02em !important;
+            margin-bottom: 0.35rem !important;
+        }
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            border-radius: 10px !important;
+        }
+        [data-testid="stFileUploaderDropzone"] {
+            border-style: dashed !important;
+            border-width: 1.5px !important;
+            border-radius: 10px !important;
+            transition: border-color 0.15s ease, background-color 0.15s ease !important;
+        }
+        [data-testid="stFileUploaderDropzone"]:hover {
+            border-color: var(--jm-accent) !important;
+        }
+        /* Quand l'aperçu PDF remplace la pastille, seul le label « Votre CV » + aide reste visible */
+        .st-key-cv_upload_hidden [data-testid="stFileUploaderDropzone"],
+        .st-key-cv_upload_hidden [data-testid="stFileUploaderFile"],
+        .st-key-cv_upload_hidden [data-testid="stFileUploaderPagination"],
+        .st-key-cv_upload_hidden section[data-testid="stFileUploaderDropzone"] {
+            display: none !important;
+        }
+        .st-key-cv_upload_hidden {
+            margin-bottom: -0.65rem !important;
+        }
+        /* Zone d'aperçu PDF (même style bordure pointillée, coins arrondis, fond gris clair) */
+        .st-key-cv_pdf_box {
+            border: 1.5px dashed var(--jm-border) !important;
+            border-radius: 10px !important;
+            background-color: var(--jm-surface) !important;
+            padding: 0.75rem 0.9rem 0.85rem 0.9rem !important;
+            margin-bottom: 0.85rem !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+            overflow-x: hidden !important;
+        }
+        .st-key-cv_pdf_box iframe {
+            display: block !important;
+            width: 100% !important;
+            border-radius: 6px !important;
+        }
+        .jm-pdf-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            min-width: 0;
+            line-height: 1.3;
+        }
+        .jm-pdf-name {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--jm-text);
+            word-break: break-word;
+        }
+        .jm-pdf-size {
+            font-size: 0.8rem;
+            color: var(--jm-muted);
+            white-space: nowrap;
+        }
+        @media (max-width: 640px) {
+            .st-key-cv_pdf_box {
+                padding: 0.6rem 0.65rem 0.7rem 0.65rem !important;
+            }
+            .st-key-cv_pdf_box iframe {
+                height: 350px !important;
+            }
+        }
+        .jm-brand-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.7rem;
+            flex-wrap: wrap;
+        }
+        .jm-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.16rem 0.58rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 500;
+            color: var(--jm-muted);
+            background: var(--jm-surface);
+            border: 1px solid var(--jm-border);
+            white-space: nowrap;
+        }
+        .jm-status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .jm-status-ok { background: var(--jm-accent); }
+        .jm-status-empty { background: #C27803; }
+        .jm-status-off { background: #C84B31; }
+        .jm-score-track {
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: var(--jm-border);
+            overflow: hidden;
+            margin-top: 0.25rem;
+        }
+        .jm-score-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--jm-accent);
+        }
+
+        /* Signature en bas de page (toujours sur une seule ligne) */
         .jm-footer {
             margin-top: 3.25rem;
-            padding: 1.25rem 0 0.75rem 0;
+            padding: 1.15rem 0 0.75rem 0;
             border-top: 1px solid var(--jm-border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
             text-align: center;
-            font-size: 0.84rem;
+            font-size: clamp(0.66rem, 0.95vw, 0.76rem);
             color: var(--jm-muted);
-            letter-spacing: 0.01em;
+            letter-spacing: 0;
+            white-space: nowrap;
         }
         .jm-footer strong {
             color: var(--jm-text);
             font-weight: 600;
+            margin-left: 0.25rem;
+        }
+        .jm-footer-sep {
+            margin: 0 0.32rem;
+            opacity: 0.45;
+            font-weight: 400;
         }
     """
     st.markdown(f"<style>{vars_css}{dark_overrides}{shared_css}</style>", unsafe_allow_html=True)
@@ -681,8 +856,25 @@ def _sync_lang() -> None:
         st.session_state["ui_lang"] = st.session_state["_w_lang"]
 
 
+def _status_badge_html() -> str:
+    """Pastille discrète indiquant le nombre d'offres en base (ou l'état du serveur)."""
+    try:
+        import api_client
+
+        total = int(api_client.health().get("database", {}).get("total_offres_sql") or 0)
+        if total == 0:
+            dot, label = "jm-status-empty", t("status_offers_zero")
+        elif total == 1:
+            dot, label = "jm-status-ok", t("status_offers_one", n=total)
+        else:
+            dot, label = "jm-status-ok", t("status_offers_many", n=total)
+    except Exception:
+        dot, label = "jm-status-off", t("status_offline")
+    return f'<span class="jm-status-pill"><span class="jm-status-dot {dot}"></span>{label}</span>'
+
+
 def render_header(pages: list[Any], active_url_path: str) -> None:
-    """Affiche l'en-tête (marque + sélecteurs Clair/Sombre et FR/EN) puis la barre d'onglets."""
+    """Affiche l'en-tête (marque + état + sélecteurs Clair/Sombre et FR/EN) puis la barre d'onglets."""
     init_ui_state()
     st.session_state["_w_theme"] = st.session_state["ui_theme"]
     st.session_state["_w_lang"] = st.session_state["ui_lang"]
@@ -695,7 +887,10 @@ def render_header(pages: list[Any], active_url_path: str) -> None:
         key="jm_topbar",
     ):
         st.markdown(
-            '<div class="jm-brand"><span class="jm-brand-dot"></span>JobMatch</div>',
+            f'<div class="jm-brand-wrap">'
+            f'<div class="jm-brand"><span class="jm-brand-dot"></span>JobMatch</div>'
+            f'{_status_badge_html()}'
+            f'</div>',
             unsafe_allow_html=True,
         )
         with st.container(
@@ -749,7 +944,7 @@ def render_header(pages: list[Any], active_url_path: str) -> None:
 
 
 def render_footer() -> None:
-    """Affiche la signature de l'équipe en bas de chaque page."""
+    """Affiche la signature de l'équipe sur une seule ligne en bas de chaque page."""
     prefix = t("footer_prefix")
     members = [
         "ANTON NELCON Steve",
@@ -758,7 +953,7 @@ def render_footer() -> None:
         "ZAID Ibtissam",
         "ZHENG Caroline",
     ]
-    joined = ' <span style="margin: 0 0.55rem; opacity: 0.45;">|</span> '.join(members)
+    joined = '<span class="jm-footer-sep">|</span>'.join(members)
     st.markdown(
         f'<div class="jm-footer">{prefix} <strong>{joined}</strong></div>',
         unsafe_allow_html=True,
