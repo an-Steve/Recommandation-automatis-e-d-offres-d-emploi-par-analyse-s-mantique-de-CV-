@@ -5,6 +5,7 @@ pypdf>=4.0.0
 # --- NLP & Extraction Syntaxique Déterministe (Cascade & NER Zero-Shot) ---
 spacy>=3.7.0
 gliner>=0.2.13
+fastembed>=0.3.0
 
 # --- LLM Orchestration & Structuration ---
 langchain>=0.3.0
@@ -28,6 +29,7 @@ psycopg2-binary>=2.9.9
 # --- Scraping & Ingestion d'offres ---
 requests>=2.31.0
 python-jobspy>=1.1.50
+beautifulsoup4>=4.12.0
 
 # --- API & UI ---
 flask>=3.0.0

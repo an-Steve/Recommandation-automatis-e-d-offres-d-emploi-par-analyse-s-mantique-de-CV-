@@ -16,6 +16,10 @@ from src.parsers.job_enricher import JobEnricher
 from src.utils.ollama_client import OllamaClient
 from src.scrapers.daily_scraper import DailyJobScraper
 from src.scrapers.sector_mapping import SECTOR_TAXONOMY, list_supported_sectors
+from src.utils.job_filters import (
+    CONTRACT_KEYWORDS, SOURCES, contract_matches, location_matches, parse_regions, parse_sources,
+    region_options, region_of, split_multi,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -94,38 +98,76 @@ def get_supported_sectors():
     }), 200
 
 
+@api_bp.route("/filters", methods=["GET"])
+def get_filter_options():
+    """
+    Choix proposés dans l'interface pour filtrer les offres (sites, contrats, lieux) avec le nombre d'offres de chacun.
+    Le choix « france » regroupe tous les lieux en France ; « non_localisees » compte les offres dont le lieu est
+    seulement « France » ou une ville inconnue : elles ne sont rattachées à aucune région.
+    """
+    db = SessionLocal()
+    try:
+        rows = db.query(Offre.source, Offre.type_de_contrat, Offre.location).all()
+    finally:
+        db.close()
+
+    sources = [{"value": key, "label": label, "count": sum(1 for r in rows if (r[0] or "").lower() == key)}
+               for key, label in SOURCES.items()]
+    contracts = [{"value": name, "count": sum(1 for r in rows if contract_matches(r[1], [name]))}
+                 for name in CONTRACT_KEYWORDS]
+    regions = [{**option, "count": sum(1 for r in rows if location_matches(r[2], [option["value"]]))}
+               for option in region_options()]
+    return jsonify({
+        "total_offres": len(rows),
+        "sources": [s for s in sources if s["count"] or s["value"] != "adzuna"],
+        "contracts": contracts,
+        "regions": regions,
+        "non_localisees": sum(1 for r in rows if region_of(r[2]) is None),
+    }), 200
+
+
 # ------------------------------------------------------------------------------
 # 3. Gestion des Offres d'Emploi
 # ------------------------------------------------------------------------------
 @api_bp.route("/jobs", methods=["GET"])
 def list_jobs():
     """
-    Retourne la liste paginée des offres avec filtres optionnels :
-    ?source=indeed|adzuna|linkedin
+    Retourne la liste paginée des offres avec filtres optionnels. Site, contrat et lieu acceptent plusieurs choix
+    (paramètre répété ou valeurs séparées par des virgules) :
+    ?source=indeed,wttj           (wttj, hellowork, indeed, linkedin)
+    ?contract=CDI,Stage           (CDI, CDD, Freelance, Stage, Alternance, Temps partiel, Non spécifié)
+    ?region=ile-de-france,bretagne ou ?region=france   (voir GET /api/filters)
     ?secteur=it_data|sante_medical|...
     ?date_posted=2026-10-13
     ?limit=20
     ?offset=0
-    ?contract=CDI
     """
-    source = request.args.get("source")
     secteur = request.args.get("secteur")
     date_posted = request.args.get("date_posted")
-    contract = request.args.get("contract")
     limit = request.args.get("limit", default=20, type=int)
     offset = request.args.get("offset", default=0, type=int)
+    try:
+        sources = parse_sources([v for v in split_multi(request.args.getlist("source")) if v.lower() != "all"])
+        regions = parse_regions(request.args.getlist("region"))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    contracts = split_multi(request.args.getlist("contract"))
 
     db = SessionLocal()
     try:
         query = db.query(Offre)
-        if source and source != "all":
-            query = query.filter(Offre.source == source.lower())
+        if sources:
+            query = query.filter(Offre.source.in_(sources))
         if secteur and secteur != "all":
             query = query.filter(Offre.secteur == secteur.lower())
         if date_posted:
             query = query.filter(Offre.date_posted == date_posted)
-        if contract:
-            query = query.filter(Offre.type_de_contrat.ilike(f"%{contract}%"))
+        if contracts:  # le contrat et le lieu sont du texte libre : on retient les valeurs existantes qui correspondent
+            stored = [c for (c,) in db.query(Offre.type_de_contrat).distinct() if contract_matches(c, contracts)]
+            query = query.filter(Offre.type_de_contrat.in_(stored))
+        if regions:
+            places = [p for (p,) in db.query(Offre.location).distinct() if location_matches(p, regions)]
+            query = query.filter(Offre.location.in_(places))
 
         total_count = query.count()
         offres = query.order_by(Offre.created_at.desc()).offset(offset).limit(limit).all()
@@ -205,13 +247,21 @@ def scrape_daily_jobs():
       "secteur": "it_data",             (optionnel: it_data, sante_medical, btp_construction... ou 'all')
       "sources": ["wttj", "hellowork"], (optionnel: wttj, hellowork, indeed, linkedin, adzuna)
       "limit_per_source": 10,           (optionnel: défaut 20)
-      "location": "France"              (optionnel)
+      "location": "France",             (optionnel, un seul lieu en texte libre)
+      "regions": ["ile-de-france", "bretagne"],  (optionnel, plusieurs lieux : "france" et/ou régions ; remplace 'location')
+      "query": "community manager"      (optionnel: remplace le mot-clé du secteur ; les offres restent dans 'secteur')
     }
     """
     data = request.get_json() or {}
     date_str = data.get("date")
     sector_code = data.get("secteur", "it_data")
-    sources = data.get("sources", ["wttj", "hellowork", "indeed", "linkedin"])
+    raw_sources = data.get("sources") or ["wttj", "hellowork", "indeed", "linkedin"]
+    raw_regions = data.get("regions") or []
+    try:  # une chaîne « a,b » ou une liste
+        sources = parse_sources([raw_sources] if isinstance(raw_sources, str) else raw_sources)
+        regions = parse_regions([raw_regions] if isinstance(raw_regions, str) else raw_regions)
+    except ValueError as e:
+        return jsonify({"status": "error", "error": str(e)}), 400
     limit_per_source = data.get("limit_per_source", 20)
     location = data.get("location", "France")
     auto_enrich = data.get("auto_enrich", data.get("auto_enrich_adzuna", True))
@@ -227,6 +277,8 @@ def scrape_daily_jobs():
             location=location,
             auto_enrich=auto_enrich,
             enrich_limit=enrich_limit,
+            query=data.get("query"),
+            regions=regions,
         )
         return jsonify(result), 200
     except Exception as e:

@@ -365,3 +365,192 @@ Projet_CV/
     ├── chromadb/                        # Données persistantes ChromaDB
     └── chroma_dump.json                 # Export JSON d'audit des offres vectorisées
 ```
+
+---
+
+# Suite : Phase 2 & 3 (Analyse du CV, Recommandation explicable, Orchestration LangGraph)
+
+> Cette partie prolonge le guide Phase 0 / 1 ci-dessus. Les étapes d'installation (sections 2 à 4) restent identiques : la base `projet_cv_db`, la collection ChromaDB `offres` et les offres enrichies par GLiNER doivent exister avant de lancer les commandes ci-dessous. Le code de la Phase 2 & 3 se trouve sur la branche qui porte ce README : à l'étape 1 de la section 3, clonez cette branche (`git clone -b <nom_de_la_branche> <URL>`) et non `phase1_scrappe_offre` si elles diffèrent.
+
+## 7. Architecture de la Recommandation (Phase 2 & 3)
+
+Le CV du candidat (PDF ou DOCX) traverse un graphe **LangGraph** (`src/agents/recommend_graph.py`) dont chaque nœud encapsule un module existant :
+
+```mermaid
+flowchart LR
+    CV["CV (PDF / DOCX)"] --> P["parse\nDocling → Markdown"]
+    P --> E["extract\nProfil : LLM Ollama + règles regex"]
+    E --> R["retrieve\nRecherche hybride\nChromaDB dense + BM25 (RRF)"]
+    R -->|moins de 5 résultats| W["widen\nÉlargit le rappel (top 400)"]
+    W --> RR
+    R -->|assez de résultats| RR["rerank\nCross-encoder bge-reranker-v2-m3"]
+    RR --> X["explain\nFaits calculés par le code,\nphrase rédigée par le LLM"]
+    X --> V["validate\nRetire les compétences inventées"]
+    V --> OUT["Offres triées par final_score\n+ sauvegarde PostgreSQL (evaluations)"]
+```
+
+| Nœud | Rôle | Module |
+| :--- | :--- | :--- |
+| `parse` | Conversion PDF/DOCX en Markdown, OCR en secours | `src/parsers/docling_parser.py` |
+| `extract` | Profil structuré (compétences, diplôme, expérience, rôle visé). Les valeurs doivent apparaître mot pour mot dans le CV | `src/parsers/profile_extractor.py` |
+| `retrieve` | Fusion RRF (k=60, α=0.65) entre la recherche dense (ChromaDB) et BM25, puis filtres (sources, contrats, régions, exclusion de l'alternance, regroupement des doublons) | `src/retrieval/hybrid_retriever.py`, `offer_filters.py` |
+| `widen` | Une seule boucle : si moins de 5 offres restent après filtrage, relance avec un rappel élargi | `src/agents/recommend_graph.py` |
+| `rerank` | Réordonne le pool de candidats avec un cross-encoder | `src/retrieval/reranker.py` |
+| `explain` | Le code calcule compétences communes / manquantes, écarts de diplôme et d'expérience ; le LLM ne fait que la rédaction (texte de repli si le LLM échoue) | `src/retrieval/explainer.py` |
+| `validate` | Anti-hallucination : une compétence citée dans l'explication mais absente du CV, de l'offre et du vocabulaire des candidats est retirée, avec une nouvelle tentative | `src/agents/recommend_graph.py` |
+
+Le graphe est branché sur l'API ; l'ancien pipeline linéaire (`RecommendationPipeline` dans `src/retrieval/recommender.py`) reste disponible comme solution de repli (`RECOMMEND_USE_GRAPH=false`).
+
+### Score affiché (`final_score`, sur 100)
+
+`src/retrieval/scoring.py` : `sigmoïde(logit du reranker / 3)` multiplié par des pénalités, puis mis sur 100.
+
+| Écart constaté | Pénalité maximale |
+| :--- | :---: |
+| Compétences manquantes | 15 % |
+| Expérience insuffisante | 40 % |
+| Diplôme inférieur (10 % par niveau) | 30 % |
+
+Une valeur inconnue (offre sans diplôme ou sans expérience indiqués) n'est jamais pénalisée. Les résultats sont triés par `final_score` décroissant. Les constantes sont heuristiques : elles seront à ajuster sur un jeu de CV annotés (voir section 12).
+
+### Comparaison de compétences (`src/utils/skill_text.py`)
+
+* Alias reconnus comme équivalents : JS / JavaScript, Postgres / PostgreSQL, sklearn / scikit-learn, ML / Machine Learning, k8s / Kubernetes, PowerBI / Power BI...
+* Comparaison insensible à la casse et aux accents, doublons supprimés.
+* Les qualités comportementales (rigueur, aisance relationnelle...) ne sont pas listées parmi les compétences « manquantes ».
+
+## 8. Lancer la Recommandation
+
+### Avant de commencer : liste de contrôle
+
+1. **PostgreSQL** démarré, `.env` créé (étape 5), `python src/database/init_db.py` exécuté (section 4).
+2. **Ollama** démarré, avec le modèle de `LLM_EXTRACTION_MODEL` (`ollama list` doit le montrer ; sinon `ollama pull llama3.2:1b`).
+3. **Une base d'offres enrichie et indexée.** Une installation neuve est vide : sans offres, aucune recommandation n'est possible. Lancez une collecte (section 5, étape 2, avec `auto_enrich` à `true`) et vérifiez que `total_vectors` de `http://127.0.0.1:5000/api/health` n'est pas à 0.
+4. **Connexion Internet au premier lancement** : Docling et le reranker `BAAI/bge-reranker-v2-m3` (environ 2 Go) se téléchargent automatiquement lors du premier préchauffage ou de la première analyse.
+5. **Patience au démarrage** : avec `PRELOAD_MODELS=true`, le serveur charge ses modèles pendant environ une minute (plus longue au tout premier lancement à cause des téléchargements). Pendant ce temps, `/api/health` et la première analyse répondent lentement.
+
+Version de Python : 3.11 est la version visée ; la chaîne complète a aussi été essayée en 3.12.
+
+### Via l'interface Streamlit
+
+```powershell
+# Terminal 1 : le serveur Flask
+python main.py
+
+# Terminal 2 : l'interface
+cd src/ui
+streamlit run app_streamlit.py
+```
+
+L'interface appelle l'API sur `http://127.0.0.1:5000/api` (modifiable avec la variable d'environnement `JOBMATCH_API_URL`). Trois pages : **Recommandations** (dépôt du CV, filtres, barre de progression réelle), **Offres**, **Mise à jour** (collecte et enrichissement).
+
+### Via l'API REST
+
+| Route | Rôle |
+| :--- | :--- |
+| `POST /api/recommend` | Analyse d'un CV (formulaire multipart, champ `cv`) |
+| `GET /api/recommend/jobs/<job_id>` | Suivi d'une analyse asynchrone |
+| `GET /api/candidates/<cv_id>/recommendations` | Relecture des recommandations déjà enregistrées |
+| `GET /api/filters` | Valeurs disponibles pour les filtres (sources, régions, contrats) |
+
+Paramètres de `POST /api/recommend` : `cv` (obligatoire), `top_k`, `sources`, `regions`, `desired_contract_types` (champs répétables ; valeurs de `GET /api/filters`, un contrat inconnu donne une erreur 400), `save_cv_text` (`true` pour conserver le texte du CV en base), `async`.
+
+Mode synchrone (la réponse arrive à la fin, plusieurs minutes sur CPU) :
+```powershell
+curl.exe -X POST http://127.0.0.1:5000/api/recommend -F "cv=@mon_cv.pdf" -F "desired_contract_types=CDI" -F "top_k=5"
+```
+
+Mode asynchrone avec progression (réponse immédiate `202` + `job_id`) :
+```powershell
+curl.exe -X POST http://127.0.0.1:5000/api/recommend -F "cv=@mon_cv.pdf" -F "async=true"
+curl.exe http://127.0.0.1:5000/api/recommend/jobs/<job_id>
+```
+Le suivi renvoie `status` (`queued`, `running`, `done`, `error`), `label` (étape en cours), `progress` (0 à 1), puis `result` ou `error`. Les analyses sont conservées en mémoire (1 h, 50 maximum, un seul traitement à la fois) : elles sont perdues si le serveur redémarre.
+
+### En ligne de commande (sans serveur)
+
+```powershell
+python src/agents/recommend_graph.py mon_cv.pdf CDI,Stage   # graphe complet
+python src/retrieval/reranker.py mon_cv.pdf                 # retrieval + rerank seuls
+```
+
+## 9. Réglages ajoutés (`src/config.py`, surchargeables dans `.env`)
+
+| Variable | Défaut | Effet |
+| :--- | :---: | :--- |
+| `RECOMMEND_USE_GRAPH` | `true` | `false` : utilise le pipeline linéaire d'origine |
+| `RERANK_POOL` | `20` | Nombre de candidats passés au cross-encoder (la valeur de 30 initiale a été réduite pour la latence, sans validation chiffrée) |
+| `PROFILE_CACHE_ENABLED` | `true` | Un même CV n'est analysé qu'une fois (cache disque dans `data/processed/profiles/`) |
+| `PRELOAD_MODELS` | `true` | Charge Docling, le reranker, l'index BM25 et le LLM au démarrage du serveur |
+| `EMBEDDING_USE_PREFIXES` | `true` | Préfixes `search_document:` / `search_query:` de nomic-embed-text |
+| `LLM_EXTRACTION_MODEL` | `llama3.2:1b` | Modèle Ollama pour l'extraction du profil et les explications |
+
+> Le fichier `.env.example` (étape 5) contient les clés obligatoires et ces réglages facultatifs en commentaire : `Copy-Item .env.example .env`, puis remplacez le mot de passe PostgreSQL.
+
+## 10. Performances mesurées (CPU, LLM local, un CV synthétique)
+
+| Scénario | Durée |
+| :--- | :---: |
+| Préchauffage au démarrage du serveur (une fois) | ≈ 60 s |
+| Première analyse via l'API asynchrone | ≈ 172 s |
+| Même CV analysé une seconde fois (profil en cache) | ≈ 110 s |
+| Graphe synchrone, modèles chargés | ≈ 350 s |
+
+Ces chiffres dépendent fortement de la machine ; la majeure partie du temps est celle du LLM local.
+
+## 11. Correctifs de qualité apportés aux données de la Phase 1
+
+* **Hash de déduplication** (`src/pipeline/deduplication.py`) : calculé sur entreprise + poste + lieu, avec en plus la source et 200 caractères de la description lorsqu'elle est fournie. La date n'entre plus dans le hash. Les anciens identifiants restent reconnus pour une même source.
+* **Compétences tronquées** (« Sciki » au lieu de « Scikit-learn ») : le texte condensé envoyé à GLiNER était coupé au milieu d'un mot. `cut_at_word` (`src/parsers/job_enricher.py`) coupe désormais sur une limite de mot. Sept offres déjà en base ont été ré-enrichies et réindexées ; les compétences tronquées ont été retirées, non reconstruites.
+* **Diplôme et expérience** (`src/parsers/gliner_extractor.py`) : « BUT » reconnu en majuscules seulement, « master 1 » géré, intitulé du poste exclu de la détection du diplôme.
+
+## 12. Tests, limites connues et travail restant
+
+```powershell
+python -m pytest tests/test_recommend_graph.py tests/test_recommend_api.py tests/test_recommender.py tests/test_scoring.py tests/test_skill_text.py tests/test_profile_cache.py tests/test_deduplication.py tests/test_explainer.py tests/test_hybrid_retriever.py tests/test_reranker.py tests/test_profile_extractor.py tests/test_docling_parser.py tests/test_offer_filters.py tests/test_job_filters.py tests/test_nomic_prefixes.py tests/test_prompt_strategies.py tests/test_daily_scraper_regions.py
+```
+Ces dix-sept fichiers passent (283 tests, environ 20 s). Les autres fichiers de `tests/` (scrapers, base de données, indexation) demandent des services externes ou la base PostgreSQL.
+
+**Limites connues**
+
+* Un seul CV synthétique a été essayé de bout en bout, aucun jeu de CV réels annotés n'existe encore : les constantes du score et `RERANK_POOL` ne sont pas validées par des métriques.
+* Quelques expressions longues qui ne sont pas des compétences (par ex. « frameworks Data Science réutilisables ») passent encore le filtre.
+* Les explications générées par `llama3.2:1b` restent de qualité moyenne.
+* Les tâches asynchrones sont perdues au redémarrage du serveur.
+* L'interface Streamlit a été vérifiée syntaxiquement mais pas lancée dans un navigateur.
+
+**Reste à faire**
+
+1. Constituer un jeu de CV annotés, mesurer (MRR, nDCG, précision@k) et calibrer `final_score` par régression logistique.
+2. Comparer les variantes (avec/sans reranker, `RERANK_POOL`, modèle LLM) dans une ablation.
+3. Mettre à jour `docs/ARCHITECTURE.md` et `docs/FLASK_BACKEND_SPEC.md` pour la Phase 2 & 3.
+
+## 13. Fichiers ajoutés ou étendus par la Phase 2 & 3
+
+```
+src/
+├── agents/
+│   └── recommend_graph.py      # Graphe LangGraph (parse → extract → retrieve → widen → rerank → explain → validate)
+├── api/
+│   ├── recommend_routes.py     # POST /api/recommend (sync / async), suivi des tâches, relecture des recommandations
+│   └── recommend_jobs.py       # File des analyses asynchrones (JobStore, progression par étape)
+├── parsers/
+│   ├── docling_parser.py       # CV PDF/DOCX → Markdown (Docling, OCR en secours)
+│   ├── profile_extractor.py    # Profil candidat (LLM + règles, garde-fous « mot pour mot »)
+│   └── profile_cache.py        # Cache disque des profils
+├── retrieval/
+│   ├── hybrid_retriever.py     # Dense (ChromaDB) + BM25, fusion RRF
+│   ├── offer_filters.py        # Filtres sources / contrats / régions, alternance, doublons
+│   ├── reranker.py             # Cross-encoder bge-reranker-v2-m3
+│   ├── explainer.py            # Comparaison des compétences et explication
+│   ├── scoring.py              # Calibration du final_score
+│   └── recommender.py          # Pipeline linéaire de repli + préchauffage
+├── utils/
+│   ├── job_filters.py          # Filtres partagés
+│   └── skill_text.py           # Alias, soft skills, doublons, accents
+└── ui/
+    ├── app_streamlit.py        # Point d'entrée Streamlit
+    ├── api_client.py           # Client HTTP de l'API
+    ├── components.py           # Composants (barre de progression)
+    └── app_pages/              # recommandations.py, offres.py, mise_a_jour.py
+```

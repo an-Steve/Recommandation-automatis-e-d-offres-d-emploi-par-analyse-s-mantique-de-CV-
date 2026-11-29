@@ -24,6 +24,15 @@ class Settings(BaseSettings):
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     EMBEDDING_PROVIDER: str = "fastembed"  # "fastembed" (ONNX C++ local), "ollama" ou "sentence-transformers"
     EMBEDDING_MODEL_NAME: str = "nomic-ai/nomic-embed-text-v1.5"
+    # Préfixes « search_document: » / « search_query: » de nomic. Après un passage à True, réindexer :
+    # python scripts/reindex_all_nomic.py --reset
+    EMBEDDING_USE_PREFIXES: bool = True
+    # True : POST /api/recommend passe par le graphe LangGraph (src/agents). False : ancien enchaînement linéaire.
+    RECOMMEND_USE_GRAPH: bool = True
+    # Offres lues par le reranker (30 avant : le temps de rerank est proportionnel). À valider avec le jeu annoté.
+    RERANK_POOL: int = 20
+    PROFILE_CACHE_ENABLED: bool = True  # même CV = même profil, sans relancer le LLM
+    PRELOAD_MODELS: bool = True         # charge Docling, le reranker, l'index BM25 et le LLM au démarrage du serveur
     LLM_EXTRACTION_MODEL: str = "llama3.2:1b"
     LLM_EXPLANATION_MODEL: str = "mistral:latest"
     RERANKER_MODEL_NAME: str = "BAAI/bge-reranker-v2-m3"

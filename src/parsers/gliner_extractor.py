@@ -168,7 +168,13 @@ class GlinerSkillExtractor:
         labels = self.SECTOR_ONTOLOGY.get(clean_secteur, self.GENERIC_LABELS)
 
         # 2. Rognage pour accélérer l'inférence
-        snippet = text.strip()[:max_chars]
+        # Coupure sur une limite de mot : un mot coupé en deux donnait des spans tronqués (« Scikit-learn » -> « Sciki »)
+        snippet = text.strip()
+        if len(snippet) > max_chars:
+            cut = snippet[:max_chars]
+            if not snippet[max_chars].isspace() and len(cut.split()) > 1:
+                cut = cut.rsplit(None, 1)[0]
+            snippet = cut
 
         # 3. Prédiction Zero-Shot des entités (extraction de spans stricts)
         entities = self.model.predict_entities(snippet, labels, threshold=threshold)
@@ -194,9 +200,9 @@ class JobRequirementsHeuristic:
 
     DIPLOMA_PATTERNS = [
         (r"\b(?:bac\s*\+\s*8|doctorat|ph\.?d)\b", 8),
-        (r"\b(?:bac\s*\+\s*5|master(?:\s*2)?|ing[eé]nieur|dipl[oô]me d['’]ing[eé]nieur|m2|dea|dess)\b", 5),
+        (r"\b(?:bac\s*\+\s*5|master(?!\s*1\b)(?:\s*2)?|ing[eé]nieur|dipl[oô]me d['’]ing[eé]nieur|m2|dea|dess)\b", 5),
         (r"\b(?:bac\s*\+\s*4|master\s*1|m1)\b", 4),
-        (r"\b(?:bac\s*\+\s*3|licence(?:\s*pro)?|bachelor|but)\b", 3),
+        (r"\b(?:bac\s*\+\s*3|licence(?:\s*pro)?|bachelor)\b", 3),
         (r"\b(?:bac\s*\+\s*2|bts|dut|deug)\b", 2),
         (r"\b(?:baccalaur[eé]at|niveau bac)\b", 1),
     ]
@@ -207,10 +213,11 @@ class JobRequirementsHeuristic:
         if not text:
             return 0
         lower = text.lower()
-        for pattern, level in cls.DIPLOMA_PATTERNS:
-            if re.search(pattern, lower):
-                return level
-        return 0
+        levels = [level for pattern, level in cls.DIPLOMA_PATTERNS if re.search(pattern, lower)]
+        # Diplôme « BUT » : cherché en MAJUSCULES uniquement pour ne pas confondre avec le mot « but »
+        if re.search(r"\bBUT\b", text):
+            levels.append(3)
+        return max(levels) if levels else 0
 
     @classmethod
     def extract_experience(cls, text: str) -> float:
@@ -223,7 +230,7 @@ class JobRequirementsHeuristic:
 
         # Patterns du type 'au moins 3 ans', 'minimum 2 ans d'expérience', '5 ans d'expérience'
         patterns = [
-            r"(?:minimum|au\s+moins|[eé]tudiant|justifi(?:ez|er)\s+d['’]au\s+moins)\s+(\d+(?:[.,]\d+)?)\s*(?:ans?|ann[eé]es?)",
+            r"(?:minimum|au\s+moins|justifi(?:ez|er)\s+d['’]au\s+moins)\s+(\d+(?:[.,]\d+)?)\s*(?:ans?|ann[eé]es?)",
             r"(\d+(?:[.,]\d+)?)\s*(?:ans?|ann[eé]es?)\s+(?:d['’]exp[eé]rience|d['’]exp|minimum|souhait[eé]e)",
             r"(?:exp[eé]rience\s+de)\s+(\d+(?:[.,]\d+)?)\s*(?:ans?|ann[eé]es?)",
         ]

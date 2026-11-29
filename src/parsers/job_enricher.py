@@ -80,6 +80,18 @@ class JobEnrichmentOutput(BaseModel):
             return 0.0
 
 
+def cut_at_word(text: str, limit: int) -> str:
+    """Coupe `text` à `limit` caractères au plus, sans couper un mot en deux : un mot coupé donnait à GLiNER des
+    compétences tronquées (« Scikit-learn » -> « Sciki », « rigueur » -> « rigueu »)."""
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    if not text[limit].isspace() and len(cut.split()) > 1:
+        cut = cut.rsplit(None, 1)[0]
+    return cut.rstrip()
+
+
 def build_condensed_text_for_extraction(
     poste: str,
     description: str,
@@ -97,15 +109,14 @@ def build_condensed_text_for_extraction(
     clean_mission = (mission or "").strip()
     if clean_mission and "non spécifié dans l'annonce" not in clean_mission.lower():
         # Extrait les ~400 premiers caractères des missions (environ 60-80 tokens)
-        parts.append(f"[MISSIONS] :\n{clean_mission[:450].strip()}")
+        parts.append(f"[MISSIONS] :\n{cut_at_word(clean_mission, 450)}")
 
     clean_desc = (description or "").strip()
     if clean_desc:
         # Cible le profil et les compétences (~850 caractères, environ 160-190 tokens)
-        parts.append(f"[PROFIL & PRÉREQUIS] :\n{clean_desc[:850].strip()}")
+        parts.append(f"[PROFIL & PRÉREQUIS] :\n{cut_at_word(clean_desc, 850)}")
 
-    result = "\n".join(parts)
-    return result[:max_total_chars]
+    return cut_at_word("\n".join(parts), max_total_chars)
 
 
 class JobEnricher:
@@ -139,8 +150,10 @@ class JobEnricher:
         )
 
         # 2. Extraction du diplôme et de l'expérience par heuristique déterministe
-        diploma = JobRequirementsHeuristic.extract_diploma(targeted_text)
-        experience = JobRequirementsHeuristic.extract_experience(targeted_text)
+        # Le titre du poste est exclu : « Ingénieur » dans l'intitulé ne prouve pas un Bac+5 exigé
+        requirements_text = targeted_text.replace(f"[POSTE] : {poste.strip()}", "", 1)
+        diploma = JobRequirementsHeuristic.extract_diploma(requirements_text)
+        experience = JobRequirementsHeuristic.extract_experience(requirements_text)
 
         return JobEnrichmentOutput(
             competences_necessaires=skills,
@@ -172,12 +185,14 @@ class JobEnricher:
         offre.competences_necessaires = skills
 
         # 2. Détection du niveau d'études
-        diploma = JobRequirementsHeuristic.extract_diploma(targeted_text)
+        # Le titre du poste est exclu : « Ingénieur » dans l'intitulé ne prouve pas un Bac+5 exigé
+        requirements_text = targeted_text.replace(f"[POSTE] : {(offre.poste or '').strip()}", "", 1)
+        diploma = JobRequirementsHeuristic.extract_diploma(requirements_text)
         if diploma > 0:
             offre.niveau_etude_min = diploma
 
         # 3. Détection des années d'expérience requises
-        exp = JobRequirementsHeuristic.extract_experience(targeted_text)
+        exp = JobRequirementsHeuristic.extract_experience(requirements_text)
         if exp > 0.0:
             offre.min_experience_years = exp
 
