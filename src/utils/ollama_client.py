@@ -36,7 +36,7 @@ class OllamaClient:
     def is_available(self) -> bool:
         """Vérifie si le démon Ollama répond sur l'URL configurée."""
         try:
-            res = requests.get(f"{self.base_url}/api/tags", timeout=5)
+            res = requests.get(f"{self.base_url}/api/tags", timeout=0.8)
             return res.status_code == 200
         except Exception:
             return False
@@ -44,7 +44,7 @@ class OllamaClient:
     def list_models(self) -> List[str]:
         """Retourne la liste des noms de modèles disponibles localement dans Ollama."""
         try:
-            res = requests.get(f"{self.base_url}/api/tags", timeout=5)
+            res = requests.get(f"{self.base_url}/api/tags", timeout=0.8)
             if res.status_code == 200:
                 data = res.json()
                 return [m.get("name", "") for m in data.get("models", [])]

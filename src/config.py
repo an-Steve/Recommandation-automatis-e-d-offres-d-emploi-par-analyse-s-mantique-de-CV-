@@ -24,11 +24,13 @@ class Settings(BaseSettings):
     # 4. Modèles IA, Embeddings & Matériel (Dossier local models/ exclu de Git)
     MODELS_DIR: str = "./models"
     OLLAMA_BASE_URL: str = "http://localhost:11434"
-    EMBEDDING_PROVIDER: str = "fastembed"  # "fastembed" (ONNX C++ local), "ollama" ou "sentence-transformers"
+    EMBEDDING_PROVIDER: str = "fastembed"  # FastEmbed ONNX C++ local
     EMBEDDING_MODEL_NAME: str = "nomic-ai/nomic-embed-text-v1.5"
-    LLM_EXTRACTION_MODEL: str = "llama3.2:1b"
-    LLM_EXPLANATION_MODEL: str = "mistral:latest"
-    RERANKER_MODEL_NAME: str = "BAAI/bge-reranker-v2-m3"
+    EXTRACTION_MODEL_NAME: str = "urchade/gliner_multi-v2.1"  # GLiNER Zero-Shot ONNX
+    EXPLANATION_MODEL_NAME: str = "Qwen/Qwen2.5-0.5B-Instruct"  # SLM Qwen local
+    RERANKER_MODEL_NAME: str = "ms-marco-TinyBERT-L-2-v2"  # FlashRank ONNX C++
+    LLM_EXTRACTION_MODEL: str = "urchade/gliner_multi-v2.1"
+    LLM_EXPLANATION_MODEL: str = "Qwen/Qwen2.5-0.5B-Instruct"
     FORCE_DEVICE: Optional[str] = None
 
     # Paramètres d'orchestration LangGraph & Recommandations
