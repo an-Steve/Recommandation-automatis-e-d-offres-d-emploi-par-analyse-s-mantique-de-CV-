@@ -16,6 +16,7 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 from src.config import settings
 from src.api.routes import api_bp
+from src.api.recommend_routes import recommend_bp
 
 app = Flask(__name__)
 
@@ -35,8 +36,9 @@ def add_cors_headers(response):
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, HEAD, PATCH"
     return response
 
-# Enregistrement du Blueprint des routes API
+# Enregistrement des Blueprints des routes API
 app.register_blueprint(api_bp)
+app.register_blueprint(recommend_bp)
 
 
 @app.route("/", methods=["GET"])

@@ -19,6 +19,18 @@ from src.parsers.gliner_extractor import (
 logger = logging.getLogger(__name__)
 
 
+def cut_at_word(text: str, limit: int) -> str:
+    """Coupe `text` à `limit` caractères au plus, sans couper un mot en deux : un mot coupé donnait à GLiNER des
+    compétences tronquées (« Scikit-learn » -> « Sciki », « rigueur » -> « rigueu »)."""
+    text = text.strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    if not text[limit].isspace() and len(cut.split()) > 1:
+        cut = cut.rsplit(None, 1)[0]
+    return cut.rstrip()
+
+
 class JobEnrichmentOutput(BaseModel):
     """
     Schéma de validation Pydantic strict pour l'extraction des critères d'offre d'emploi.

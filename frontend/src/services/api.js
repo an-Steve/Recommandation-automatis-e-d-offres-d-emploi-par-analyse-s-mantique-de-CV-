@@ -89,4 +89,84 @@ export const api = {
     });
     return res.data;
   },
+
+  // --- Endpoints Streamlit & LangGraph StateGraph ---
+  async getHealth() {
+    const res = await apiClient.get("/health");
+    return res.data;
+  },
+
+  async getFilterOptions() {
+    const res = await apiClient.get("/filters");
+    return res.data;
+  },
+
+  async getSectors() {
+    const res = await apiClient.get("/sectors");
+    return res.data;
+  },
+
+  async listJobs(params = {}) {
+    const res = await apiClient.get("/jobs", { params });
+    return res.data;
+  },
+
+  async searchVectorJobs({ query, secteur, source, top_k = 100 }) {
+    const res = await apiClient.post("/jobs/search-vector", {
+      query,
+      secteur: secteur || undefined,
+      source: source || undefined,
+      top_k,
+    });
+    return res.data;
+  },
+
+  async recommendAsync({ file, contracts = [], top_k = 5, sources = [], regions = [] }) {
+    const formData = new FormData();
+    formData.append("cv", file);
+    formData.append("desired_contract_types", contracts.join(","));
+    formData.append("top_k", top_k.toString());
+    formData.append("async", "true");
+    if (sources && sources.length > 0) formData.append("sources", sources.join(","));
+    if (regions && regions.length > 0) formData.append("regions", regions.join(","));
+
+    const res = await apiClient.post("/recommend", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    return res.data;
+  },
+
+  async getRecommendJob(jobId) {
+    const res = await apiClient.get(`/recommend/jobs/${jobId}`);
+    return res.data;
+  },
+
+  async recommendSync({ file, contracts = [], top_k = 5, sources = [], regions = [] }) {
+    const formData = new FormData();
+    formData.append("cv", file);
+    formData.append("desired_contract_types", contracts.join(","));
+    formData.append("top_k", top_k.toString());
+    if (sources && sources.length > 0) formData.append("sources", sources.join(","));
+    if (regions && regions.length > 0) formData.append("regions", regions.join(","));
+
+    const res = await apiClient.post("/recommend", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: 180000,
+    });
+    return res.data;
+  },
+
+  async scrapeDaily({ secteur, sources, limit_per_source = 20, query, date, regions }) {
+    const res = await apiClient.post("/jobs/scrape-daily", {
+      secteur,
+      sources,
+      limit_per_source,
+      query: query || undefined,
+      date: date || undefined,
+      regions: regions || undefined,
+    }, {
+      timeout: 360000,
+    });
+    return res.data;
+  },
 };

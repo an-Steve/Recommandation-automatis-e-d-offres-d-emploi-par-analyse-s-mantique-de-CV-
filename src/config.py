@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     RERANKER_MODEL_NAME: str = "BAAI/bge-reranker-v2-m3"
     FORCE_DEVICE: Optional[str] = None
 
+    # Paramètres d'orchestration LangGraph & Recommandations
+    RECOMMEND_USE_GRAPH: bool = True
+    RERANK_POOL: int = 20
+    PROFILE_CACHE_ENABLED: bool = True
+    PRELOAD_MODELS: bool = False
+
     # 5. Scrapers (Clés d'APIs)
     FRANCE_TRAVAIL_CLIENT_ID: str = ""
     FRANCE_TRAVAIL_CLIENT_SECRET: str = ""

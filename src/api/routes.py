@@ -17,6 +17,10 @@ from src.parsers.job_enricher import JobEnricher
 from src.utils.ollama_client import OllamaClient
 from src.scrapers.daily_scraper import DailyJobScraper
 from src.scrapers.sector_mapping import SECTOR_TAXONOMY, list_supported_sectors
+from src.utils.job_filters import (
+    CONTRACT_KEYWORDS, SOURCES, contract_matches, location_matches,
+    region_options, region_of, split_multi, parse_sources, parse_regions
+)
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +99,32 @@ def get_supported_sectors():
     }), 200
 
 
+@api_bp.route("/filters", methods=["GET"])
+def get_filter_options():
+    """
+    Choix proposés dans l'interface pour filtrer les offres (sites, contrats, lieux) avec le nombre d'offres de chacun.
+    """
+    db = SessionLocal()
+    try:
+        rows = db.query(Offre.source, Offre.type_de_contrat, Offre.location).all()
+    finally:
+        db.close()
+
+    sources = [{"value": key, "label": label, "count": sum(1 for r in rows if (r[0] or "").lower() == key)}
+               for key, label in SOURCES.items()]
+    contracts = [{"value": name, "count": sum(1 for r in rows if contract_matches(r[1], [name]))}
+                 for name in CONTRACT_KEYWORDS]
+    regions = [{**option, "count": sum(1 for r in rows if location_matches(r[2], [option["value"]]))}
+               for option in region_options()]
+    return jsonify({
+        "total_offres": len(rows),
+        "sources": [s for s in sources if s["count"] or s["value"] != "adzuna"],
+        "contracts": contracts,
+        "regions": regions,
+        "non_localisees": sum(1 for r in rows if region_of(r[2]) is None),
+    }), 200
+
+
 # ------------------------------------------------------------------------------
 # 3. Gestion des Offres d'Emploi
 # ------------------------------------------------------------------------------
@@ -113,20 +143,32 @@ def list_jobs():
     secteur = request.args.get("secteur")
     date_posted = request.args.get("date_posted")
     contract = request.args.get("contract")
+    region = request.args.get("region")
     limit = request.args.get("limit", default=20, type=int)
     offset = request.args.get("offset", default=0, type=int)
 
     db = SessionLocal()
     try:
+        from sqlalchemy import or_
         query = db.query(Offre)
         if source and source != "all":
-            query = query.filter(Offre.source == source.lower())
+            sources_list = [s.strip().lower() for s in source.split(",") if s.strip()]
+            if len(sources_list) == 1:
+                query = query.filter(Offre.source == sources_list[0])
+            elif len(sources_list) > 1:
+                query = query.filter(Offre.source.in_(sources_list))
         if secteur and secteur != "all":
             query = query.filter(Offre.secteur == secteur.lower())
         if date_posted:
             query = query.filter(Offre.date_posted == date_posted)
-        if contract:
-            query = query.filter(Offre.type_de_contrat.ilike(f"%{contract}%"))
+        if contract and contract != "all":
+            contracts_list = [c.strip() for c in contract.split(",") if c.strip()]
+            if contracts_list:
+                query = query.filter(or_(*[Offre.type_de_contrat.ilike(f"%{c}%") for c in contracts_list]))
+        if region and region != "all" and region != "france":
+            regions_list = [r.strip() for r in region.split(",") if r.strip() and r.strip() != "france"]
+            if regions_list:
+                query = query.filter(or_(*[Offre.location.ilike(f"%{r}%") for r in regions_list]))
 
         total_count = query.count()
         offres = query.order_by(Offre.created_at.desc()).offset(offset).limit(limit).all()

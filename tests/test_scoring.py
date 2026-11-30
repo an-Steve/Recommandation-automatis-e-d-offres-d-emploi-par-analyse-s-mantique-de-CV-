@@ -1,0 +1,88 @@
+"""
+tests/test_scoring.py
+Tests unitaires du score final calibré (logit étalé + pénalités fondées sur les faits).
+Lancer : python -m pytest tests/test_scoring.py
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import pytest
+
+from src.retrieval.scoring import final_score, penalty_factor, relevance, sigmoid, to_logit
+
+NO_FACTS = dict(matched=["A"], missing=[], required_diploma=0, candidate_diploma=0,
+                required_experience=0, candidate_experience=0)
+
+
+def score(rerank_score=None, logit=None, **facts):
+    offer = {}
+    if rerank_score is not None:
+        offer["rerank_score"] = rerank_score
+    if logit is not None:
+        offer["rerank_logit"] = logit
+    return final_score(offer, **{**NO_FACTS, **facts})
+
+
+def test_logit_roundtrip_and_bounds():
+    assert to_logit(0.5) == 0
+    assert sigmoid(to_logit(0.8)) == pytest.approx(0.8)
+    assert to_logit(1.0) < 20 and to_logit(0.0) > -20  # pas d'infini
+
+
+def test_saturated_reranker_scores_are_spread_out():
+    # avant : tous à 99 ou 100 ; maintenant l'écart de logit reste visible
+    scores = [score(logit=x) for x in (5, 7, 9, 12)]
+    assert scores == sorted(scores) and len(set(scores)) == 4 and max(scores) < 100
+
+
+def test_known_values_without_penalties():
+    assert score(logit=0) == 50
+    assert score(logit=3) == 73
+    assert score(logit=-3) == 27
+
+
+def test_logit_is_preferred_over_rounded_score_and_score_is_fallback():
+    assert score(rerank_score=0.99, logit=0) == 50
+    assert score(rerank_score=0.5) == 50
+
+
+def test_no_rerank_score_gives_zero():
+    assert score() == 0 and relevance({}) is None
+
+
+def test_missing_skills_penalty_is_bounded():
+    full = score(logit=6, matched=["A", "B"], missing=[])
+    half = score(logit=6, matched=["A"], missing=["B"])
+    none = score(logit=6, matched=[], missing=["A", "B"])
+    assert full > half > none
+    assert none >= round(full * 0.85) - 1  # jamais plus de -15 %
+
+
+def test_experience_gap_lowers_score_and_unknown_is_not_penalised():
+    base = score(logit=6)
+    assert score(logit=6, required_experience=10, candidate_experience=5) < base
+    assert score(logit=6, required_experience=10, candidate_experience=0) == base   # expérience inconnue
+    assert score(logit=6, required_experience=2, candidate_experience=5) == base    # candidat au-dessus
+
+
+def test_diploma_gap_lowers_score_and_unknown_is_not_penalised():
+    base = score(logit=6)
+    one = score(logit=6, required_diploma=5, candidate_diploma=4)
+    two = score(logit=6, required_diploma=5, candidate_diploma=3)
+    assert base > one > two
+    assert score(logit=6, required_diploma=5, candidate_diploma=0) == base          # niveau inconnu
+    assert score(logit=6, required_diploma=3, candidate_diploma=5) == base
+
+
+def test_penalties_are_multiplicative_and_never_negative():
+    factor = penalty_factor([], ["A", "B"], 8, 2, 20, 0.5)
+    assert 0 < factor < 0.6
+    assert score(logit=-20, matched=[], missing=["A"], required_experience=30, candidate_experience=1) >= 0
+
+
+def test_thales_case_strong_match_but_double_experience_requirement_no_longer_scores_100():
+    # cas réel : reranker saturé, 10 ans demandés pour 5 au CV
+    assert score(rerank_score=0.999, matched=["Python"], missing=[], required_experience=10, candidate_experience=5) < 80

@@ -167,8 +167,9 @@ class GlinerSkillExtractor:
         clean_secteur = (secteur or "").strip().lower()
         labels = self.SECTOR_ONTOLOGY.get(clean_secteur, self.GENERIC_LABELS)
 
-        # 2. Rognage pour accélérer l'inférence
-        snippet = text.strip()[:max_chars]
+        # 2. Rognage pour accélérer l'inférence sans couper les mots
+        from src.parsers.job_enricher import cut_at_word
+        snippet = cut_at_word(text.strip(), max_chars) if max_chars else text.strip()
 
         # 3. Prédiction Zero-Shot des entités (extraction de spans stricts)
         entities = self.model.predict_entities(snippet, labels, threshold=threshold)
