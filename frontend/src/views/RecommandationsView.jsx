@@ -1,74 +1,89 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
-  FileText, Upload, Sparkles, MapPin, Building, Briefcase, 
-  ChevronDown, ChevronUp, ExternalLink, Lightbulb, CheckCircle2, 
-  AlertCircle, ArrowUpDown, Clock, Filter, Loader2
+  Upload, Search, ChevronDown, ChevronUp, ExternalLink, 
+  Lightbulb, Check, AlertCircle, FileText
 } from "lucide-react";
 import { api } from "../services/api";
-import { toast } from "sonner";
 
-const CONTRACT_OPTIONS = ["CDI", "CDD", "Stage", "Alternance", "Freelance"];
+const CONTRACTS = ["CDI", "CDD", "Stage", "Alternance", "Freelance"];
 const TOP_K_CHOICES = [3, 5, 10];
-const DEGREE_LABEL = { 0: "Non détecté", 2: "Bac+2", 3: "Bac+3", 4: "Bac+4", 5: "Bac+5", 8: "Doctorat" };
+const DEGREE_LABEL = { 0: "non détecté", 2: "Bac+2", 3: "Bac+3", 4: "Bac+4", 5: "Bac+5", 8: "Doctorat" };
 
 const TIPS = [
-  "Votre CV n'est pas conservé en entier : seul votre profil structuré est analysé.",
-  "L'affinité mesure la proximité sémantique et documentaire entre votre CV et l'offre.",
-  "Les compétences « À renforcer » sont les exigences clés de l'offre que votre CV ne mentionne pas.",
-  "Le moteur analyse les missions, le diplôme requis et les années d'expérience cumulées."
+  "Votre CV n'est pas conservé en entier : seul votre profil est enregistré.",
+  "L'affinité mesure la proximité de sens entre votre CV et l'offre, pas une chance d'embauche.",
+  "Les compétences « à renforcer » sont celles de l'offre que votre CV ne mentionne pas.",
+  "Vous pourrez trier les résultats par pertinence ou par date de publication."
 ];
 
-export default function RecommandationsView({ onDemoSelect }) {
+export default function RecommandationsView() {
   const [file, setFile] = useState(null);
   const [contracts, setContracts] = useState([]);
   const [selectedRegions, setSelectedRegions] = useState([]);
   const [selectedSites, setSelectedSites] = useState([]);
   const [topK, setTopK] = useState(5);
-  
-  const [filterOptions, setFilterOptions] = useState({ sources: [], regions: [] });
+
+  const [filterOptions, setFilterOptions] = useState({
+    sources: [
+      { value: "wttj", label: "Welcome to the Jungle" },
+      { value: "hellowork", label: "HelloWork" },
+      { value: "indeed", label: "Indeed" },
+      { value: "linkedin", label: "LinkedIn" }
+    ],
+    regions: [{ value: "france", label: "France" }]
+  });
+
   const [isLoading, setIsLoading] = useState(false);
   const [jobProgress, setJobProgress] = useState(0);
   const [jobStageLabel, setJobStageLabel] = useState("");
-  const [currentTipIndex, setCurrentTipIndex] = useState(0);
-  
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [tipIndex, setTipIndex] = useState(0);
+  const [errorMessage, setErrorMessage] = useState(null);
+
   const [result, setResult] = useState(null);
-  const [sortBy, setSortBy] = useState("relevance"); // 'relevance' | 'recent'
-  const [openAccordions, setOpenAccordions] = useState({});
+  const [sortChoice, setSortChoice] = useState("Pertinence");
+  const [openExpanders, setOpenExpanders] = useState({});
 
   const fileInputRef = useRef(null);
 
-  // Charger les options de filtres depuis l'API
   useEffect(() => {
-    async function loadOptions() {
+    async function loadFilters() {
       try {
         const res = await api.getFilterOptions();
         if (res) {
           setFilterOptions({
-            sources: res.sources || [
-              { value: "wttj", label: "Welcome to the Jungle" },
-              { value: "hellowork", label: "HelloWork" },
-              { value: "indeed", label: "Indeed" },
-              { value: "linkedin", label: "LinkedIn" }
-            ],
-            regions: res.regions || [{ value: "france", label: "France entière" }]
+            sources: res.sources || [],
+            regions: res.regions || [{ value: "france", label: "France" }]
           });
         }
-      } catch (e) {
-        console.warn("Options de filtres par défaut utilisées.");
+      } catch (err) {
+        // fallback silencieux
       }
     }
-    loadOptions();
+    loadFilters();
   }, []);
 
-  // Rotation des conseils pendant le chargement
+  // Chronomètre et rotation des astuces
   useEffect(() => {
-    let interval;
+    let timer;
     if (isLoading) {
-      interval = setInterval(() => {
-        setCurrentTipIndex((prev) => (prev + 1) % TIPS.length);
-      }, 4000);
+      timer = setInterval(() => {
+        setElapsedSeconds((s) => s + 1);
+      }, 1000);
+    } else {
+      setElapsedSeconds(0);
     }
-    return () => clearInterval(interval);
+    return () => clearInterval(timer);
+  }, [isLoading]);
+
+  useEffect(() => {
+    let tipTimer;
+    if (isLoading) {
+      tipTimer = setInterval(() => {
+        setTipIndex((idx) => (idx + 1) % TIPS.length);
+      }, 6000);
+    }
+    return () => clearInterval(tipTimer);
   }, [isLoading]);
 
   const toggleContract = (c) => {
@@ -79,29 +94,30 @@ export default function RecommandationsView({ onDemoSelect }) {
     setSelectedSites((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
   };
 
-  const toggleAccordion = (id) => {
-    setOpenAccordions((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleExpander = (idx) => {
+    setOpenExpanders((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
       setFile(e.target.files[0]);
+      setErrorMessage(null);
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!file) {
-      toast.error("Veuillez sélectionner votre CV (PDF ou DOCX).");
+      setErrorMessage("Ajoutez d'abord votre CV.");
       return;
     }
 
+    setErrorMessage(null);
     setIsLoading(true);
     setJobProgress(0.05);
-    setJobStageLabel("Démarrage du graphe LangGraph...");
+    setJobStageLabel("Lecture de votre CV");
 
     try {
-      // 1. Lancement du job asynchrone
       let jobRes;
       try {
         jobRes = await api.recommendAsync({
@@ -111,8 +127,8 @@ export default function RecommandationsView({ onDemoSelect }) {
           sources: selectedSites,
           regions: selectedRegions
         });
-      } catch (err) {
-        // Repli direct synchrone si async non supporté
+      } catch (asyncErr) {
+        // Repli synchrone direct
         const syncRes = await api.recommendSync({
           file,
           contracts,
@@ -122,76 +138,103 @@ export default function RecommandationsView({ onDemoSelect }) {
         });
         setResult(syncRes);
         setIsLoading(false);
-        toast.success("Recommandations calculées avec succès !");
         return;
       }
 
       if (jobRes && jobRes.job_id) {
         const jobId = jobRes.job_id;
-        // Polling de l'avancement du graphe
-        const pollInterval = setInterval(async () => {
+        const interval = setInterval(async () => {
           try {
-            const jobStatus = await api.getRecommendJob(jobId);
-            if (jobStatus.status === "running") {
-              setJobProgress(jobStatus.progress || 0.2);
-              setJobStageLabel(jobStatus.label || "Analyse en cours...");
-            } else if (jobStatus.status === "done") {
-              clearInterval(pollInterval);
+            const job = await api.getRecommendJob(jobId);
+            if (job.status === "running") {
+              setJobProgress(job.progress || 0.2);
+              setJobStageLabel(job.label || "Traitement");
+            } else if (job.status === "done") {
+              clearInterval(interval);
               setJobProgress(1.0);
-              setResult(jobStatus.result);
+              setResult(job.result);
               setIsLoading(false);
-              toast.success("Analyse terminée avec succès !");
-            } else if (jobStatus.status === "error") {
-              clearInterval(pollInterval);
+            } else if (job.status === "error") {
+              clearInterval(interval);
               setIsLoading(false);
-              toast.error(jobStatus.error || "Erreur lors du traitement.");
+              setErrorMessage(job.error || "Échec du traitement du CV.");
             }
-          } catch (pollErr) {
-            clearInterval(pollInterval);
+          } catch (err) {
+            clearInterval(interval);
             setIsLoading(false);
-            toast.error("Erreur de suivi du traitement.");
+            setErrorMessage("Erreur de communication avec le serveur.");
           }
         }, 800);
       }
     } catch (err) {
-      console.error(err);
       setIsLoading(false);
-      toast.error("Échec de l'analyse du CV.");
+      setErrorMessage("Échec du traitement du CV.");
     }
   };
 
-  // Tri des offres
-  const displayedOffers = React.useMemo(() => {
+  const formatClock = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+  };
+
+  const formatDate = (iso) => {
+    if (!iso) return null;
+    try {
+      const [year, month, day] = iso.slice(0, 10).split("-");
+      return `${day}/${month}/${year}`;
+    } catch {
+      return null;
+    }
+  };
+
+  // Liste triée des offres
+  const recommendations = React.useMemo(() => {
     if (!result || !result.recommendations) return [];
     const list = [...result.recommendations];
-    if (sortBy === "recent") {
-      return list.sort((a, b) => (b.date_posted || "").localeCompare(a.date_posted || ""));
+    if (sortChoice === "Plus récentes") {
+      return list.sort((a, b) => {
+        const dateA = a.date_posted || "";
+        const dateB = b.date_posted || "";
+        if (dateA !== dateB) return dateB.localeCompare(dateA);
+        return (b.final_score || 0) - (a.final_score || 0);
+      });
     }
     return list.sort((a, b) => (b.final_score || 0) - (a.final_score || 0));
-  }, [result, sortBy]);
+  }, [result, sortChoice]);
+
+  const profile = result?.profile;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 text-neutral-200">
-      {/* En-tête */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-white mb-2 flex items-center gap-2">
-          <span>Trouvez les offres qui vous ressemblent</span>
+    <div className="max-w-3xl mx-auto px-4 text-[#1A1A1A]">
+      {/* Titre & Description principale */}
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight text-[#1A1A1A] mb-2 font-serif">
+          Trouvez les offres qui vous ressemblent
         </h1>
-        <p className="text-neutral-400 text-base">
-          Déposez votre CV. Nous le comparons au sens des offres collectées et nous vous disons pourquoi chacune vous correspond, ou non.
+        <p className="text-[#555555] text-sm leading-relaxed">
+          Déposez votre CV. Nous le comparons au sens des offres collectées, et nous vous disons pourquoi chacune vous correspond, ou non.
         </p>
       </div>
 
-      {/* Formulaire de configuration & Upload */}
-      <form onSubmit={handleSubmit} className="bg-neutral-900/60 border border-neutral-800 rounded-2xl p-6 mb-8 backdrop-blur-md shadow-xl">
-        {/* Upload Dropzone */}
-        <div className="mb-6">
-          <label className="block text-sm font-semibold text-neutral-300 mb-2">
-            Votre CV <span className="text-xs text-neutral-500 font-normal">(PDF ou DOCX, un seul fichier)</span>
+      {/* Message d'avertissement / erreur */}
+      {errorMessage && (
+        <div className="mb-6 p-3.5 rounded-lg bg-[#FDF4ED] border border-[#F4D6BF] text-[#B5651D] text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
+
+      {/* Formulaire de recherche */}
+      <form onSubmit={handleSubmit} className="mb-8 space-y-5">
+        {/* Champ Votre CV */}
+        <div>
+          <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+            Votre CV
           </label>
           <div 
             onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-neutral-700 hover:border-neutral-500 transition-colors rounded-xl p-6 text-center cursor-pointer bg-neutral-950/40 group"
+            className="border border-[#E4E4E0] hover:border-[#1F6F54] transition-colors rounded-lg p-5 text-center cursor-pointer bg-[#F6F6F4]"
           >
             <input 
               type="file" 
@@ -200,44 +243,41 @@ export default function RecommandationsView({ onDemoSelect }) {
               accept=".pdf,.docx" 
               className="hidden" 
             />
-            <div className="flex flex-col items-center justify-center gap-2">
-              <div className="w-12 h-12 rounded-full bg-neutral-800 flex items-center justify-center text-neutral-400 group-hover:text-white transition-colors">
-                <Upload className="w-5 h-5" />
-              </div>
+            <div className="flex flex-col items-center justify-center gap-1.5">
+              <Upload className="w-5 h-5 text-[#555555]" />
               {file ? (
-                <div>
-                  <p className="text-sm font-medium text-emerald-400 flex items-center gap-1.5 justify-center">
-                    <CheckCircle2 className="w-4 h-4" /> {file.name}
-                  </p>
-                  <p className="text-xs text-neutral-500 mt-0.5">{(file.size / 1024).toFixed(0)} Ko • Cliquez pour remplacer</p>
+                <div className="text-xs">
+                  <span className="font-semibold text-[#1F6F54]">{file.name}</span>
+                  <span className="text-[#777777] ml-2">({(file.size / 1024).toFixed(0)} Ko)</span>
                 </div>
               ) : (
-                <div>
-                  <p className="text-sm font-medium text-neutral-300">Glissez-déposez votre CV ici, ou <span className="text-indigo-400 underline underline-offset-2">parcourez</span></p>
-                  <p className="text-xs text-neutral-500 mt-1">Formats acceptés : PDF, DOCX</p>
+                <div className="text-xs text-[#555555]">
+                  <span className="underline font-medium text-[#1F6F54]">Choisissez un fichier</span> ou glissez-le ici
+                  <p className="text-[11px] text-[#777777] mt-0.5">PDF ou DOCX, un seul fichier.</p>
                 </div>
               )}
             </div>
           </div>
         </div>
 
-        {/* Filtres : Contrats */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-neutral-300 mb-2">
-            Contrats souhaités <span className="text-xs text-neutral-500 font-normal">(Laissez vide pour ne pas filtrer)</span>
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {CONTRACT_OPTIONS.map((c) => {
+        {/* Contrats souhaités */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs font-semibold text-[#1A1A1A]">Contrats souhaités</label>
+            <span className="text-[11px] text-[#777777]">Laissez vide pour ne pas filtrer.</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {CONTRACTS.map((c) => {
               const active = contracts.includes(c);
               return (
                 <button
                   type="button"
                   key={c}
                   onClick={() => toggleContract(c)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all border ${
+                  className={`px-3 py-1 rounded-full text-xs transition-all border ${
                     active 
-                      ? "bg-white text-neutral-900 border-white shadow-sm" 
-                      : "bg-neutral-800/80 text-neutral-400 border-neutral-700/60 hover:border-neutral-600 hover:text-neutral-200"
+                      ? "bg-[#1F6F54] text-white border-[#1F6F54] font-medium" 
+                      : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#CCCCCC]"
                   }`}
                 >
                   {c}
@@ -247,18 +287,19 @@ export default function RecommandationsView({ onDemoSelect }) {
           </div>
         </div>
 
-        {/* Filtres : Lieux & Régions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        {/* Lieu & Nombre d'offres */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
-              Lieu <span className="text-xs text-neutral-500 font-normal">(France entière ou région)</span>
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-[#1A1A1A]">Lieu</label>
+              <span className="text-[11px] text-[#777777]">« France » regroupe tout.</span>
+            </div>
             <select
               value={selectedRegions[0] || ""}
               onChange={(e) => setSelectedRegions(e.target.value ? [e.target.value] : [])}
-              className="w-full bg-neutral-950/70 border border-neutral-700 rounded-xl px-3.5 py-2.5 text-xs text-neutral-200 focus:outline-none focus:border-neutral-500"
+              className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
             >
-              <option value="">Partout (France et étranger)</option>
+              <option value="">Partout</option>
               {filterOptions.regions.map((r) => (
                 <option key={r.value} value={r.value}>
                   {r.label} {r.count ? `(${r.count})` : ""}
@@ -267,34 +308,34 @@ export default function RecommandationsView({ onDemoSelect }) {
             </select>
           </div>
 
-          {/* Nombre d'offres (Top-K) */}
           <div>
-            <label className="block text-sm font-medium text-neutral-300 mb-2">
-              Nombre d'offres recommandées
+            <label className="block text-xs font-semibold text-[#1A1A1A] mb-1.5">
+              Nombre d'offres
             </label>
-            <div className="flex bg-neutral-950/70 p-1 border border-neutral-700 rounded-xl">
+            <div className="flex bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg p-0.5">
               {TOP_K_CHOICES.map((k) => (
                 <button
                   type="button"
                   key={k}
                   onClick={() => setTopK(k)}
-                  className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                    topK === k ? "bg-neutral-800 text-white shadow" : "text-neutral-400 hover:text-neutral-200"
+                  className={`flex-1 py-1 text-xs rounded-md font-medium transition-all ${
+                    topK === k ? "bg-white text-[#1A1A1A] shadow-sm font-semibold" : "text-[#555555] hover:text-[#1A1A1A]"
                   }`}
                 >
-                  {k} offres
+                  {k}
                 </button>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Filtres : Sites sources */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-neutral-300 mb-2">
-            Sites sources <span className="text-xs text-neutral-500 font-normal">(Laissez vide pour tous les sites)</span>
-          </label>
-          <div className="flex flex-wrap gap-2">
+        {/* Sites */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs font-semibold text-[#1A1A1A]">Sites</label>
+            <span className="text-[11px] text-[#777777]">Laissez vide pour tous les sites.</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
             {filterOptions.sources.map((s) => {
               const active = selectedSites.includes(s.value);
               return (
@@ -302,279 +343,243 @@ export default function RecommandationsView({ onDemoSelect }) {
                   type="button"
                   key={s.value}
                   onClick={() => toggleSite(s.value)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-full transition-all border ${
+                  className={`px-3 py-1 rounded-full text-xs transition-all border ${
                     active 
-                      ? "bg-neutral-200 text-neutral-900 border-neutral-200 font-semibold" 
-                      : "bg-neutral-800/80 text-neutral-400 border-neutral-700/60 hover:text-neutral-200"
+                      ? "bg-[#1F6F54] text-white border-[#1F6F54] font-medium" 
+                      : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#CCCCCC]"
                   }`}
                 >
-                  {s.label} {s.count ? `· ${s.count}` : ""}
+                  {s.label}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Bouton de soumission */}
-        <div className="flex items-center justify-between pt-2">
-          <div className="text-xs text-neutral-500">
-            {file ? `Prêt pour l'analyse` : `Sélectionnez un CV pour démarrer`}
-          </div>
+        {/* Bouton Analyser mon CV */}
+        <div className="pt-2">
           <button
             type="submit"
-            disabled={isLoading || !file}
-            className="px-6 py-2.5 rounded-xl text-xs font-semibold bg-white text-neutral-900 hover:bg-neutral-200 transition-all shadow-md hover:shadow-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+            disabled={isLoading}
+            className="w-full sm:w-auto px-5 py-2 rounded-lg text-xs font-medium bg-[#1F6F54] hover:bg-[#185943] text-white transition-colors flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
           >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-neutral-900" />
-                <span>Analyse en cours...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4 text-neutral-900" />
-                <span>Analyser mon CV</span>
-              </>
-            )}
+            <Search className="w-3.5 h-3.5" />
+            <span>Analyser mon CV</span>
           </button>
         </div>
       </form>
 
-      {/* Barre de progression asynchrone LangGraph */}
+      {/* Bloc de progression en direct */}
       {isLoading && (
-        <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-6 mb-8 backdrop-blur-md animate-fadeIn">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-sm font-semibold text-white">{jobStageLabel}</span>
-            </div>
-            <span className="text-xs font-mono text-neutral-400">{(jobProgress * 100).toFixed(0)}%</span>
-          </div>
-
-          <div className="w-full bg-neutral-800 h-2 rounded-full overflow-hidden mb-4">
+        <div className="border border-[#E4E4E0] rounded-lg p-5 mb-8 bg-white shadow-sm space-y-3">
+          <div className="font-semibold text-sm text-[#1A1A1A]">Analyse de votre CV</div>
+          
+          <div className="w-full bg-[#E4E4E0] h-2 rounded-full overflow-hidden">
             <div 
-              className="bg-emerald-400 h-full transition-all duration-300 ease-out" 
+              className="bg-[#1F6F54] h-full transition-all duration-300" 
               style={{ width: `${Math.min(100, Math.max(5, jobProgress * 100))}%` }} 
             />
           </div>
 
-          <div className="bg-neutral-950/60 border border-neutral-800/80 rounded-xl p-3 flex items-start gap-2.5 text-xs text-neutral-400">
-            <Lightbulb className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <p className="italic">{TIPS[currentTipIndex]}</p>
+          <div className="flex items-center justify-between text-xs text-[#555555]">
+            <span>{jobStageLabel}…</span>
+            <span>{formatClock(elapsedSeconds)} écoulées</span>
+          </div>
+
+          <div className="text-[11px] text-[#777777]">Ne quittez pas cette page.</div>
+
+          <div className="pt-2 border-t border-[#E4E4E0] flex items-start gap-1.5 text-xs text-[#555555]">
+            <Lightbulb className="w-4 h-4 text-[#B5651D] shrink-0 mt-0.5" />
+            <span>{TIPS[tipIndex]}</span>
           </div>
         </div>
       )}
 
-      {/* Résultats de Recommandations */}
+      {/* Résultats */}
       {result && (
-        <div className="space-y-6 animate-fadeIn">
-          {/* Encadré Profil tel que compris */}
-          {result.profile && (
-            <div className="bg-neutral-900/70 border border-neutral-800 rounded-2xl p-6">
-              <h3 className="text-sm font-semibold text-neutral-300 mb-4 uppercase tracking-wider text-xs">
+        <div className="space-y-6">
+          {/* Bloc Votre Profil */}
+          {profile && (
+            <div className="border border-[#E4E4E0] rounded-lg p-5 bg-[#F6F6F4]">
+              <h5 className="font-semibold text-sm text-[#1A1A1A] mb-3 font-serif">
                 Votre profil tel que nous l'avons compris
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                <div className="bg-neutral-950/60 p-3.5 rounded-xl border border-neutral-800/60">
-                  <span className="text-[11px] text-neutral-500 block">Poste visé</span>
-                  <span className="text-sm font-bold text-white truncate block">
-                    {result.profile.target_role || result.profile.poste_cible || "Non précisé"}
+              </h5>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                <div>
+                  <span className="text-[11px] text-[#777777] block">Poste visé</span>
+                  <span className="text-xs font-bold text-[#1A1A1A] block">
+                    {profile.target_role || profile.poste_cible || "—"}
                   </span>
                 </div>
-                <div className="bg-neutral-950/60 p-3.5 rounded-xl border border-neutral-800/60">
-                  <span className="text-[11px] text-neutral-500 block">Niveau d'études</span>
-                  <span className="text-sm font-bold text-white block">
-                    {DEGREE_LABEL[result.profile.parcours_academique || result.profile.niveau_etude_max || 0]}
+                <div>
+                  <span className="text-[11px] text-[#777777] block">Niveau d'études</span>
+                  <span className="text-xs font-bold text-[#1A1A1A] block">
+                    {DEGREE_LABEL[profile.parcours_academique || profile.niveau_etude_max || 0] || `Bac+${profile.parcours_academique}`}
                   </span>
                 </div>
-                <div className="bg-neutral-950/60 p-3.5 rounded-xl border border-neutral-800/60">
-                  <span className="text-[11px] text-neutral-500 block">Expérience</span>
-                  <span className="text-sm font-bold text-white block">
-                    {result.profile.total_experience_years || result.profile.annees_experience_totale 
-                      ? `${result.profile.total_experience_years || result.profile.annees_experience_totale} an(s)` 
-                      : "Non précisée"}
+                <div>
+                  <span className="text-[11px] text-[#777777] block">Expérience</span>
+                  <span className="text-xs font-bold text-[#1A1A1A] block">
+                    {profile.total_experience_years || profile.annees_experience_totale 
+                      ? `${profile.total_experience_years || profile.annees_experience_totale} an(s)` 
+                      : "—"}
                   </span>
                 </div>
               </div>
 
-              {/* Compétences détectées */}
-              {(result.profile.competences || result.profile.competences_totales || []).length > 0 && (
-                <div className="mb-3">
-                  <span className="text-[11px] text-neutral-500 block mb-1.5">Compétences extraites</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(result.profile.competences || result.profile.competences_totales || []).map((skill, idx) => (
-                      <span key={idx} className="px-2.5 py-1 text-[11px] rounded-lg bg-neutral-800 text-neutral-300 border border-neutral-700/60">
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+              {/* Badges gris de compétences */}
+              {(profile.competences || profile.competences_totales || []).length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#E4E4E0]">
+                  {(profile.competences || profile.competences_totales || []).map((s, idx) => (
+                    <span key={idx} className="px-2 py-0.5 rounded bg-[#E4E4E0] text-[11px] text-[#333333]">
+                      {s}
+                    </span>
+                  ))}
                 </div>
               )}
-              <p className="text-[11px] text-neutral-500 italic mt-2">
-                Si une information est inexacte, vérifiez la lisibilité de votre CV : l'analyse repose strictement sur son texte.
+
+              <p className="text-[11px] text-[#777777] mt-3">
+                Si une information est fausse, vérifiez la lisibilité de votre CV : l'analyse repose sur son texte.
               </p>
             </div>
           )}
 
-          {/* En-tête de la liste des offres & tri */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-neutral-800">
-            <div>
-              <h2 className="text-xl font-bold text-white">
-                {displayedOffers.length} offre{displayedOffers.length > 1 ? "s" : ""} pour vous
-              </h2>
-              <p className="text-xs text-neutral-500 mt-0.5">
-                L'affinité compare le sens de votre CV et celui de l'offre. Ce n'est pas une probabilité d'embauche.
-              </p>
-            </div>
+          {/* En-tête des résultats & Tri */}
+          <div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
+              <h3 className="text-lg font-bold text-[#1A1A1A] font-serif">
+                {recommendations.length} offre{recommendations.length > 1 ? "s" : ""} pour vous
+              </h3>
 
-            <div className="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 p-1 rounded-xl text-xs">
-              <span className="text-neutral-500 px-2 flex items-center gap-1">
-                <ArrowUpDown className="w-3.5 h-3.5" /> Trier :
-              </span>
-              <button
-                type="button"
-                onClick={() => setSortBy("relevance")}
-                className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
-                  sortBy === "relevance" ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-400 hover:text-white"
-                }`}
-              >
-                Pertinence
-              </button>
-              <button
-                type="button"
-                onClick={() => setSortBy("recent")}
-                className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
-                  sortBy === "recent" ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-400 hover:text-white"
-                }`}
-              >
-                Plus récentes
-              </button>
+              <div className="flex items-center gap-1 text-xs">
+                <span className="text-[#777777]">Trier par :</span>
+                {["Pertinence", "Plus récentes"].map((sortOption) => (
+                  <button
+                    type="button"
+                    key={sortOption}
+                    onClick={() => setSortChoice(sortOption)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium border ${
+                      sortChoice === sortOption 
+                        ? "bg-[#1F6F54] text-white border-[#1F6F54]" 
+                        : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0]"
+                    }`}
+                  >
+                    {sortOption}
+                  </button>
+                ))}
+              </div>
             </div>
+            <p className="text-[11px] text-[#777777]">
+              L'affinité compare le sens de votre CV et celui de l'offre. Ce n'est pas une probabilité d'embauche.
+            </p>
           </div>
 
-          {/* Liste des Cartes d'offres */}
+          {/* Liste des Cartes d'Offres */}
           <div className="space-y-4">
-            {displayedOffers.map((item, index) => {
+            {recommendations.map((item, idx) => {
               const offer = item.metadata || item;
               const evalData = item.evaluation || item;
               const score = evalData.final_score ?? evalData.score ?? 0;
-              const isOpen = openAccordions[index];
+              const isExpanded = openExpanders[idx];
+
+              const metaItems = [
+                offer.company,
+                offer.location,
+                offer.type_de_contrat,
+                offer.date_posted ? `Publiée le ${formatDate(offer.date_posted)}` : null
+              ].filter(Boolean);
 
               return (
-                <div 
-                  key={index} 
-                  className="bg-neutral-900/60 border border-neutral-800 hover:border-neutral-700/80 rounded-2xl p-6 transition-all backdrop-blur-sm"
-                >
-                  <div className="flex items-start justify-between gap-4 mb-4">
+                <div key={idx} className="border border-[#E4E4E0] rounded-lg p-5 bg-white space-y-3">
+                  {/* Ligne Titre & Affinité */}
+                  <div className="flex items-start justify-between gap-4">
                     <div>
-                      <h4 className="text-base font-semibold text-white mb-1">
-                        {index + 1}. {offer.poste || "Poste non précisé"}
+                      <h4 className="font-semibold text-sm text-[#1A1A1A] font-serif">
+                        {idx + 1}. {offer.poste || "Poste non précisé"}
                       </h4>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
-                        {offer.company && (
-                          <span className="flex items-center gap-1">
-                            <Building className="w-3.5 h-3.5 text-neutral-500" />
-                            {offer.company}
-                          </span>
-                        )}
-                        {offer.location && (
-                          <span className="flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5 text-neutral-500" />
-                            {offer.location}
-                          </span>
-                        )}
-                        {offer.type_de_contrat && (
-                          <span className="flex items-center gap-1">
-                            <Briefcase className="w-3.5 h-3.5 text-neutral-500" />
-                            {offer.type_de_contrat}
-                          </span>
-                        )}
-                        {offer.date_posted && (
-                          <span className="text-neutral-500">
-                            • Publiée le {new Date(offer.date_posted).toLocaleDateString("fr-FR")}
-                          </span>
-                        )}
+                      <div className="text-xs text-[#777777] mt-0.5">
+                        {metaItems.join(" · ") || "—"}
                       </div>
                     </div>
 
-                    {/* Badge Affinité */}
-                    <div className="text-right shrink-0 bg-neutral-950/80 border border-neutral-800 rounded-xl px-3 py-1.5">
-                      <span className="text-[10px] text-neutral-500 uppercase tracking-wider block">Affinité</span>
-                      <span className="text-lg font-bold text-white">
-                        {score} <span className="text-xs text-neutral-500 font-normal">/100</span>
-                      </span>
+                    <div className="text-right shrink-0">
+                      <div className="text-[11px] text-[#777777]">Affinité</div>
+                      <div className="text-lg font-bold text-[#1A1A1A] leading-tight">
+                        {score} <span className="text-xs text-[#777777] font-normal">/100</span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Badges Vous avez / À renforcer */}
-                  <div className="space-y-2 mb-4">
-                    {evalData.matched_skills && evalData.matched_skills.length > 0 && (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-semibold text-emerald-400 shrink-0">Vous avez :</span>
-                        {evalData.matched_skills.map((s, idx) => (
-                          <span key={idx} className="px-2 py-0.5 text-[11px] rounded-md bg-emerald-950/50 text-emerald-300 border border-emerald-800/40">
+                  {evalData.matched_skills && evalData.matched_skills.length > 0 && (
+                    <div className="text-xs">
+                      <span className="font-semibold text-[#1A1A1A] mr-1.5">Vous avez</span>
+                      <span className="inline-flex flex-wrap gap-1">
+                        {evalData.matched_skills.map((s, i) => (
+                          <span key={i} className="px-2 py-0.5 rounded text-[11px] bg-[#E8F4F0] text-[#1F6F54] border border-[#C6E4DA]">
                             {s}
                           </span>
                         ))}
-                      </div>
-                    )}
-                    {evalData.missing_skills && evalData.missing_skills.length > 0 && (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-semibold text-amber-400 shrink-0">À renforcer :</span>
-                        {evalData.missing_skills.map((s, idx) => (
-                          <span key={idx} className="px-2 py-0.5 text-[11px] rounded-md bg-amber-950/50 text-amber-300 border border-amber-800/40">
-                            {s}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                      </span>
+                    </div>
+                  )}
 
-                  {/* Accordéon Déroulant "Pourquoi cette offre" */}
-                  <div className="border-t border-neutral-800/80 pt-3">
+                  {evalData.missing_skills && evalData.missing_skills.length > 0 && (
+                    <div className="text-xs">
+                      <span className="font-semibold text-[#1A1A1A] mr-1.5">À renforcer</span>
+                      <span className="inline-flex flex-wrap gap-1">
+                        {evalData.missing_skills.map((s, i) => (
+                          <span key={i} className="px-2 py-0.5 rounded text-[11px] bg-[#FDF4ED] text-[#B5651D] border border-[#F4D6BF]">
+                            {s}
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Expander Pourquoi cette offre */}
+                  <div className="pt-2 border-t border-[#E4E4E0]">
                     <button
                       type="button"
-                      onClick={() => toggleAccordion(index)}
-                      className="w-full flex items-center justify-between text-xs font-medium text-neutral-400 hover:text-white transition-colors"
+                      onClick={() => toggleExpander(idx)}
+                      className="flex items-center gap-1 text-xs text-[#555555] hover:text-[#1A1A1A] font-medium"
                     >
+                      {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       <span>Pourquoi cette offre</span>
-                      {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </button>
 
-                    {isOpen && (
-                      <div className="mt-3 bg-neutral-950/60 rounded-xl p-4 border border-neutral-800/80 text-xs text-neutral-300 space-y-3 animate-fadeIn">
+                    {isExpanded && (
+                      <div className="mt-2.5 p-3 rounded-lg bg-[#F6F6F4] text-xs space-y-2 border border-[#E4E4E0]">
                         {evalData.justification && (
-                          <p className="leading-relaxed">{evalData.justification}</p>
+                          <p className="text-[#333333] leading-relaxed">{evalData.justification}</p>
                         )}
                         {evalData.conseils_candidature && (
-                          <div className="flex items-start gap-2 bg-neutral-900/60 p-2.5 rounded-lg border border-neutral-800">
-                            <Lightbulb className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                            <p className="text-neutral-200">
-                              <span className="font-semibold text-amber-300">Conseil : </span>
-                              {evalData.conseils_candidature}
-                            </p>
+                          <div className="flex items-start gap-1.5 text-[#1A1A1A]">
+                            <Lightbulb className="w-3.5 h-3.5 text-[#B5651D] shrink-0 mt-0.5" />
+                            <p><strong>Conseil.</strong> {evalData.conseils_candidature}</p>
                           </div>
                         )}
                         {evalData.scores && (
-                          <div className="text-[11px] text-neutral-500 pt-1 border-t border-neutral-800/60">
-                            Scores détaillés : Sémantique {evalData.scores.dense?.toFixed(2) ?? "—"} • Mots-clés {evalData.scores.bm25?.toFixed(2) ?? "—"} • Reranker {evalData.scores.reranker?.toFixed(2) ?? "—"}
+                          <div className="text-[11px] text-[#777777] pt-1 border-t border-[#E4E4E0]">
+                            Sémantique {evalData.scores.dense?.toFixed(2) ?? "—"} · Mots-clés {evalData.scores.bm25?.toFixed(2) ?? "—"} · Reranker {evalData.scores.reranker?.toFixed(2) ?? "—"}
                           </div>
                         )}
                       </div>
                     )}
                   </div>
 
-                  {/* Lien externe vers l'annonce */}
+                  {/* Bouton Voir l'offre */}
                   {offer.source_url && (
-                    <div className="mt-4 pt-3 border-t border-neutral-800/60 flex justify-end">
+                    <div className="pt-1">
                       <a
                         href={offer.source_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200 hover:text-white transition-all"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[#E4E4E0] hover:bg-[#F6F6F4] text-[#1A1A1A] transition-colors"
                       >
                         <span>Voir l'offre</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
+                        <ExternalLink className="w-3 h-3 text-[#777777]" />
                       </a>
                     </div>
                   )}

@@ -1,43 +1,38 @@
 import React, { useState, useEffect } from "react";
-import { 
-  Briefcase, Search, Filter, MapPin, Building, Calendar, 
-  ExternalLink, ChevronLeft, ChevronRight, Loader2, Sparkles 
-} from "lucide-react";
+import { Filter, ExternalLink, ChevronLeft, ChevronRight } from "lucide-react";
 import { api } from "../services/api";
-import { toast } from "sonner";
 
-const CONTRACT_OPTIONS = ["CDI", "CDD", "Stage", "Alternance", "Freelance"];
-const SOURCE_LABELS = {
+const SOURCE_LABEL = {
   wttj: "Welcome to the Jungle",
   hellowork: "HelloWork",
   indeed: "Indeed",
   linkedin: "LinkedIn",
   adzuna: "Adzuna"
 };
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 25;
+const ALL = "Tous";
 
 export default function OffresView() {
   const [jobs, setJobs] = useState([]);
   const [totalJobs, setTotalJobs] = useState(0);
-  const [statsSources, setStatsSources] = useState({});
+  const [sourcesSummary, setSourcesSummary] = useState({});
   const [sectors, setSectors] = useState({});
-  const [filterOptions, setFilterOptions] = useState({ sources: [], regions: [] });
+  const [filterOptions, setFilterOptions] = useState({ sources: [], contracts: [], regions: [] });
 
-  // États des filtres
-  const [selectedSector, setSelectedSector] = useState("all");
-  const [selectedRegion, setSelectedRegion] = useState("all");
-  const [selectedSites, setSelectedSites] = useState([]);
-  const [selectedContracts, setSelectedContracts] = useState([]);
-  const [semanticQuery, setSemanticQuery] = useState("");
+  // États du formulaire
+  const [sectorChoice, setSectorChoice] = useState(ALL);
+  const [placeChoice, setPlaceChoice] = useState([]);
+  const [sourceChoice, setSourceChoice] = useState([]);
+  const [contractChoice, setContractChoice] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [page, setPage] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Chargement des métadonnées (statuts, secteurs, filtres)
   useEffect(() => {
     async function loadMeta() {
       try {
-        const [healthRes, sectorsRes, filtersRes] = await Promise.allSettled([
+        const [healthRes, secRes, filRes] = await Promise.allSettled([
           api.getHealth(),
           api.getSectors(),
           api.getFilterOptions()
@@ -45,53 +40,51 @@ export default function OffresView() {
 
         if (healthRes.status === "fulfilled" && healthRes.value?.database) {
           setTotalJobs(healthRes.value.database.total_offres_sql || 0);
-          setStatsSources(healthRes.value.database.repartition_sources || {});
+          setSourcesSummary(healthRes.value.database.repartition_sources || {});
         }
-        if (sectorsRes.status === "fulfilled" && sectorsRes.value?.sectors) {
+        if (secRes.status === "fulfilled" && secRes.value?.sectors) {
           const dict = {};
-          Object.entries(sectorsRes.value.sectors).forEach(([k, v]) => {
+          Object.entries(secRes.value.sectors).forEach(([k, v]) => {
             dict[k] = v.label || k;
           });
           setSectors(dict);
         }
-        if (filtersRes.status === "fulfilled" && filtersRes.value) {
+        if (filRes.status === "fulfilled" && filRes.value) {
           setFilterOptions({
-            sources: filtersRes.value.sources || [],
-            regions: filtersRes.value.regions || []
+            sources: filRes.value.sources || [],
+            contracts: filRes.value.contracts || [],
+            regions: filRes.value.regions || []
           });
         }
-      } catch (err) {
-        console.warn("Erreur chargement métadonnées :", err);
+      } catch (e) {
+        // fallback
       }
     }
     loadMeta();
   }, []);
 
-  // Chargement des offres (liste filtrée ou recherche vectorielle)
   const fetchJobs = async (targetPage = 0) => {
     setIsLoading(true);
     try {
-      if (semanticQuery.trim()) {
-        // Recherche sémantique vectorielle
+      if (searchQuery.trim()) {
         const res = await api.searchVectorJobs({
-          query: semanticQuery.trim(),
-          secteur: selectedSector !== "all" ? selectedSector : undefined,
-          source: selectedSites.length === 1 ? selectedSites[0] : undefined,
+          query: searchQuery.trim(),
+          secteur: sectorChoice !== ALL ? sectorChoice : undefined,
+          source: sourceChoice.length === 1 ? sourceChoice[0] : undefined,
           top_k: 100
         });
-        const results = res.results || res || [];
-        setJobs(results);
-        setTotalJobs(results.length);
+        const list = res.results || res || [];
+        setJobs(list);
+        setTotalJobs(list.length);
         setPage(0);
       } else {
-        // Liste classique SQL avec pagination
         const params = {
           limit: PAGE_SIZE,
           offset: targetPage * PAGE_SIZE,
-          secteur: selectedSector !== "all" ? selectedSector : undefined,
-          source: selectedSites.length > 0 ? selectedSites.join(",") : undefined,
-          contract: selectedContracts.length > 0 ? selectedContracts.join(",") : undefined,
-          region: selectedRegion !== "all" ? selectedRegion : undefined
+          secteur: sectorChoice !== ALL ? sectorChoice : undefined,
+          source: sourceChoice.length > 0 ? sourceChoice.join(",") : undefined,
+          contract: contractChoice.length > 0 ? contractChoice.join(",") : undefined,
+          region: placeChoice.length > 0 ? placeChoice.join(",") : undefined
         };
         const data = await api.listJobs(params);
         if (data) {
@@ -100,9 +93,8 @@ export default function OffresView() {
           setPage(targetPage);
         }
       }
-    } catch (err) {
-      console.error(err);
-      toast.error("Erreur lors de la récupération des offres.");
+    } catch (e) {
+      // fallback
     } finally {
       setIsLoading(false);
     }
@@ -110,73 +102,87 @@ export default function OffresView() {
 
   useEffect(() => {
     fetchJobs(0);
-  }, [selectedSector, selectedRegion, selectedSites, selectedContracts]);
+  }, [sectorChoice, placeChoice, sourceChoice, contractChoice]);
 
-  const handleFilterSubmit = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     fetchJobs(0);
   };
 
-  const toggleSite = (s) => {
-    setSelectedSites((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
+  const toggleSource = (s) => {
+    setSourceChoice((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
   };
 
   const toggleContract = (c) => {
-    setSelectedContracts((prev) => prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]);
+    setContractChoice((prev) => prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]);
+  };
+
+  const formatDate = (iso) => {
+    if (!iso) return "—";
+    try {
+      const [year, month, day] = iso.slice(0, 10).split("-");
+      return `${day}/${month}/${year}`;
+    } catch {
+      return "—";
+    }
+  };
+
+  const degreeLabel = (val) => val ? `Bac+${val}` : "—";
+  const yearsLabel = (val) => {
+    const y = parseFloat(val || 0);
+    return y ? `${y} an${y >= 2 ? "s" : ""}` : "—";
   };
 
   const totalPages = Math.max(1, Math.ceil(totalJobs / PAGE_SIZE));
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 text-neutral-200">
+    <div className="max-w-6xl mx-auto px-4 text-[#1A1A1A]">
       {/* En-tête */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold tracking-tight text-white mb-2">Les offres de la base</h1>
-        <p className="text-neutral-400 text-sm">
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold tracking-tight text-[#1A1A1A] mb-1 font-serif">
+          Les offres de la base
+        </h1>
+        <p className="text-[#555555] text-sm">
           Toutes les offres collectées, avec leur lieu, leur site d'origine et leurs dates. Les plus récentes d'abord.
         </p>
 
-        {/* Compteur global & répartition */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-neutral-500 bg-neutral-900/60 border border-neutral-800/80 px-4 py-2.5 rounded-xl">
-          <span className="font-semibold text-white">{totalJobs} offres au total</span>
-          <span>•</span>
-          {Object.entries(statsSources).map(([src, count], idx) => (
-            <span key={src} className="flex items-center gap-1">
-              <span className="text-neutral-400">{SOURCE_LABELS[src] || src} :</span>
-              <span className="font-medium text-neutral-200">{count}</span>
-              {idx < Object.entries(statsSources).length - 1 && <span className="ml-1 text-neutral-600">·</span>}
+        {/* Compteur global */}
+        <p className="text-xs text-[#777777] mt-1">
+          {totalJobs} offres au total · {" "}
+          {Object.entries(sourcesSummary).map(([s, n], i) => (
+            <span key={s}>
+              {SOURCE_LABEL[s] || s} {n}
+              {i < Object.entries(sourcesSummary).length - 1 && " · "}
             </span>
           ))}
-        </div>
+        </p>
       </div>
 
-      {/* Barre de Filtres */}
-      <form onSubmit={handleFilterSubmit} className="bg-neutral-900/60 border border-neutral-800 rounded-2xl p-5 mb-6 backdrop-blur-md">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          {/* Domaine */}
+      {/* Formulaire des filtres */}
+      <form onSubmit={handleSubmit} className="border border-[#E4E4E0] rounded-lg p-4 bg-white mb-6 space-y-4 shadow-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1.5">Domaine d'activité</label>
+            <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Domaine</label>
             <select
-              value={selectedSector}
-              onChange={(e) => setSelectedSector(e.target.value)}
-              className="w-full bg-neutral-950/70 border border-neutral-700 rounded-xl px-3 py-2 text-xs text-neutral-200 focus:outline-none focus:border-neutral-500"
+              value={sectorChoice}
+              onChange={(e) => setSectorChoice(e.target.value)}
+              className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-md px-2.5 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
             >
-              <option value="all">Tous les domaines</option>
+              <option value={ALL}>Tous</option>
               {Object.entries(sectors).map(([k, label]) => (
                 <option key={k} value={k}>{label}</option>
               ))}
             </select>
           </div>
 
-          {/* Lieu */}
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1.5">Lieu</label>
+            <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Lieu</label>
             <select
-              value={selectedRegion}
-              onChange={(e) => setSelectedRegion(e.target.value)}
-              className="w-full bg-neutral-950/70 border border-neutral-700 rounded-xl px-3 py-2 text-xs text-neutral-200 focus:outline-none focus:border-neutral-500"
+              value={placeChoice[0] || ""}
+              onChange={(e) => setPlaceChoice(e.target.value ? [e.target.value] : [])}
+              className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-md px-2.5 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
             >
-              <option value="all">Toute la France et l'étranger</option>
+              <option value="">Toute la France et l'étranger</option>
               {filterOptions.regions.map((r) => (
                 <option key={r.value} value={r.value}>
                   {r.label} {r.count ? `(${r.count})` : ""}
@@ -187,22 +193,23 @@ export default function OffresView() {
         </div>
 
         {/* Sites */}
-        <div className="mb-4">
-          <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-            Sites sources <span className="font-normal text-neutral-500">(Laissez vide pour tous)</span>
-          </label>
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs font-semibold text-[#1A1A1A]">Site</label>
+            <span className="text-[11px] text-[#777777]">Aucun choix : tous les sites.</span>
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {filterOptions.sources.map((s) => {
-              const active = selectedSites.includes(s.value);
+              const active = sourceChoice.includes(s.value);
               return (
                 <button
                   type="button"
                   key={s.value}
-                  onClick={() => toggleSite(s.value)}
-                  className={`px-3 py-1 text-xs rounded-full border transition-all ${
+                  onClick={() => toggleSource(s.value)}
+                  className={`px-3 py-1 rounded-full text-xs transition-all border ${
                     active 
-                      ? "bg-white text-neutral-900 border-white font-semibold" 
-                      : "bg-neutral-800/80 text-neutral-400 border-neutral-700/60 hover:text-white"
+                      ? "bg-[#1F6F54] text-white border-[#1F6F54] font-medium" 
+                      : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#CCCCCC]"
                   }`}
                 >
                   {s.label} {s.count ? `· ${s.count}` : ""}
@@ -213,142 +220,142 @@ export default function OffresView() {
         </div>
 
         {/* Contrats */}
-        <div className="mb-4">
-          <label className="block text-xs font-semibold text-neutral-300 mb-1.5">Type de contrat</label>
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs font-semibold text-[#1A1A1A]">Contrat</label>
+            <span className="text-[11px] text-[#777777]">Aucun choix : tous les contrats.</span>
+          </div>
           <div className="flex flex-wrap gap-1.5">
-            {CONTRACT_OPTIONS.map((c) => {
-              const active = selectedContracts.includes(c);
+            {filterOptions.contracts.map((c) => {
+              const active = contractChoice.includes(c.value);
               return (
                 <button
                   type="button"
-                  key={c}
-                  onClick={() => toggleContract(c)}
-                  className={`px-3 py-1 text-xs rounded-full border transition-all ${
+                  key={c.value}
+                  onClick={() => toggleContract(c.value)}
+                  className={`px-3 py-1 rounded-full text-xs transition-all border ${
                     active 
-                      ? "bg-white text-neutral-900 border-white font-semibold" 
-                      : "bg-neutral-800/80 text-neutral-400 border-neutral-700/60 hover:text-white"
+                      ? "bg-[#1F6F54] text-white border-[#1F6F54] font-medium" 
+                      : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#CCCCCC]"
                   }`}
                 >
-                  {c}
+                  {c.value} {c.count ? `· ${c.count}` : ""}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Recherche Sémantique par Sens */}
-        <div className="flex flex-col sm:flex-row items-center gap-3 pt-2 border-t border-neutral-800">
-          <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={semanticQuery}
-              onChange={(e) => setSemanticQuery(e.target.value)}
-              placeholder="Rechercher par sens (ex: data scientist NLP, conducteur de travaux...)"
-              className="w-full bg-neutral-950/70 border border-neutral-700 rounded-xl pl-9 pr-3 py-2 text-xs text-neutral-200 placeholder:text-neutral-500 focus:outline-none focus:border-neutral-500"
-            />
-          </div>
+        {/* Recherche par sens */}
+        <div>
+          <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+            Rechercher par sens (facultatif)
+          </label>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="ex. data scientist NLP, conducteur de travaux…"
+            className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-md px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
+          />
+          <p className="text-[11px] text-[#777777] mt-1">
+            Ne garde que les offres proches de votre recherche. Ne porte que sur les offres déjà indexées.
+          </p>
+        </div>
+
+        <div>
           <button
             type="submit"
-            disabled={isLoading}
-            className="w-full sm:w-auto px-5 py-2 rounded-xl text-xs font-semibold bg-neutral-200 hover:bg-white text-neutral-900 transition-all flex items-center justify-center gap-1.5 shrink-0"
+            className="px-4 py-1.5 rounded-md text-xs font-medium bg-[#1F6F54] hover:bg-[#185943] text-white transition-colors flex items-center gap-1.5"
           >
-            {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Filter className="w-3.5 h-3.5" />}
+            <Filter className="w-3.5 h-3.5" />
             <span>Filtrer</span>
           </button>
         </div>
       </form>
 
-      {/* Tableau des offres */}
-      <div className="bg-neutral-900/60 border border-neutral-800 rounded-2xl overflow-hidden backdrop-blur-md">
+      {/* Tableau des offres (Streamlit dataframe style) */}
+      <div className="border border-[#E4E4E0] rounded-lg overflow-hidden bg-white shadow-sm mb-4">
+        <div className="p-3 border-b border-[#E4E4E0] text-xs font-semibold text-[#1A1A1A]">
+          {totalJobs} offre{totalJobs > 1 ? "s" : ""}
+        </div>
+
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-neutral-800 bg-neutral-950/60 text-neutral-400 font-semibold uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4">Poste</th>
-                <th className="py-3 px-3">Entreprise</th>
-                <th className="py-3 px-3">Lieu</th>
-                <th className="py-3 px-2">Contrat</th>
-                <th className="py-3 px-2">Site</th>
-                <th className="py-3 px-3">Publiée le</th>
-                <th className="py-3 px-2">Études</th>
-                <th className="py-3 px-2">Expérience</th>
-                <th className="py-3 px-4">Compétences</th>
-                <th className="py-3 px-3 text-right">Annonce</th>
+              <tr className="bg-[#F6F6F4] border-b border-[#E4E4E0] text-[#555555] font-semibold">
+                <th className="py-2.5 px-3">Poste</th>
+                <th className="py-2.5 px-3">Entreprise</th>
+                <th className="py-2.5 px-3">Lieu</th>
+                <th className="py-2.5 px-2">Contrat</th>
+                <th className="py-2.5 px-2">Site</th>
+                <th className="py-2.5 px-2">Publiée le</th>
+                <th className="py-2.5 px-2">Études</th>
+                <th className="py-2.5 px-2">Expérience</th>
+                <th className="py-2.5 px-3">Compétences</th>
+                <th className="py-2.5 px-2 text-right">Annonce</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-800/60 text-neutral-300">
+            <tbody className="divide-y divide-[#E4E4E0]">
               {isLoading ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center text-neutral-500">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-neutral-400" />
-                    Chargement des offres...
+                  <td colSpan={10} className="py-8 text-center text-xs text-[#777777]">
+                    Chargement…
                   </td>
                 </tr>
               ) : jobs.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center text-neutral-500">
-                    Aucune offre ne correspond à ces critères.
+                  <td colSpan={10} className="py-8 text-center text-xs text-[#777777]">
+                    Aucune offre ne correspond à ces filtres.
                   </td>
                 </tr>
               ) : (
-                jobs.map((job, idx) => (
-                  <tr key={job.id || idx} className="hover:bg-neutral-800/40 transition-colors">
-                    <td className="py-3 px-4 font-medium text-white max-w-[220px] truncate" title={job.poste}>
-                      {job.poste || "Poste non précisé"}
+                jobs.map((j, i) => (
+                  <tr key={j.id || i} className="hover:bg-[#F6F6F4]/60 transition-colors">
+                    <td className="py-2.5 px-3 font-medium text-[#1A1A1A] max-w-[200px] truncate" title={j.poste}>
+                      {j.poste || "—"}
                     </td>
-                    <td className="py-3 px-3 max-w-[130px] truncate text-neutral-400" title={job.company}>
-                      {job.company || "—"}
+                    <td className="py-2.5 px-3 text-[#555555] max-w-[130px] truncate" title={j.company}>
+                      {j.company || "—"}
                     </td>
-                    <td className="py-3 px-3 max-w-[120px] truncate text-neutral-400" title={job.location}>
-                      {job.location || "—"}
+                    <td className="py-2.5 px-3 text-[#555555] max-w-[120px] truncate" title={j.location}>
+                      {j.location || "—"}
                     </td>
-                    <td className="py-3 px-2 whitespace-nowrap">
-                      {job.type_de_contrat ? (
-                        <span className="px-2 py-0.5 rounded-md bg-neutral-800 text-[11px] text-neutral-300 border border-neutral-700/60">
-                          {job.type_de_contrat}
-                        </span>
-                      ) : "—"}
+                    <td className="py-2.5 px-2 text-[#555555] whitespace-nowrap">
+                      {j.type_de_contrat || "—"}
                     </td>
-                    <td className="py-3 px-2 whitespace-nowrap text-neutral-400">
-                      {SOURCE_LABELS[job.source] || job.source || "—"}
+                    <td className="py-2.5 px-2 text-[#555555] whitespace-nowrap">
+                      {SOURCE_LABEL[j.source] || j.source || "—"}
                     </td>
-                    <td className="py-3 px-3 whitespace-nowrap text-neutral-400 text-[11px]">
-                      {job.date_posted ? new Date(job.date_posted).toLocaleDateString("fr-FR") : "—"}
+                    <td className="py-2.5 px-2 text-[#777777] whitespace-nowrap">
+                      {formatDate(j.date_posted)}
                     </td>
-                    <td className="py-3 px-2 whitespace-nowrap text-neutral-400">
-                      {job.niveau_etude_min ? `Bac+${job.niveau_etude_min}` : "—"}
+                    <td className="py-2.5 px-2 text-[#555555] whitespace-nowrap">
+                      {degreeLabel(j.niveau_etude_min)}
                     </td>
-                    <td className="py-3 px-2 whitespace-nowrap text-neutral-400">
-                      {job.min_experience_years ? `${job.min_experience_years} an(s)` : "—"}
+                    <td className="py-2.5 px-2 text-[#555555] whitespace-nowrap">
+                      {yearsLabel(j.min_experience_years)}
                     </td>
-                    <td className="py-3 px-4 max-w-[220px]">
-                      <div className="flex flex-wrap gap-1 max-h-12 overflow-hidden">
-                        {(job.competences_necessaires || []).slice(0, 3).map((c, i) => (
-                          <span key={i} className="px-1.5 py-0.5 rounded bg-neutral-800 text-[10px] text-neutral-300 truncate max-w-[90px]">
+                    <td className="py-2.5 px-3 text-[#555555] max-w-[180px]">
+                      <div className="flex flex-wrap gap-1">
+                        {(j.competences_necessaires || []).slice(0, 3).map((c, idx) => (
+                          <span key={idx} className="px-1.5 py-0.5 rounded bg-[#F6F6F4] text-[10px] text-[#444444] border border-[#E4E4E0]">
                             {c}
                           </span>
                         ))}
-                        {(job.competences_necessaires || []).length > 3 && (
-                          <span className="text-[10px] text-neutral-500 self-center">
-                            +{job.competences_necessaires.length - 3}
-                          </span>
-                        )}
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-right whitespace-nowrap">
-                      {job.source_url ? (
+                    <td className="py-2.5 px-2 text-right whitespace-nowrap">
+                      {j.source_url ? (
                         <a
-                          href={job.source_url}
+                          href={j.source_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 font-medium"
+                          className="text-[#1F6F54] hover:underline font-medium inline-flex items-center gap-0.5"
                         >
                           Ouvrir <ExternalLink className="w-3 h-3" />
                         </a>
-                      ) : (
-                        <span className="text-neutral-600">—</span>
-                      )}
+                      ) : "—"}
                     </td>
                   </tr>
                 ))
@@ -358,29 +365,27 @@ export default function OffresView() {
         </div>
 
         {/* Pagination */}
-        {!semanticQuery && totalJobs > PAGE_SIZE && (
-          <div className="flex items-center justify-between px-4 py-3 bg-neutral-950/40 border-t border-neutral-800 text-xs text-neutral-400">
-            <div>
-              Page <span className="font-semibold text-white">{page + 1}</span> sur <span className="font-semibold text-white">{totalPages}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => fetchJobs(page - 1)}
-                disabled={page === 0 || isLoading}
-                className="px-3 py-1.5 rounded-lg border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-all"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" /> Précédent
-              </button>
-              <button
-                type="button"
-                onClick={() => fetchJobs(page + 1)}
-                disabled={page + 1 >= totalPages || isLoading}
-                className="px-3 py-1.5 rounded-lg border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-all"
-              >
-                Suivant <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
+        {!searchQuery && totalJobs > PAGE_SIZE && (
+          <div className="flex items-center justify-between p-3 border-t border-[#E4E4E0] bg-[#F6F6F4] text-xs text-[#555555]">
+            <button
+              type="button"
+              onClick={() => fetchJobs(page - 1)}
+              disabled={page === 0 || isLoading}
+              className="px-3 py-1 rounded border border-[#E4E4E0] bg-white hover:bg-[#F6F6F4] disabled:opacity-40 flex items-center gap-1"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" /> Précédent
+            </button>
+
+            <span>Page {page + 1} sur {totalPages}</span>
+
+            <button
+              type="button"
+              onClick={() => fetchJobs(page + 1)}
+              disabled={page + 1 >= totalPages || isLoading}
+              className="px-3 py-1 rounded border border-[#E4E4E0] bg-white hover:bg-[#F6F6F4] disabled:opacity-40 flex items-center gap-1"
+            >
+              Suivant <ChevronRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
       </div>

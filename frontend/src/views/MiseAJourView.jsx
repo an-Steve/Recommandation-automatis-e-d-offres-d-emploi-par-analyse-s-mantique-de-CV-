@@ -1,14 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { 
-  RefreshCw, Globe, CheckCircle2, AlertTriangle, 
-  Database, Sparkles, ArrowRight, Loader2, Info
-} from "lucide-react";
+import { RefreshCw, AlertTriangle, Lightbulb, ArrowRight, ListFilter } from "lucide-react";
 import { api } from "../services/api";
-import { toast } from "sonner";
 
-const LIMIT_OPTIONS = [10, 20, 30, 50];
-const ALL_SOURCES = ["wttj", "hellowork", "indeed", "linkedin"];
-const SOURCE_LABELS = {
+const ALL = "all";
+const LIMIT_CHOICES = [10, 20, 30, 50];
+const SOURCES = ["wttj", "hellowork", "indeed", "linkedin"];
+const SOURCE_LABEL = {
   wttj: "Welcome to the Jungle",
   hellowork: "HelloWork",
   indeed: "Indeed",
@@ -16,32 +13,40 @@ const SOURCE_LABELS = {
 };
 
 const STAGES = [
-  { threshold: 0.0, label: "Collecte en direct sur les sites d'emploi..." },
-  { threshold: 0.5, label: "Déduplication multi-campus & sauvegarde SQL..." },
-  { threshold: 0.7, label: "Extraction des compétences clés..." },
-  { threshold: 0.9, label: "Vectorisation dense & indexation ChromaDB..." }
+  { threshold: 0.0, text: "Collecte sur les sites" },
+  { threshold: 0.5, text: "Déduplication et sauvegarde" },
+  { threshold: 0.7, text: "Extraction des compétences" },
+  { threshold: 0.9, text: "Indexation" }
+];
+
+const TIPS = [
+  "Vous pouvez relancer sans risque : les offres déjà connues sont ignorées.",
+  "Certains sites bloquent parfois la collecte ; le rapport final le signalera.",
+  "Les nouvelles offres apparaîtront en premier dans la page Offres."
 ];
 
 export default function MiseAJourView({ onNavigateToOffres }) {
   const [sectors, setSectors] = useState({});
   const [filterOptions, setFilterOptions] = useState({ regions: [] });
 
-  // Champs de configuration du scraping
-  const [selectedSector, setSelectedSector] = useState("it_data");
-  const [queryPrecision, setQueryPrecision] = useState("");
-  const [selectedSources, setSelectedSources] = useState(ALL_SOURCES);
+  const [domain, setDomain] = useState("it_data");
+  const [query, setQuery] = useState("");
+  const [sources, setSources] = useState(SOURCES);
   const [selectedRegions, setSelectedRegions] = useState([]);
-  const [limitPerSource, setLimitPerSource] = useState(20);
-  const [targetDate, setTargetDate] = useState("");
+  const [limit, setLimit] = useState(20);
+  const [day, setDay] = useState("");
 
   const [isLoading, setIsLoading] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [currentStageLabel, setCurrentStageLabel] = useState("");
-  const [report, setReport] = useState(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [currentStageText, setCurrentStageText] = useState("Collecte sur les sites");
+  const [progressVal, setProgressVal] = useState(0);
+  const [tipIndex, setTipIndex] = useState(0);
 
-  // Chargement des secteurs et options
+  const [report, setReport] = useState(null);
+  const [errorMessage, setErrorMessage] = useState(null);
+
   useEffect(() => {
-    async function loadConfig() {
+    async function loadData() {
       try {
         const [secRes, filRes] = await Promise.allSettled([
           api.getSectors(),
@@ -58,178 +63,210 @@ export default function MiseAJourView({ onNavigateToOffres }) {
           setFilterOptions({ regions: filRes.value.regions });
         }
       } catch (e) {
-        console.warn("Erreur chargement secteurs scraping :", e);
+        // fallback
       }
     }
-    loadConfig();
+    loadData();
   }, []);
 
+  useEffect(() => {
+    let timer;
+    if (isLoading) {
+      timer = setInterval(() => {
+        setElapsed((s) => s + 1);
+      }, 1000);
+    } else {
+      setElapsed(0);
+    }
+    return () => clearInterval(timer);
+  }, [isLoading]);
+
+  useEffect(() => {
+    let tipTimer;
+    if (isLoading) {
+      tipTimer = setInterval(() => {
+        setTipIndex((idx) => (idx + 1) % TIPS.length);
+      }, 12000);
+    }
+    return () => clearInterval(tipTimer);
+  }, [isLoading]);
+
   const toggleSource = (s) => {
-    setSelectedSources((prev) => 
-      prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
-    );
+    setSources((prev) => prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]);
   };
 
-  const handleLaunchScrape = async (e) => {
+  const handleLaunch = async (e) => {
     e.preventDefault();
-    if (selectedSources.length === 0) {
-      toast.error("Veuillez sélectionner au moins un site source.");
+    if (sources.length === 0) {
+      setErrorMessage("Choisissez au moins un site.");
       return;
     }
 
+    setErrorMessage(null);
     setIsLoading(true);
-    setProgress(0.1);
-    setCurrentStageLabel(STAGES[0].label);
+    setProgressVal(0.05);
+    setCurrentStageText(STAGES[0].text);
     setReport(null);
 
-    // Simulation de progression fluide pendant l'appel HTTP long
-    const progressTimer = setInterval(() => {
-      setProgress((prev) => {
-        if (prev < 0.45) {
-          setCurrentStageLabel(STAGES[0].label);
-          return prev + 0.02;
-        } else if (prev < 0.65) {
-          setCurrentStageLabel(STAGES[1].label);
-          return prev + 0.015;
-        } else if (prev < 0.85) {
-          setCurrentStageLabel(STAGES[2].label);
-          return prev + 0.01;
-        } else if (prev < 0.95) {
-          setCurrentStageLabel(STAGES[3].label);
-          return prev + 0.005;
-        }
-        return prev;
+    const typical_s = 48 * limit;
+    const progressInterval = setInterval(() => {
+      setElapsed((el) => {
+        const p = Math.min(0.95, 1 - Math.exp(-el / typical_s));
+        setProgressVal(p);
+        const stage = [...STAGES].reverse().find((st) => el >= st.threshold * typical_s) || STAGES[0];
+        setCurrentStageText(stage.text);
+        return el;
       });
-    }, 1500);
+    }, 1000);
 
     try {
       const data = await api.scrapeDaily({
-        secteur: selectedSector,
-        sources: selectedSources,
-        limit_per_source: limitPerSource,
-        query: queryPrecision.trim() || undefined,
-        date: targetDate || undefined,
+        secteur: domain,
+        sources: sources,
+        limit_per_source: limit,
+        query: query.trim() || undefined,
+        date: day || undefined,
         regions: selectedRegions.length > 0 ? selectedRegions : undefined
       });
 
-      clearInterval(progressTimer);
-      setProgress(1.0);
-      setCurrentStageLabel("Collecte et indexation terminées !");
+      clearInterval(progressInterval);
+      setProgressVal(1.0);
       setReport(data);
-      toast.success("Collecte des offres effectuée avec succès !");
     } catch (err) {
-      clearInterval(progressTimer);
-      console.error(err);
-      toast.error("Échec de la collecte. Vérifiez la connexion ou les quotas.");
+      clearInterval(progressInterval);
+      setErrorMessage("Erreur lors de la collecte. Veuillez vérifier le serveur.");
     } finally {
       setIsLoading(false);
     }
   };
 
+  const formatClock = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+  };
+
   const stats = report?.statistiques_globales || report?.statistiques || {};
+  const perSource = stats.par_plateforme || {};
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 text-neutral-200">
+    <div className="max-w-3xl mx-auto px-4 text-[#1A1A1A]">
       {/* En-tête */}
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold tracking-tight text-white mb-2 flex items-center gap-2">
-          <span>Mettre à jour la base</span>
+      <div className="mb-5">
+        <h1 className="text-2xl font-bold tracking-tight text-[#1A1A1A] mb-2 font-serif">
+          Mettre à jour la base
         </h1>
-        <p className="text-neutral-400 text-sm">
+        <p className="text-[#555555] text-sm leading-relaxed mb-4">
           Collectez les offres récentes d'un domaine : elles sont ajoutées à la base, analysées puis indexées. Les offres déjà connues sont ignorées, vous pouvez donc relancer sans risque.
         </p>
 
-        <div className="mt-4 bg-amber-950/30 border border-amber-800/40 rounded-xl p-3.5 flex items-start gap-3 text-xs text-amber-200/90">
-          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-          <p>
-            La collecte dure de 2 à 10 minutes selon le nombre de sites. Gardez cette page ouverte. Pendant ce temps, le serveur traite les requêtes d'extraction et de vectorisation.
+        {/* Avertissement style Streamlit st.warning */}
+        <div className="p-3.5 rounded-lg bg-[#FFF8E6] border border-[#FFE8A3] text-[#7A5B00] text-xs flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-[#C28C00] shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            La collecte dure de 2 à 10 minutes. Gardez cette page ouverte. Pendant ce temps, le serveur est occupé et l'analyse d'un CV sera plus lente.
           </p>
         </div>
       </div>
 
-      {/* Formulaire de Scraping */}
-      <form onSubmit={handleLaunchScrape} className="bg-neutral-900/60 border border-neutral-800 rounded-2xl p-6 mb-8 backdrop-blur-md">
+      {errorMessage && (
+        <div className="mb-4 p-3 rounded-lg bg-[#FDF4ED] border border-[#F4D6BF] text-[#B5651D] text-xs">
+          {errorMessage}
+        </div>
+      )}
+
+      {/* Formulaire de collecte */}
+      <form onSubmit={handleLaunch} className="mb-8 space-y-4">
         {/* Domaine */}
-        <div className="mb-5">
-          <label className="block text-xs font-semibold text-neutral-300 mb-1.5">Domaine cible</label>
+        <div>
+          <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Domaine</label>
           <select
-            value={selectedSector}
-            onChange={(e) => setSelectedSector(e.target.value)}
-            className="w-full bg-neutral-950/70 border border-neutral-700 rounded-xl px-3.5 py-2.5 text-xs text-neutral-200 focus:outline-none focus:border-neutral-500"
+            value={domain}
+            onChange={(e) => setDomain(e.target.value)}
+            className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
           >
-            <option value="all">Tous les domaines (très long)</option>
+            <option value={ALL}>Tous les domaines (très long)</option>
             {Object.entries(sectors).map(([k, label]) => (
               <option key={k} value={k}>{label}</option>
             ))}
           </select>
         </div>
 
-        {/* Précision / Mots-clés */}
-        <div className="mb-5">
-          <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-            Précision <span className="font-normal text-neutral-500">(Facultatif — ex: data scientist NLP)</span>
+        {/* Précision */}
+        <div>
+          <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+            Précision (facultatif)
           </label>
           <input
             type="text"
-            value={queryPrecision}
-            onChange={(e) => setQueryPrecision(e.target.value)}
-            placeholder="ex. data engineer, architecte cloud, infirmière..."
-            className="w-full bg-neutral-950/70 border border-neutral-700 rounded-xl px-3.5 py-2 text-xs text-neutral-200 placeholder:text-neutral-500 focus:outline-none focus:border-neutral-500"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="ex. data scientist"
+            className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
           />
+          <p className="text-[11px] text-[#777777] mt-1">
+            Remplace le mot-clé du domaine. Les offres restent classées dans le domaine choisi.
+          </p>
         </div>
 
-        {/* Sites sources */}
-        <div className="mb-5">
-          <label className="block text-xs font-semibold text-neutral-300 mb-1.5">Sites à collecter</label>
-          <div className="flex flex-wrap gap-2">
-            {ALL_SOURCES.map((s) => {
-              const active = selectedSources.includes(s);
+        {/* Sites */}
+        <div>
+          <label className="block text-xs font-semibold text-[#1A1A1A] mb-1.5">Sites</label>
+          <div className="flex flex-wrap gap-1.5">
+            {SOURCES.map((s) => {
+              const active = sources.includes(s);
               return (
                 <button
                   type="button"
                   key={s}
                   onClick={() => toggleSource(s)}
-                  className={`px-3.5 py-1.5 text-xs font-medium rounded-full border transition-all ${
+                  className={`px-3 py-1 rounded-full text-xs transition-all border ${
                     active 
-                      ? "bg-white text-neutral-900 border-white shadow-sm font-semibold" 
-                      : "bg-neutral-800/80 text-neutral-400 border-neutral-700/60 hover:text-white"
+                      ? "bg-[#1F6F54] text-white border-[#1F6F54] font-medium" 
+                      : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#CCCCCC]"
                   }`}
                 >
-                  {SOURCE_LABELS[s]}
+                  {SOURCE_LABEL[s]}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Lieux & Offres par site */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
-          <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-              Lieux <span className="font-normal text-neutral-500">(Facultatif)</span>
-            </label>
-            <select
-              value={selectedRegions[0] || ""}
-              onChange={(e) => setSelectedRegions(e.target.value ? [e.target.value] : [])}
-              className="w-full bg-neutral-950/70 border border-neutral-700 rounded-xl px-3.5 py-2 text-xs text-neutral-200 focus:outline-none focus:border-neutral-500"
-            >
-              <option value="">France entière</option>
-              {filterOptions.regions.map((r) => (
-                <option key={r.value} value={r.value}>{r.label}</option>
-              ))}
-            </select>
-          </div>
+        {/* Lieux */}
+        <div>
+          <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+            Lieux (facultatif)
+          </label>
+          <select
+            value={selectedRegions[0] || ""}
+            onChange={(e) => setSelectedRegions(e.target.value ? [e.target.value] : [])}
+            className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
+          >
+            <option value="">France entière</option>
+            {filterOptions.regions.map((r) => (
+              <option key={r.value} value={r.value}>{r.label}</option>
+            ))}
+          </select>
+          <p className="text-[11px] text-[#777777] mt-1">
+            Une collecte est lancée par lieu : la durée est multipliée d'autant.
+          </p>
+        </div>
 
+        {/* Offres par site & Date visée */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-neutral-300 mb-1.5">Offres par site</label>
-            <div className="flex bg-neutral-950/70 p-1 border border-neutral-700 rounded-xl">
-              {LIMIT_OPTIONS.map((lim) => (
+            <label className="block text-xs font-semibold text-[#1A1A1A] mb-1.5">
+              Offres par site
+            </label>
+            <div className="flex bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg p-0.5">
+              {LIMIT_CHOICES.map((lim) => (
                 <button
                   type="button"
                   key={lim}
-                  onClick={() => setLimitPerSource(lim)}
-                  className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                    limitPerSource === lim ? "bg-neutral-800 text-white shadow" : "text-neutral-400 hover:text-neutral-200"
+                  onClick={() => setLimit(lim)}
+                  className={`flex-1 py-1 text-xs rounded-md font-medium transition-all ${
+                    limit === lim ? "bg-white text-[#1A1A1A] shadow-sm font-semibold" : "text-[#555555] hover:text-[#1A1A1A]"
                   }`}
                 >
                   {lim}
@@ -237,111 +274,130 @@ export default function MiseAJourView({ onNavigateToOffres }) {
               ))}
             </div>
           </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+              Date visée (facultatif)
+            </label>
+            <input
+              type="date"
+              value={day}
+              onChange={(e) => setDay(e.target.value)}
+              className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
+            />
+            <p className="text-[11px] text-[#777777] mt-1">
+              Laissez vide pour les offres du jour.
+            </p>
+          </div>
         </div>
 
-        {/* Date visée */}
-        <div className="mb-6">
-          <label className="block text-xs font-semibold text-neutral-300 mb-1.5">
-            Date visée <span className="font-normal text-neutral-500">(Laissez vide pour les offres du jour)</span>
-          </label>
-          <input
-            type="date"
-            value={targetDate}
-            onChange={(e) => setTargetDate(e.target.value)}
-            className="w-full md:w-1/2 bg-neutral-950/70 border border-neutral-700 rounded-xl px-3.5 py-2 text-xs text-neutral-200 focus:outline-none focus:border-neutral-500"
-          />
-        </div>
-
-        {/* Bouton de lancement */}
-        <div className="flex justify-end pt-2 border-t border-neutral-800">
+        {/* Bouton de soumission */}
+        <div className="pt-2">
           <button
             type="submit"
-            disabled={isLoading || selectedSources.length === 0}
-            className="px-6 py-2.5 rounded-xl text-xs font-semibold bg-white text-neutral-900 hover:bg-neutral-200 transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+            disabled={isLoading}
+            className="w-full sm:w-auto px-5 py-2 rounded-lg text-xs font-medium bg-[#1F6F54] hover:bg-[#185943] text-white transition-colors flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
           >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-neutral-900" />
-                <span>Collecte en cours...</span>
-              </>
-            ) : (
-              <>
-                <RefreshCw className="w-4 h-4 text-neutral-900" />
-                <span>Lancer la collecte</span>
-              </>
-            )}
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Lancer la collecte</span>
           </button>
         </div>
       </form>
 
-      {/* Barre de Progression */}
+      {/* Progression */}
       {isLoading && (
-        <div className="bg-neutral-900/80 border border-neutral-800 rounded-2xl p-6 mb-8 backdrop-blur-md animate-fadeIn">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-semibold text-white flex items-center gap-2">
-              <RefreshCw className="w-4 h-4 animate-spin text-indigo-400" />
-              {currentStageLabel}
-            </span>
-            <span className="text-xs font-mono text-neutral-400">{(progress * 100).toFixed(0)}%</span>
-          </div>
+        <div className="border border-[#E4E4E0] rounded-lg p-5 mb-8 bg-white shadow-sm space-y-3">
+          <div className="font-semibold text-sm text-[#1A1A1A]">Collecte en cours</div>
 
-          <div className="w-full bg-neutral-800 h-2 rounded-full overflow-hidden mb-3">
+          <div className="w-full bg-[#E4E4E0] h-2 rounded-full overflow-hidden">
             <div 
-              className="bg-indigo-400 h-full transition-all duration-500 ease-out" 
-              style={{ width: `${Math.min(100, Math.max(5, progress * 100))}%` }} 
+              className="bg-[#1F6F54] h-full transition-all duration-300" 
+              style={{ width: `${Math.min(100, Math.max(5, progressVal * 100))}%` }} 
             />
           </div>
-          <p className="text-xs text-neutral-500 italic">
-            Les offres déjà connues sont automatiquement ignorées pour éviter les doublons.
-          </p>
+
+          <div className="flex items-center justify-between text-xs text-[#555555]">
+            <span>{currentStageText}…</span>
+            <span>{formatClock(elapsed)} écoulées</span>
+          </div>
+
+          <div className="text-[11px] text-[#777777]">
+            Durée habituelle : environ {Math.round(48 * limit / 60)} min. Ne quittez pas cette page.
+          </div>
+
+          <div className="pt-2 border-t border-[#E4E4E0] flex items-start gap-1.5 text-xs text-[#555555]">
+            <Lightbulb className="w-4 h-4 text-[#B5651D] shrink-0 mt-0.5" />
+            <span>{TIPS[tipIndex]}</span>
+          </div>
         </div>
       )}
 
-      {/* Rapport Statistique Final */}
+      {/* Rapport statistique */}
       {report && (
-        <div className="bg-neutral-900/70 border border-neutral-800 rounded-2xl p-6 animate-fadeIn space-y-6">
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+        <div className="border border-[#E4E4E0] rounded-lg p-5 bg-[#F6F6F4] space-y-4">
+          <h5 className="font-semibold text-sm text-[#1A1A1A] font-serif">
             Résultat de la collecte
-          </h3>
+          </h5>
 
-          {/* 4 Compteurs Clés */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-neutral-950/70 p-4 rounded-xl border border-neutral-800/80">
-              <span className="text-[11px] text-neutral-500 block uppercase tracking-wider">Collectées</span>
-              <span className="text-2xl font-bold text-white block mt-1">
+          {/* 4 Compteurs Streamlit */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-white p-3 rounded-lg border border-[#E4E4E0]">
+              <span className="text-[11px] text-[#777777] block">Collectées</span>
+              <span className="text-xl font-bold text-[#1A1A1A] block mt-0.5">
                 {stats.total_collecte_brute ?? 0}
               </span>
             </div>
-            <div className="bg-neutral-950/70 p-4 rounded-xl border border-neutral-800/80">
-              <span className="text-[11px] text-neutral-500 block uppercase tracking-wider">Nouvelles SQL</span>
-              <span className="text-2xl font-bold text-emerald-400 block mt-1">
+            <div className="bg-white p-3 rounded-lg border border-[#E4E4E0]">
+              <span className="text-[11px] text-[#777777] block">Nouvelles</span>
+              <span className="text-xl font-bold text-[#1F6F54] block mt-0.5">
                 {stats.nouvelles_offres_sql ?? 0}
               </span>
             </div>
-            <div className="bg-neutral-950/70 p-4 rounded-xl border border-neutral-800/80">
-              <span className="text-[11px] text-neutral-500 block uppercase tracking-wider">Doublons ignorés</span>
-              <span className="text-2xl font-bold text-neutral-400 block mt-1">
+            <div className="bg-white p-3 rounded-lg border border-[#E4E4E0]">
+              <span className="text-[11px] text-[#777777] block">Doublons ignorés</span>
+              <span className="text-xl font-bold text-[#777777] block mt-0.5">
                 {stats.doublons_ignores ?? 0}
               </span>
             </div>
-            <div className="bg-neutral-950/70 p-4 rounded-xl border border-neutral-800/80">
-              <span className="text-[11px] text-neutral-500 block uppercase tracking-wider">Indexées ChromaDB</span>
-              <span className="text-2xl font-bold text-indigo-400 block mt-1">
+            <div className="bg-white p-3 rounded-lg border border-[#E4E4E0]">
+              <span className="text-[11px] text-[#777777] block">Indexées</span>
+              <span className="text-xl font-bold text-[#1A1A1A] block mt-0.5">
                 {stats.vecteurs_indexes_chroma ?? 0}
               </span>
             </div>
           </div>
 
-          {/* Bouton vers la page Offres */}
-          <div className="pt-2 flex justify-end">
+          {/* Tableau par site */}
+          {Object.keys(perSource).length > 0 && (
+            <div className="border border-[#E4E4E0] rounded-lg bg-white overflow-hidden text-xs">
+              <table className="w-full text-left">
+                <thead className="bg-[#F6F6F4] border-b border-[#E4E4E0] text-[#555555]">
+                  <tr>
+                    <th className="py-2 px-3">Site</th>
+                    <th className="py-2 px-3 text-right">Offres collectées</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4E4E0]">
+                  {Object.entries(perSource).map(([s, n]) => (
+                    <tr key={s}>
+                      <td className="py-2 px-3">{SOURCE_LABEL[s] || s}</td>
+                      <td className="py-2 px-3 text-right font-medium">{n}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Bouton de lien vers la page Offres */}
+          <div className="pt-2">
             <button
               type="button"
               onClick={onNavigateToOffres}
-              className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 text-white transition-all flex items-center gap-2"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[#E4E4E0] hover:bg-white text-[#1A1A1A] transition-colors"
             >
-              <span>Voir les offres collectées</span>
-              <ArrowRight className="w-4 h-4" />
+              <ListFilter className="w-3.5 h-3.5 text-[#555555]" />
+              <span>Voir les offres</span>
             </button>
           </div>
         </div>
