@@ -170,6 +170,7 @@ EMBEDDING_PROVIDER="fastembed"
 EMBEDDING_MODEL_NAME="nomic-ai/nomic-embed-text-v1.5"
 OLLAMA_BASE_URL="http://localhost:11434"
 LLM_EXTRACTION_MODEL="llama3.2:1b"
+LLM_COVER_LETTER_MODEL="llama3.2:3b"
 ```
 
 ---
@@ -289,6 +290,44 @@ python scripts/audit_pipeline_robustness.py --csv data-1793867529460.csv --outpu
 
 ---
 
+### 8. Rédaction de Lettres de Motivation à partir du CV inséré
+
+Le candidat insère son CV (PDF, DOCX, TXT, MD), choisit une offre (de la base ou collée en texte libre) et obtient une lettre de motivation personnalisée rédigée par le LLM local Ollama.
+
+* **Principe anti-hallucination** :
+  1. Extraction du texte du CV (`src/parsers/docling_parser.py`) : Docling si installé, sinon `pypdf` / `python-docx`.
+  2. Calcul déterministe des compétences **communes** (CV ∩ offre) et **manquantes** : les premières sont à valoriser, les secondes sont explicitement interdites de revendication.
+  3. Le LLM (`src/agents/cover_letter.py`) ne rédige que le **corps** de la lettre à partir des seuls faits du CV ; l'en-tête (coordonnées, date, objet) et la signature sont assemblés en Python.
+  4. Les lettres sont historisées dans la table PostgreSQL `lettres_motivation`.
+* **Modèle** : `LLM_COVER_LETTER_MODEL` dans `.env` (défaut `llama3.2:3b`, ~30-60 s sur CPU) :
+  ```powershell
+  ollama pull llama3.2:3b
+  ```
+* **Création de la table** (bases existantes) : relancer `python src/database/init_db.py`.
+
+**Interface Streamlit** (serveur Flask démarré au préalable) :
+```powershell
+streamlit run src/ui/app_streamlit.py
+```
+
+**Via l'API REST** :
+```powershell
+# 1. Insérer le CV -> renvoie l'identifiant "cand_xxx"
+curl.exe -F "file=@mon_cv.pdf" http://127.0.0.1:5000/api/candidates/upload
+
+# 2. Générer la lettre pour une offre de la base (ou "job_text" + "poste" + "company" pour une offre libre)
+Invoke-RestMethod -Uri "http://127.0.0.1:5000/api/cover-letters/generate" `
+  -Method Post -ContentType "application/json" `
+  -Body '{"cv_id": "cand_xxx", "job_id": "<id_offre>", "tone": "formel", "language": "fr"}'
+
+# 3. Historique des lettres du candidat
+Invoke-RestMethod -Uri "http://127.0.0.1:5000/api/candidates/cand_xxx/cover-letters"
+```
+* Paramètres : `tone` (`formel` | `dynamique` | `concis`), `language` (`fr` | `en`), `extra_instructions` (consignes libres), `save` (défaut `true`).
+* Tests : `python -m unittest tests.test_cover_letter`
+
+---
+
 ## 6. Structure Complète du Code Source
 
 ```
@@ -342,7 +381,11 @@ Projet_CV/
 │   ├── parsers/
 │   │   ├── gliner_extractor.py          # Extracteur Zero-Shot GLiNER multi-secteurs (Hard & Soft Skills)
 │   │   ├── job_enricher.py              # Façade d'enrichissement unifiée & condensation ciblée
-│   │   └── docling_parser.py            # [Phase 2] Parseur de CVs PDF (Docling IBM)
+│   │   └── docling_parser.py            # Extraction du CV inséré (Docling / pypdf / python-docx) + profil minimal
+│   ├── agents/
+│   │   └── cover_letter.py              # Agent de rédaction de lettres de motivation (CV + offre, Ollama)
+│   ├── ui/
+│   │   └── app_streamlit.py             # Démonstrateur : insertion CV -> offre -> lettre de motivation
 │   ├── pipeline/
 │   │   ├── deduplication.py             # Hachage MD5 et détection de doublons
 │   │   ├── job_normalizer.py            # Normaliseur cascade 2 niveaux (Regex + spaCy NLP)

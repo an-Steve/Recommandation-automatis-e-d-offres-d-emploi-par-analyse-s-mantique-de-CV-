@@ -80,6 +80,11 @@ Projet_CV/
 | `POST` | `/api/jobs/search-vector` | Recherche sémantique par texte ou compétences : `{"query": "Data Scientist NLP", "top_k": 5}`. | `{"results": [{"job_id": "...", "cosine_similarity": 0.82, ...}]}` |
 | `POST` | `/api/jobs/enrich/<job_id>` | Déclenche l'enrichissement IA Llama 3.2 sur une offre ciblée. | `{"success": true, "job_id": "...", "competences": [...]}` |
 | `POST` | `/api/jobs/ingest` | Déclenche une collecte d'offres : `{"source": "indeed", "query": "IA", "limit": 10}`. | `{"saved": 10, "duplicates": 2}` |
+| `POST` | `/api/candidates/upload` | Insère un CV (multipart `file` : PDF/DOCX/TXT/MD, `full_name` et `email` optionnels). | `{"id": "cand_...", "full_name": "...", "cv_preview": "..."}` |
+| `GET` | `/api/candidates/<cv_id>` | Profil candidat et aperçu du texte extrait du CV. | `{"id": "cand_...", "cv_preview": "..."}` |
+| `POST` | `/api/cover-letters/generate` | Lettre de motivation : `{"cv_id": "cand_...", "job_id": "..." \| "job_text": "...", "tone": "formel", "language": "fr"}`. | `{"letter": "...", "matched_skills": [...], "missing_skills": [...], "letter_id": 1}` |
+| `GET` | `/api/candidates/<cv_id>/cover-letters` | Historique des lettres générées pour un candidat. | `{"count": 2, "letters": [...]}` |
+| `GET` | `/api/cover-letters/<letter_id>` | Récupère une lettre sauvegardée. | `{"id": 1, "letter": "..."}` |
 
 ---
 
