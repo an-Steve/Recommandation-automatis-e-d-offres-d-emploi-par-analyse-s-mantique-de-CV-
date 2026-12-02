@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL_NAME: str = "nomic-ai/nomic-embed-text-v1.5"
     LLM_EXTRACTION_MODEL: str = "llama3.2:1b"
     LLM_EXPLANATION_MODEL: str = "mistral:latest"
+    LLM_COVER_LETTER_MODEL: str = "llama3.2:3b"
+    CV_UPLOAD_MAX_MB: int = 10
     RERANKER_MODEL_NAME: str = "BAAI/bge-reranker-v2-m3"
     FORCE_DEVICE: Optional[str] = None
 

@@ -73,7 +73,7 @@ def init_relational_tables() -> bool:
 
         logger.info("📦 Création des tables relationnelles dans PostgreSQL...")
         Base.metadata.create_all(bind=engine)
-        logger.info("✅ Tables relationnelles prêtes : 'offres', 'cv_users', 'evaluations'.")
+        logger.info("✅ Tables relationnelles prêtes : 'offres', 'cv_users', 'evaluations', 'lettres_motivation'.")
         return True
     except Exception as e:
         logger.error(f"❌ Erreur lors de la création des tables PostgreSQL : {e}")
