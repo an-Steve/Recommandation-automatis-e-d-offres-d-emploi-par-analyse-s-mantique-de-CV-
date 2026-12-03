@@ -1,3 +1,4 @@
+import math
 """
 src/scrapers/daily_scraper.py
 Orchestrateur de Scraping Quotidien par Date et par Secteur.
@@ -148,13 +149,19 @@ class DailyJobScraper:
             if "wttj" in target_sources:
                 pbar_sources.set_postfix_str("Interrogation Welcome to the Jungle...")
                 try:
-                    query_term = sector_cfg["default_query"]
-                    wttj_jobs = self.jobscraper.search_wttj(
-                        query=query_term,
-                        location=location,
-                        limit=limit_per_source,
-                        target_date_iso=target_iso,
-                    )
+                    keywords = sector_cfg.get("jobspy_keywords") or [sector_cfg["default_query"]]
+                    per_kw = max(3, math.ceil(limit_per_source / len(keywords)))
+                    wttj_jobs = []
+                    for kw in keywords:
+                        wttj_jobs.extend(
+                            self.jobscraper.search_wttj(
+                                query=kw,
+                                location=location,
+                                limit=per_kw,
+                                target_date_iso=target_iso,
+                            )
+                        )
+                    wttj_jobs = wttj_jobs[:limit_per_source]
                     for j in wttj_jobs:
                         j["secteur"] = sector_code
                     collected_jobs.extend(wttj_jobs)
@@ -169,13 +176,19 @@ class DailyJobScraper:
             if "hellowork" in target_sources:
                 pbar_sources.set_postfix_str("Interrogation HelloWork...")
                 try:
-                    query_term = sector_cfg["default_query"]
-                    hw_jobs = self.jobscraper.search_hellowork(
-                        query=query_term,
-                        location=location,
-                        limit=limit_per_source,
-                        target_date_iso=target_iso,
-                    )
+                    keywords = sector_cfg.get("jobspy_keywords") or [sector_cfg["default_query"]]
+                    per_kw = max(3, math.ceil(limit_per_source / len(keywords)))
+                    hw_jobs = []
+                    for kw in keywords:
+                        hw_jobs.extend(
+                            self.jobscraper.search_hellowork(
+                                query=kw,
+                                location=location,
+                                limit=per_kw,
+                                target_date_iso=target_iso,
+                            )
+                        )
+                    hw_jobs = hw_jobs[:limit_per_source]
                     for j in hw_jobs:
                         j["secteur"] = sector_code
                     collected_jobs.extend(hw_jobs)
@@ -192,13 +205,18 @@ class DailyJobScraper:
                 pbar_sources.set_postfix_str(f"Interrogation {', '.join(jobspy_sites)}...")
                 try:
                     jobspy_scraper = JobSpyScraper(sites=jobspy_sites, country_indeed="france")
-                    query_term = sector_cfg["default_query"]
-                    js_jobs = jobspy_scraper.search_jobs(
-                        query=query_term,
-                        location=location,
-                        limit=limit_per_source,
-                        hours_old=hours_old,
-                    )
+                    keywords = sector_cfg.get("jobspy_keywords") or [sector_cfg["default_query"]]
+                    per_kw = max(3, math.ceil(limit_per_source / len(keywords)))
+                    js_jobs = []
+                    for kw in keywords:
+                        js_jobs.extend(
+                            jobspy_scraper.search_jobs(
+                                query=kw,
+                                location=location,
+                                limit=per_kw,
+                                hours_old=hours_old,
+                            )
+                        )
                     for j in js_jobs:
                         j["secteur"] = sector_code
                         j["date_posted"] = str(j.get("date_posted") or target_iso)

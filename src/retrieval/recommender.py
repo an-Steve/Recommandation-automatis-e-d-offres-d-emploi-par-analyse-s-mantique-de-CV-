@@ -35,7 +35,18 @@ logger = logging.getLogger(__name__)
 MIN_CV_CHARS = 50       # en dessous, le CV est illisible (scan sans OCR, fichier vide)
 RETRIEVAL_TOP_K = 50    # candidats gardés par le retriever : le filtrage des alternances et doublons en retire une partie
 FILTERED_RETRIEVAL_TOP_K = 150  # avec un filtre de site, contrat ou lieu, on cherche plus large avant de filtrer
-RERANK_POOL = settings.RERANK_POOL  # candidats passés au reranker une fois nettoyés (réglage .env)
+def _default_rerank_pool() -> int:
+    try:
+        from src.utils.hardware_profiler import get_hardware_profile
+        hw = get_hardware_profile()
+        if hw.device == "cuda" and hw.tier in ("gpu_mid", "gpu_high"):
+            return max(int(settings.RERANK_POOL), 60)
+    except Exception:
+        pass
+    return int(settings.RERANK_POOL)
+
+
+RERANK_POOL = _default_rerank_pool()  # 60 sur GPU (RTX 4060+), 20 sur CPU
 
 
 def sort_by_final_score(offers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -134,7 +145,9 @@ class RecommendationPipeline:
                 c.get("metadata") or {}, sources, profile.desired_contract_types, regions)]
             # Avant le reranker (le plus lent) : moins d'offres à lire, et des places libérées pour de vraies offres
             candidates = group_duplicates(filter_work_study(candidates, profile))[:RERANK_POOL]
-            top = self.reranker.rerank(profile, candidates, top_k=top_k) if candidates else []
+            from src.retrieval.scoring import select_top_by_final_score
+            reranked = self.reranker.rerank(profile, candidates, top_k=len(candidates)) if candidates else []
+            top = select_top_by_final_score(profile, reranked, top_k=top_k, cv_text=markdown) if reranked else []
             rows = self.explainer.explain_all(profile, top, markdown) if top else []
 
         metadata_by_id = {o["job_id"]: o["metadata"] for o in top}

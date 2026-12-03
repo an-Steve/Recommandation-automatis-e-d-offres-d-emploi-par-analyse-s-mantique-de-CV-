@@ -10,7 +10,7 @@ SECTOR_TAXONOMY: Dict[str, Dict[str, Any]] = {
     "it_data": {
         "label": "Informatique, Data, IA & Web",
         "adzuna_category": "it-jobs",
-        "jobspy_keywords": ["Informatique", "Data Scientist", "Développeur", "Intelligence Artificielle"],
+        "jobspy_keywords": ["Data Scientist", "Ingénieur IA", "Machine Learning", "Développeur Python", "Développeur Fullstack"],
         "default_query": "Informatique",
     },
     "sante_medical": {

@@ -65,7 +65,18 @@ class Reranker:
         self._model = model          # injectable (tests) ; sinon chargé à la demande
         self._model_name = model_name
         self._max_length = max_length  # None = 1024 sur GPU, 512 sur CPU
-        self._use_flashrank = use_flashrank
+        # Sur GPU (RTX 4060 / gpu_mid+), on privilégie le Cross-Encoder multilingue BGE-v2-m3 (FR/EN)
+        try:
+            from src.utils.hardware_profiler import get_hardware_profile
+            hw = get_hardware_profile()
+            if hw.device == "cuda" and hw.tier in ("gpu_mid", "gpu_high"):
+                self._use_flashrank = False
+                if not self._model_name:
+                    self._model_name = "BAAI/bge-reranker-v2-m3"
+            else:
+                self._use_flashrank = use_flashrank
+        except Exception:
+            self._use_flashrank = use_flashrank
         self._flashrank_client = None
 
     @property
@@ -74,10 +85,17 @@ class Reranker:
             from sentence_transformers import CrossEncoder
             from src.config import settings
 
+            from src.utils.hardware_profiler import get_hardware_profile
+            hw = get_hardware_profile()
             name = self._model_name or settings.RERANKER_MODEL_NAME
-            max_length = self._max_length or (MAX_LENGTH_GPU if settings.device.startswith("cuda") else MAX_LENGTH_CPU)
-            logger.info(f"⏳ Chargement du reranker {name} ({settings.device}, max_length={max_length})...")
-            self._model = CrossEncoder(name, max_length=max_length, device=settings.device)
+            max_length = self._max_length or (MAX_LENGTH_GPU if hw.device == "cuda" else MAX_LENGTH_CPU)
+            logger.info(f"⏳ Chargement du reranker {name} ({hw.device}, dtype={hw.torch_dtype_name}, max_length={max_length})...")
+            self._model = CrossEncoder(
+                name,
+                max_length=max_length,
+                device=hw.device,
+                automodel_args={"torch_dtype": hw.torch_dtype} if hw.device == "cuda" else None,
+            )
         return self._model
 
     def _get_flashrank(self):

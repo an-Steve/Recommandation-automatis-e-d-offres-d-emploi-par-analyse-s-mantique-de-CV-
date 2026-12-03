@@ -125,7 +125,15 @@ class RecommendationGraph:
         return {"widened": True, "notes": [*state.get("notes", []), note]}
 
     def _rerank(self, state: GraphState) -> GraphState:
-        return {"top": self.pipeline.reranker.rerank(state["profile"], state["candidates"], top_k=state["top_k"])}
+        from src.retrieval.scoring import select_top_by_final_score
+        candidates = state["candidates"]
+        if not candidates:
+            return {"top": []}
+        reranked = self.pipeline.reranker.rerank(state["profile"], candidates, top_k=len(candidates))
+        top = select_top_by_final_score(
+            state["profile"], reranked, top_k=state["top_k"], cv_text=state.get("markdown", "")
+        )
+        return {"top": top}
 
     def _explain(self, state: GraphState) -> GraphState:
         return {"rows": self.pipeline.explainer.explain_all(state["profile"], state["top"], state["markdown"])}

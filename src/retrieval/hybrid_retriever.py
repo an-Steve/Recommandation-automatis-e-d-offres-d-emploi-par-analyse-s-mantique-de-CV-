@@ -36,7 +36,7 @@ from src.parsers.profile_extractor import CandidateProfile
 logger = logging.getLogger(__name__)
 
 RRF_K = 60
-RRF_ALPHA = 0.65      # poids du dense dans la fusion
+RRF_ALPHA = 0.50      # poids du dense dans la fusion
 CANDIDATES = 100      # candidats gardés par méthode avant fusion
 
 

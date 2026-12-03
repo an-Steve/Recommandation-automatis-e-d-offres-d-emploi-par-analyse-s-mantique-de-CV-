@@ -263,20 +263,23 @@ class ProfileExtractor:
         return None
 
     def _extract_name_and_role_heuristics(self, text: str) -> Tuple[str, str]:
-        """Extrait le nom et le poste visé depuis les premières lignes du document."""
+        """Extrait le nom et le poste visé depuis les premières lignes du document (en ignorant les titres de sections)."""
         lines = [line.strip("#* \t\r") for line in text.split("\n") if line.strip()]
         name, role = "", ""
-        for i, line in enumerate(lines[:6]):
-            # Ignorer les lignes contenant des mots parasites de CV
+        section_noise = (
+            "curriculum", "resume", "profil", "coordonnées", "coordonnees", "contact",
+            "email", "@", "expérience", "experience", "formation", "compétence",
+            "competence", "éducation", "education", "langue", "loisir", "intérêt",
+            "interet", "projet", "certification", "linkedin", "github", "http",
+        )
+        for line in lines[:14]:
             lower = line.lower()
-            if any(k in lower for k in ["curriculum", "resume", "profil", "coordonnées", "contact", "email", "@"]):
+            if _is_section_title(line) or any(k in lower for k in section_noise):
                 continue
-            # Première ligne concise plausible = Nom
-            if not name and len(line.split()) in (2, 3, 4) and len(line) < 40 and not any(c in line for c in ":;/"):
+            if not name and len(line.split()) in (2, 3, 4) and len(line) < 40 and not any(c in line for c in ":;/|"):
                 name = line
                 continue
-            # Deuxième ligne plausible = Titre / Poste visé
-            if not role and line and len(line) < 60 and not any(c in line for c in "@"):
+            if not role and line and 4 <= len(line) < 75 and not any(c in line for c in "@"):
                 role = line
                 break
         return name, role
@@ -294,8 +297,20 @@ class ProfileExtractor:
             gliner = self._get_gliner()
             if gliner is not None:
                 try:
-                    skills_dict = gliner.extract_skills(text, threshold=0.35, max_chars=4000)
-                    profile.competences = list(skills_dict.keys())
+                    # Découpage en fenêtres de ~1000 caractères (évite la troncature DeBERTa 384 tokens)
+                    chunk_size, step = 1000, 850
+                    chunks = [text[i : i + chunk_size] for i in range(0, min(len(text), 6500), step)] or [text]
+                    seen_skills = set()
+                    extracted_skills = []
+                    for chunk in chunks:
+                        skills_raw = gliner.extract_skills(chunk, threshold=0.35, max_chars=chunk_size)
+                        items = list(skills_raw.keys()) if isinstance(skills_raw, dict) else list(skills_raw or [])
+                        for sk in items:
+                            key = sk.strip().lower()
+                            if key and key not in seen_skills:
+                                seen_skills.add(key)
+                                extracted_skills.append(sk.strip())
+                    profile.competences = extracted_skills
                     
                     # Détection heuristique du nom et du poste
                     h_name, h_role = self._extract_name_and_role_heuristics(text)
