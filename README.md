@@ -189,6 +189,7 @@ Avant de commencer l'installation, assurez-vous d'avoir installé sur votre mach
 
 | Logo | Outil | Version requise | Rôle |
 | :---: | :--- | :--- | :--- |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg" width="35" alt="Docker"> | **Docker & Docker Compose** | **v2+ (Obligatoire)** | Exécution conteneurisée complète (PostgreSQL 16, Backend Flask CPU/CUDA, Frontend React/Nginx) sous Ubuntu / WSL2. |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" width="35" alt="Python"> | **Python** | **3.11.x** | Compatibilité garantie avec PyTorch, FastEmbed, ONNX Runtime et Docling. |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postgresql/postgresql-original.svg" width="35" alt="PostgreSQL"> | **PostgreSQL** | **16.x** + pgAdmin 4 | Base de données relationnelle (`projet_cv_db`). |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" width="35" alt="Git"> | **Git** | **2.x+** | Gestion de versions du projet. |
