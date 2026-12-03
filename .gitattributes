@@ -1,0 +1,2 @@
+# Garantit les fins de ligne LF pour les scripts shell (indispensable pour Docker depuis Windows)
+*.sh text eol=lf

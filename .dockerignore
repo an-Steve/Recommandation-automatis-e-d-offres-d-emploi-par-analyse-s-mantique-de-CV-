@@ -1,0 +1,38 @@
+# Contrôle de version et outils
+.git
+.gitignore
+.vscode
+.idea
+.agents
+.DS_Store
+
+# Environnements et dépendances locales
+.venv
+venv
+**/node_modules
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Données, modèles et fichiers personnels (montés en volume, jamais dans l'image)
+data
+models
+caro-project-details
+uploads
+cv_uploads
+**/*.pdf
+**/*.csv
+**/*.log
+
+# Inutile à l'exécution
+docs
+tests
+template
+frontend/dist
+README*.md
+RAPPORT_*.md
