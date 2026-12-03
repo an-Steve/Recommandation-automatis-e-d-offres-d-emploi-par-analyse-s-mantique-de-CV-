@@ -9,6 +9,7 @@ from chromadb.api.models.Collection import Collection
 from chromadb.api.types import Documents, EmbeddingFunction, Embeddings
 from chromadb.utils import embedding_functions
 from src.config import settings
+from src.utils.hardware_profiler import get_hardware_profile
 
 logger = logging.getLogger(__name__)
 
@@ -26,16 +27,31 @@ class FastEmbedEmbeddingFunction(EmbeddingFunction[Documents]):
 
     def __init__(self, model_name: str = "nomic-ai/nomic-embed-text-v1.5", **kwargs):
         self.model_name = model_name
+        hw = get_hardware_profile()
+        self._batch_size = hw.embed_batch_size
         if FastEmbedEmbeddingFunction._MODEL is None:
             from fastembed import TextEmbedding
-            logger.info(f"⏳ Initialisation de FastEmbed ONNX ({model_name})...")
-            FastEmbedEmbeddingFunction._MODEL = TextEmbedding(model_name=model_name, **kwargs)
+            providers = kwargs.pop("providers", hw.onnx_providers)
+            logger.info(f"⏳ Initialisation de FastEmbed ONNX ({model_name}) | providers={providers}...")
+            try:
+                FastEmbedEmbeddingFunction._MODEL = TextEmbedding(
+                    model_name=model_name,
+                    providers=providers,
+                    **kwargs,
+                )
+            except Exception as exc:
+                logger.warning(f"⚠️ Repli CPU FastEmbed ({exc})...")
+                FastEmbedEmbeddingFunction._MODEL = TextEmbedding(
+                    model_name=model_name,
+                    providers=["CPUExecutionProvider"],
+                    **kwargs,
+                )
             logger.info("✅ Modèle FastEmbed prêt.")
         self._model = FastEmbedEmbeddingFunction._MODEL
 
     def __call__(self, input: Documents) -> Embeddings:
         # Conversion du générateur numpy en liste de floats standard pour ChromaDB
-        return [list(map(float, e)) for e in self._model.embed(input)]
+        return [list(map(float, e)) for e in self._model.embed(input, batch_size=self._batch_size)]
 
     def name(self) -> str:
         # Rétrocompatibilité stricte avec la signature persistée dans ChromaDB

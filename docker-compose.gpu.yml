@@ -1,0 +1,24 @@
+# ==============================================================================
+# Override Docker Compose GPU (NVIDIA CUDA)
+# Lancement :
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build -d
+# Ou automatiquement via :
+#   ./scripts/start.sh --build
+# ==============================================================================
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend.gpu
+    image: cv-reco-backend-gpu:latest
+    environment:
+      HARDWARE_PROFILE: ${HARDWARE_PROFILE:-auto}
+      GPU_SWAP_ENABLED: ${GPU_SWAP_ENABLED:-true}
+      PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

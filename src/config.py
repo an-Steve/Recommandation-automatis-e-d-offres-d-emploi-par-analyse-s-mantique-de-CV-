@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     LLM_EXPLANATION_MODEL: str = "Qwen/Qwen2.5-0.5B-Instruct"
     CV_UPLOAD_MAX_MB: int = 10
     FORCE_DEVICE: Optional[str] = None
+    HARDWARE_PROFILE: str = "auto"
+    GPU_SWAP_ENABLED: bool = True
 
     # Paramètres d'orchestration LangGraph & Recommandations
     RECOMMEND_USE_GRAPH: bool = True

@@ -15,36 +15,42 @@ from typing import Dict, Any, List, Optional
 import torch
 
 from src.matching.schemas import JobRecommendation, RecommendationResult
+from src.config import settings
 from src.parsers.candidate_profile import CandidateProfile
+from src.utils.hardware_profiler import get_hardware_profile
+from src.utils.gpu_manager import GPUModelManager
 
 logger = logging.getLogger(__name__)
 
 
 class MatchExplainer:
     """
-    Générateur d'audit et d'explicabilité RH piloté par un SLM conversationnel local (Qwen 2.5 0.5B).
+    Générateur d'audit et d'explicabilité RH piloté par un SLM conversationnel local (Qwen 2.5).
+    S'adapte automatiquement au matériel (CUDA BF16/FP16 + swapping VRAM, MPS, ou CPU).
     """
     _PIPELINE = None
-    _MODEL_NAME = "Qwen/Qwen2.5-0.5B-Instruct"
+    _MODEL_NAME = settings.EXPLANATION_MODEL_NAME
 
     @classmethod
     def _get_pipeline(cls):
-        """Initialise et met en cache le pipeline Hugging Face sur CPU multithread."""
+        """Initialise et met en cache le tokenizer + modèle Qwen (partagé avec LocalQwenClient)."""
         if cls._PIPELINE is None:
             from transformers import pipeline, AutoTokenizer, AutoModelForCausalLM
 
-            # Utilise tous les cœurs CPU disponibles
-            cpu_threads = max(1, os.cpu_count() or 4)
-            torch.set_num_threads(cpu_threads)
+            hw = get_hardware_profile()
+            if hw.device == "cpu":
+                torch.set_num_threads(max(1, hw.cpu_cores))
 
-            logger.info(f"⏳ Chargement du SLM conversationnel local ({cls._MODEL_NAME}) sur {cpu_threads} cœurs CPU...")
+            logger.info(
+                f"⏳ Chargement du SLM conversationnel local ({cls._MODEL_NAME}) | tier={hw.tier}, dtype={hw.torch_dtype_name}..."
+            )
             t0 = time.time()
 
             try:
                 tokenizer = AutoTokenizer.from_pretrained(cls._MODEL_NAME, local_files_only=True)
                 model = AutoModelForCausalLM.from_pretrained(
                     cls._MODEL_NAME,
-                    dtype=torch.float32,
+                    dtype=hw.torch_dtype,
                     low_cpu_mem_usage=True,
                     local_files_only=True,
                 )
@@ -52,17 +58,23 @@ class MatchExplainer:
                 tokenizer = AutoTokenizer.from_pretrained(cls._MODEL_NAME)
                 model = AutoModelForCausalLM.from_pretrained(
                     cls._MODEL_NAME,
-                    dtype=torch.float32,
+                    dtype=hw.torch_dtype,
                     low_cpu_mem_usage=True,
                 )
-            
+
+            initial_device = "cpu" if hw.offload_heavy_models else hw.device
+            if initial_device != "cpu":
+                model = model.to(initial_device)
+
             cls._PIPELINE = pipeline(
                 "text-generation",
                 model=model,
                 tokenizer=tokenizer,
-                device="cpu"
+                device=initial_device,
             )
-            logger.info(f"✅ SLM conversationnel prêt en {(time.time() - t0):.2f} s.")
+            logger.info(
+                f"✅ SLM conversationnel prêt en {(time.time() - t0):.2f} s (device initial={initial_device}, swap={hw.offload_heavy_models})."
+            )
         return cls._PIPELINE
 
     @classmethod
@@ -102,23 +114,34 @@ class MatchExplainer:
             f"<|im_start|>assistant\n"
         )
 
-        t0 = time.time()
-        output = pipe(
-            prompt,
-            max_new_tokens=max_tokens,
-            do_sample=False,
-            temperature=None,
-            top_p=None,
-            pad_token_id=pipe.tokenizer.eos_token_id
-        )
-        gen_time = time.time() - t0
+        tokenizer = pipe.tokenizer
+        hf_model = pipe.model
+        inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=2048)
+        input_len = inputs["input_ids"].shape[1]
 
-        raw_gen = output[0]["generated_text"]
-        # Découpage pour extraire uniquement la réponse de l'assistant
-        if "<|im_start|>assistant\n" in raw_gen:
-            generated_text = raw_gen.split("<|im_start|>assistant\n")[-1].strip()
-        else:
-            generated_text = raw_gen[len(prompt):].strip()
+        t0 = time.time()
+        with GPUModelManager.exclusive_gpu_slot("llm_explainer", model=hf_model) as target_device:
+            def _run_on(dev: str) -> str:
+                if dev == "cpu":
+                    hf_model.to("cpu")
+                dev_inputs = {k: v.to(dev) for k, v in inputs.items()}
+                with torch.inference_mode():
+                    out_ids = hf_model.generate(
+                        **dev_inputs,
+                        max_new_tokens=max_tokens,
+                        do_sample=False,
+                        pad_token_id=tokenizer.eos_token_id,
+                        eos_token_id=tokenizer.eos_token_id,
+                        use_cache=True,
+                    )
+                return tokenizer.decode(out_ids[0][input_len:], skip_special_tokens=True).strip()
+
+            generated_text = GPUModelManager.run_with_cuda_fallback(
+                lambda: _run_on(target_device),
+                lambda: _run_on("cpu"),
+                task_name="llm_explainer",
+            )
+        gen_time = time.time() - t0
 
         logger.debug(f"⚡ Explication LLM générée en {gen_time:.2f} s ({len(generated_text)} caractères).")
         return generated_text

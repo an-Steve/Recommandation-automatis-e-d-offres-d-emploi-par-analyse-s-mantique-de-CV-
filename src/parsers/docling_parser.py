@@ -16,6 +16,8 @@ from pypdf import PdfReader
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption
+from src.utils.hardware_profiler import get_hardware_profile
+from src.utils.gpu_manager import GPUModelManager
 
 logger = logging.getLogger(__name__)
 
@@ -70,9 +72,17 @@ class CvDocumentParser:
     def __init__(self):
         if CvDocumentParser._CONVERTER_INSTANCE is None:
             logger.info("⏳ Initialisation du moteur Docling (Layout Model Caching)...")
+            hw = get_hardware_profile()
             options = PdfPipelineOptions()
             options.do_ocr = False  # Les CVs PDF textuels n'ont pas besoin d'OCR lourd
             options.do_table_structure = False  # Évite le téléchargement lourd de TableFormer (~1 Go)
+            try:
+                from docling.datamodel.accelerator_options import AcceleratorDevice, AcceleratorOptions
+                acc_device = AcceleratorDevice.CUDA if hw.device == "cuda" else AcceleratorDevice.CPU
+                options.accelerator_options = AcceleratorOptions(device=acc_device)
+                logger.info(f"⚡ Docling configuré sur {acc_device.value.upper()} (tier={hw.tier}).")
+            except Exception as exc:
+                logger.debug(f"AcceleratorOptions Docling non disponible ({exc}).")
 
             CvDocumentParser._CONVERTER_INSTANCE = DocumentConverter(
                 format_options={
@@ -98,9 +108,10 @@ class CvDocumentParser:
         raw_markdown = ""
         page_count = 1
 
-        # 1. Tentative d'extraction structurée via Docling
+        # 1. Tentative d'extraction structurée via Docling (avec verrou & nettoyage VRAM)
         try:
-            conv_result = self.converter.convert(path)
+            with GPUModelManager.exclusive_gpu_slot("docling"):
+                conv_result = self.converter.convert(path)
             raw_markdown = conv_result.document.export_to_markdown()
             page_count = len(conv_result.document.pages) if hasattr(conv_result.document, "pages") else 1
         except Exception as err:

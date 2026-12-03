@@ -118,20 +118,38 @@ class GlinerSkillExtractor:
     def __init__(self, model_name: str = DEFAULT_MODEL_NAME):
         if GlinerSkillExtractor._MODEL is None:
             from gliner import GLiNER
+            from src.utils.hardware_profiler import get_hardware_profile
+
+            hw = get_hardware_profile()
             target_path = resolve_gliner_model_path(model_name)
-            logger.info(f"⏳ Chargement du modèle GLiNER multilingue depuis '{target_path}'...")
-            # Si model.onnx est présent localement, on active l'accélération ONNX, sinon chargement direct PyTorch
+            logger.info(
+                f"⏳ Chargement du modèle GLiNER multilingue depuis '{target_path}' (tier={hw.tier}, device={hw.device})..."
+            )
             onnx_file = Path(target_path) / "model.onnx"
-            if onnx_file.exists():
+
+            if hw.device == "cuda":
+                try:
+                    model = GLiNER.from_pretrained(target_path)
+                    model = model.to("cuda")
+                    try:
+                        model = model.half()
+                        logger.info("✅ Modèle GLiNER chargé sur CUDA (FP16 Tensor Cores).")
+                    except Exception:
+                        logger.info("✅ Modèle GLiNER chargé sur CUDA (FP32).")
+                    GlinerSkillExtractor._MODEL = model
+                except Exception as e:
+                    logger.warning(f"⚠️ Échec chargement GLiNER CUDA ({e}), repli CPU...")
+                    GlinerSkillExtractor._MODEL = GLiNER.from_pretrained(target_path)
+            elif onnx_file.exists():
                 try:
                     GlinerSkillExtractor._MODEL = GLiNER.from_pretrained(target_path, load_onnx_model=True)
-                    logger.info("✅ Modèle GLiNER chargé en mode ONNX Runtime.")
+                    logger.info("✅ Modèle GLiNER chargé en mode ONNX Runtime CPU.")
                 except Exception as e:
-                    logger.debug(f"Erreur chargement ONNX ({e}), repli standard PyTorch...")
+                    logger.debug(f"Erreur chargement ONNX ({e}), repli standard PyTorch CPU...")
                     GlinerSkillExtractor._MODEL = GLiNER.from_pretrained(target_path)
             else:
                 GlinerSkillExtractor._MODEL = GLiNER.from_pretrained(target_path)
-                logger.info("✅ Modèle GLiNER prêt (PyTorch).")
+                logger.info("✅ Modèle GLiNER prêt (PyTorch CPU).")
         self.model = GlinerSkillExtractor._MODEL
 
     @classmethod
