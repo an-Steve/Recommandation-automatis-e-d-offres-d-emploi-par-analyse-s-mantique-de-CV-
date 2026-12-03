@@ -39,13 +39,22 @@ class MatchExplainer:
 
             logger.info(f"⏳ Chargement du SLM conversationnel local ({cls._MODEL_NAME}) sur {cpu_threads} cœurs CPU...")
             t0 = time.time()
-            
-            tokenizer = AutoTokenizer.from_pretrained(cls._MODEL_NAME)
-            model = AutoModelForCausalLM.from_pretrained(
-                cls._MODEL_NAME,
-                torch_dtype=torch.float32,
-                low_cpu_mem_usage=True
-            )
+
+            try:
+                tokenizer = AutoTokenizer.from_pretrained(cls._MODEL_NAME, local_files_only=True)
+                model = AutoModelForCausalLM.from_pretrained(
+                    cls._MODEL_NAME,
+                    dtype=torch.float32,
+                    low_cpu_mem_usage=True,
+                    local_files_only=True,
+                )
+            except Exception:
+                tokenizer = AutoTokenizer.from_pretrained(cls._MODEL_NAME)
+                model = AutoModelForCausalLM.from_pretrained(
+                    cls._MODEL_NAME,
+                    dtype=torch.float32,
+                    low_cpu_mem_usage=True,
+                )
             
             cls._PIPELINE = pipeline(
                 "text-generation",

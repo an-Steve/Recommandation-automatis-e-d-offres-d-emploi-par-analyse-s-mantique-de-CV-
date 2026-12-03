@@ -106,10 +106,8 @@ class RecommendationPipeline:
 
     @staticmethod
     def _warm_llm() -> None:
-        """Demande à Ollama de charger le modèle d'extraction en mémoire (prompt vide) et de le garder 30 minutes."""
-        import requests
-        requests.post(f"{settings.OLLAMA_BASE_URL}/api/generate",
-                      json={"model": settings.LLM_EXTRACTION_MODEL, "prompt": "", "keep_alive": "30m"}, timeout=120)
+        """Aucun préchauffage Ollama requis : l'extraction utilise GLiNER ONNX en local."""
+        return None
 
     def run(self, cv_path, desired_contract_types: Optional[List[str]] = None, top_k: int = 5,
             sources: Optional[List[str]] = None, regions: Optional[List[str]] = None) -> RecommendationResult:
