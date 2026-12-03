@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
   Upload, Search, ChevronDown, ChevronUp, ExternalLink, 
-  Lightbulb, Check, AlertCircle, FileText
+  Lightbulb, Check, AlertCircle, FileText, Mail, Copy, Download, X, Loader2
 } from "lucide-react";
 import { api } from "../services/api";
 
@@ -18,6 +18,7 @@ const TIPS = [
 
 export default function RecommandationsView() {
   const [file, setFile] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [contracts, setContracts] = useState([]);
   const [selectedRegions, setSelectedRegions] = useState([]);
   const [selectedSites, setSelectedSites] = useState([]);
@@ -44,7 +45,22 @@ export default function RecommandationsView() {
   const [sortChoice, setSortChoice] = useState("Pertinence");
   const [openExpanders, setOpenExpanders] = useState({});
 
+  // État pour la rédaction de lettre de motivation
+  const [uploadedCvId, setUploadedCvId] = useState(null);
+  const [letterModalOffer, setLetterModalOffer] = useState(null);
+  const [letterTone, setLetterTone] = useState("formel");
+  const [letterLang, setLetterLang] = useState("fr");
+  const [letterExtra, setLetterExtra] = useState("");
+  const [letterLoading, setLetterLoading] = useState(false);
+  const [letterError, setLetterError] = useState(null);
+  const [letterText, setLetterText] = useState("");
+  const [letterCopied, setLetterCopied] = useState(false);
+
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    setUploadedCvId(null);
+  }, [file]);
 
   useEffect(() => {
     async function loadFilters() {
@@ -103,6 +119,33 @@ export default function RecommandationsView() {
       setFile(e.target.files[0]);
       setErrorMessage(null);
     }
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const dropped = e.dataTransfer?.files?.[0];
+    if (!dropped) return;
+    const lower = dropped.name.toLowerCase();
+    if (!lower.endsWith(".pdf") && !lower.endsWith(".docx")) {
+      setErrorMessage("Format non supporté. Déposez un fichier PDF ou DOCX.");
+      return;
+    }
+    setFile(dropped);
+    setErrorMessage(null);
   };
 
   const handleSubmit = async (e) => {
@@ -205,6 +248,101 @@ export default function RecommandationsView() {
 
   const profile = result?.profile;
 
+  const openLetterModal = (offer, evalData) => {
+    setLetterModalOffer({ offer, evalData });
+    setLetterError(null);
+    setLetterText("");
+    setLetterCopied(false);
+    setLetterExtra("");
+  };
+
+  const handleGenerateLetter = async () => {
+    if (!letterModalOffer) return;
+    setLetterLoading(true);
+    setLetterError(null);
+    setLetterCopied(false);
+
+    try {
+      let cvId = uploadedCvId;
+      let fallbackCvText = null;
+
+      if (!cvId && file) {
+        try {
+          const uploaded = await api.uploadCandidateCv(file);
+          if (uploaded?.id) {
+            cvId = uploaded.id;
+            setUploadedCvId(uploaded.id);
+          }
+        } catch {
+          // Si PostgreSQL est indisponible, on bascule sur le résumé du profil
+          fallbackCvText = [
+            profile?.full_name || profile?.nom || "",
+            profile?.target_role || profile?.poste_cible || "",
+            (profile?.competences || profile?.competences_totales || []).join(", "),
+            profile?.raw_markdown || ""
+          ].filter(Boolean).join("\n");
+        }
+      }
+
+      const { offer, evalData } = letterModalOffer;
+      const skills = [
+        ...(evalData?.matched_skills || []),
+        ...(evalData?.missing_skills || []),
+      ];
+
+      const payload = {
+        cv_id: cvId || undefined,
+        cv_text: !cvId ? (fallbackCvText || profile?.raw_markdown || "") : undefined,
+        job_id: offer.offre_id || offer.id || undefined,
+        job: {
+          poste: offer.poste || "Poste proposé",
+          company: offer.company || "Entreprise",
+          location: offer.location || undefined,
+          type_de_contrat: offer.type_de_contrat || undefined,
+          description: offer.description || evalData?.justification || "",
+          mission: offer.mission || "",
+          competences: skills,
+        },
+        tone: letterTone,
+        language: letterLang,
+        extra_instructions: letterExtra.trim() || undefined,
+      };
+
+      const res = await api.generateCoverLetter(payload);
+      setLetterText(res.letter || "");
+    } catch (err) {
+      setLetterError(err?.response?.data?.error || "Impossible de rédiger la lettre pour le moment.");
+    } finally {
+      setLetterLoading(false);
+    }
+  };
+
+  const handleCopyLetter = async () => {
+    if (!letterText) return;
+    try {
+      await navigator.clipboard.writeText(letterText);
+      setLetterCopied(true);
+      setTimeout(() => setLetterCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleDownloadLetter = () => {
+    if (!letterText || !letterModalOffer) return;
+    const poste = (letterModalOffer.offer.poste || "candidature")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .slice(0, 40);
+    const blob = new Blob([letterText], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `lettre_motivation_${poste}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="max-w-3xl mx-auto px-4 text-[#1A1A1A]">
       {/* Titre & Description principale */}
@@ -234,7 +372,15 @@ export default function RecommandationsView() {
           </label>
           <div 
             onClick={() => fileInputRef.current?.click()}
-            className="border border-[#E4E4E0] hover:border-[#1F6F54] transition-colors rounded-lg p-5 text-center cursor-pointer bg-[#F6F6F4]"
+            onDragOver={handleDragOver}
+            onDragEnter={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={`border transition-colors rounded-lg p-5 text-center cursor-pointer ${
+              isDragging
+                ? "border-[#1F6F54] bg-[#E8F4F0]"
+                : "border-[#E4E4E0] hover:border-[#1F6F54] bg-[#F6F6F4]"
+            }`}
           >
             <input 
               type="file" 
@@ -569,9 +715,9 @@ export default function RecommandationsView() {
                     )}
                   </div>
 
-                  {/* Bouton Voir l'offre */}
-                  {offer.source_url && (
-                    <div className="pt-1">
+                  {/* Actions : Voir l'offre & Rédiger une lettre */}
+                  <div className="pt-1 flex flex-wrap items-center gap-2">
+                    {offer.source_url && (
                       <a
                         href={offer.source_url}
                         target="_blank"
@@ -581,11 +727,158 @@ export default function RecommandationsView() {
                         <span>Voir l'offre</span>
                         <ExternalLink className="w-3 h-3 text-[#777777]" />
                       </a>
-                    </div>
-                  )}
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openLetterModal(offer, evalData)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[#C6E4DA] bg-[#E8F4F0] hover:bg-[#D9EDE6] text-[#1F6F54] transition-colors"
+                    >
+                      <Mail className="w-3 h-3" />
+                      <span>Rédiger une lettre</span>
+                    </button>
+                  </div>
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* Modale de rédaction de lettre de motivation */}
+      {letterModalOffer && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E4E4E0] rounded-lg max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg">
+            <div className="flex items-start justify-between gap-4 p-5 border-b border-[#E4E4E0]">
+              <div>
+                <h3 className="text-base font-bold text-[#1A1A1A] font-serif">
+                  Lettre de motivation
+                </h3>
+                <p className="text-xs text-[#777777] mt-0.5">
+                  {letterModalOffer.offer.poste || "Poste"} · {letterModalOffer.offer.company || "Entreprise"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLetterModalOffer(null)}
+                className="p-1 rounded hover:bg-[#F6F6F4] text-[#555555]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4">
+              {/* Options Ton & Langue */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Ton</label>
+                  <div className="flex bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg p-0.5">
+                    {[
+                      { value: "formel", label: "Formel" },
+                      { value: "dynamique", label: "Dynamique" },
+                      { value: "concis", label: "Concis" },
+                    ].map((t) => (
+                      <button
+                        type="button"
+                        key={t.value}
+                        onClick={() => setLetterTone(t.value)}
+                        className={`flex-1 py-1 text-xs rounded-md font-medium transition-all ${
+                          letterTone === t.value
+                            ? "bg-white text-[#1A1A1A] shadow-sm font-semibold"
+                            : "text-[#555555] hover:text-[#1A1A1A]"
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Langue</label>
+                  <div className="flex bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg p-0.5">
+                    {[
+                      { value: "fr", label: "Français" },
+                      { value: "en", label: "Anglais" },
+                    ].map((l) => (
+                      <button
+                        type="button"
+                        key={l.value}
+                        onClick={() => setLetterLang(l.value)}
+                        className={`flex-1 py-1 text-xs rounded-md font-medium transition-all ${
+                          letterLang === l.value
+                            ? "bg-white text-[#1A1A1A] shadow-sm font-semibold"
+                            : "text-[#555555] hover:text-[#1A1A1A]"
+                        }`}
+                      >
+                        {l.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+                  Précisions souhaitées <span className="font-normal text-[#777777]">(optionnel)</span>
+                </label>
+                <input
+                  type="text"
+                  value={letterExtra}
+                  onChange={(e) => setLetterExtra(e.target.value)}
+                  placeholder="Ex. : disponible dès septembre, insister sur mon stage en NLP…"
+                  className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGenerateLetter}
+                disabled={letterLoading}
+                className="px-4 py-2 rounded-lg text-xs font-medium bg-[#1F6F54] hover:bg-[#185943] text-white transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                {letterLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                <span>{letterLoading ? "Rédaction en cours…" : letterText ? "Régénérer la lettre" : "Rédiger la lettre"}</span>
+              </button>
+
+              {letterError && (
+                <div className="p-3 rounded-lg bg-[#FDF4ED] border border-[#F4D6BF] text-xs text-[#B5651D] flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{letterError}</span>
+                </div>
+              )}
+
+              {letterText && (
+                <div className="space-y-2 pt-2 border-t border-[#E4E4E0]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#1A1A1A]">Votre lettre (modifiable)</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleCopyLetter}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border border-[#E4E4E0] hover:bg-[#F6F6F4] text-[#1A1A1A]"
+                      >
+                        {letterCopied ? <Check className="w-3 h-3 text-[#1F6F54]" /> : <Copy className="w-3 h-3 text-[#555555]" />}
+                        <span>{letterCopied ? "Copié" : "Copier"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadLetter}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border border-[#E4E4E0] hover:bg-[#F6F6F4] text-[#1A1A1A]"
+                      >
+                        <Download className="w-3 h-3 text-[#555555]" />
+                        <span>Télécharger (.txt)</span>
+                      </button>
+                    </div>
+                  </div>
+                  <textarea
+                    rows={14}
+                    value={letterText}
+                    onChange={(e) => setLetterText(e.target.value)}
+                    className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg p-3 text-xs text-[#1A1A1A] leading-relaxed focus:outline-none focus:border-[#1F6F54]"
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

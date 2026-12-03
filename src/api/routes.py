@@ -5,15 +5,18 @@ Connecte PostgreSQL, ChromaDB, Ollama, le scraping quotidien multi-secteurs et l
 """
 
 import logging
+import uuid
 from flask import Blueprint, request, jsonify
 from sqlalchemy import func
 
 from werkzeug.security import generate_password_hash, check_password_hash
 from src.config import settings
 from src.database.db_session import SessionLocal
-from src.database.sql_models import Offre, User, Evaluation, CVUser
+from src.database.sql_models import Offre, User, Evaluation, CVUser, LettreMotivation
 from src.database.vector_store import get_offres_collection, count_indexed_jobs
 from src.parsers.job_enricher import JobEnricher
+from src.parsers.docling_parser import CVParsingError, extract_cv_text, extract_basic_profile
+from src.agents.cover_letter import CoverLetterGenerator, JobContext, TONES, LANGUAGES
 from src.utils.ollama_client import OllamaClient
 from src.scrapers.daily_scraper import DailyJobScraper
 from src.scrapers.sector_mapping import SECTOR_TAXONOMY, list_supported_sectors
@@ -585,16 +588,23 @@ def list_candidates():
 
 @api_bp.route("/candidates/<candidate_id>", methods=["GET"])
 def get_candidate_details(candidate_id):
-    """Retourne l'intégralité du profil structuré d'un candidat par son ID."""
+    """Retourne l'intégralité du profil structuré d'un candidat par son ID (JSON ou PostgreSQL)."""
     import json
     from pathlib import Path
     json_file = Path("data/processed/cvs/json") / f"{candidate_id}.json"
-    if not json_file.exists():
-        return jsonify({"status": "error", "message": f"Candidat '{candidate_id}' introuvable"}), 404
+    if json_file.exists():
+        with open(json_file, "r", encoding="utf-8") as fp:
+            data = json.load(fp)
+        return jsonify({"status": "success", "candidate": data}), 200
 
-    with open(json_file, "r", encoding="utf-8") as fp:
-        data = json.load(fp)
-    return jsonify({"status": "success", "candidate": data}), 200
+    db = SessionLocal()
+    try:
+        cv = db.query(CVUser).filter(CVUser.id == candidate_id).first()
+        if not cv:
+            return jsonify({"status": "error", "message": f"Candidat '{candidate_id}' introuvable"}), 404
+        return jsonify(_serialize_candidate(cv, preview_chars=3000)), 200
+    finally:
+        db.close()
 
 
 @api_bp.route("/match/candidate/<candidate_id>", methods=["POST"])
@@ -918,4 +928,249 @@ def auth_demo_users():
         db.close()
 
     return jsonify({"status": "success", "demo_users": demo_list}), 200
+
+
+# ------------------------------------------------------------------------------
+# 9. Candidats : Insertion du CV (PDF / DOCX / TXT) & Lettres de Motivation (Qwen 2.5)
+# ------------------------------------------------------------------------------
+def _serialize_candidate(cv: CVUser, preview_chars: int = 600) -> dict:
+    raw = cv.raw_markdown or ""
+    return {
+        "id": cv.id,
+        "full_name": cv.full_name,
+        "email": cv.email,
+        "parcours_academique": cv.parcours_academique,
+        "competences": cv.competences or [],
+        "cv_text_length": len(raw),
+        "cv_preview": raw[:preview_chars],
+        "created_at": cv.created_at.isoformat() if cv.created_at else None,
+    }
+
+
+@api_bp.route("/candidates/upload", methods=["POST"])
+def upload_candidate_cv():
+    """
+    Insère un CV candidat (multipart/form-data) et le stocke dans 'users'.
+    Champs : file (PDF/DOCX/TXT/MD, requis), full_name (optionnel), email (optionnel).
+    """
+    file = request.files.get("file")
+    if not file or not file.filename:
+        return jsonify({"error": "Aucun fichier CV fourni (champ 'file')."}), 400
+
+    content = file.read()
+    if len(content) > settings.CV_UPLOAD_MAX_MB * 1024 * 1024:
+        return jsonify({"error": f"Fichier trop volumineux (max {settings.CV_UPLOAD_MAX_MB} Mo)."}), 413
+
+    try:
+        try:
+            cv_text = extract_cv_text(content, file.filename, use_docling=False)
+        except CVParsingError:
+            cv_text = extract_cv_text(content, file.filename, use_docling=True)
+    except CVParsingError as e:
+        return jsonify({"error": str(e)}), 422
+
+    profile = extract_basic_profile(cv_text)
+    full_name = (request.form.get("full_name") or "").strip() or profile.full_name
+    cand_id = f"cand_{uuid.uuid4().hex[:12]}"
+    raw_email = (request.form.get("email") or "").strip() or profile.email
+    email = raw_email.lower() if raw_email else f"{cand_id}@local.jobmatch"
+
+    db = SessionLocal()
+    try:
+        existing = db.query(CVUser).filter(CVUser.email == email).first()
+        if existing:
+            existing.full_name = full_name[:255]
+            existing.parcours_academique = profile.parcours_academique or existing.parcours_academique
+            existing.raw_markdown = cv_text
+            db.commit()
+            db.refresh(existing)
+            cv = existing
+        else:
+            cv = CVUser(
+                id=cand_id,
+                full_name=full_name[:255],
+                email=email,
+                desired_contract_types=[],
+                parcours_academique=profile.parcours_academique,
+                competences=[],
+                raw_markdown=cv_text,
+            )
+            db.add(cv)
+            db.commit()
+            db.refresh(cv)
+
+        payload = _serialize_candidate(cv)
+        payload["phone"] = profile.phone
+        return jsonify(payload), 201
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Erreur enregistrement CV : {e}")
+        return jsonify({"error": str(e)}), 500
+    finally:
+        db.close()
+
+
+def _serialize_letter(lettre: LettreMotivation) -> dict:
+    return {
+        "id": lettre.id,
+        "cv_id": lettre.cv_user_id,
+        "job_id": lettre.offre_id,
+        "poste": lettre.poste,
+        "company": lettre.company,
+        "letter": lettre.contenu,
+        "matched_skills": lettre.matched_skills or [],
+        "tone": lettre.tone,
+        "language": lettre.language,
+        "model": lettre.model,
+        "created_at": lettre.created_at.isoformat() if lettre.created_at else None,
+    }
+
+
+@api_bp.route("/cover-letters/generate", methods=["POST"])
+def generate_cover_letter():
+    """
+    Génère une lettre de motivation personnalisée via le SLM local Qwen 2.5 (sans Ollama).
+    Corps JSON :
+      - cv_id (str) ou cv_text (str)
+      - job_id (str) ou job (dict) ou job_text (str)
+      - tone ('formel' | 'dynamique' | 'concis'), language ('fr' | 'en')
+      - extra_instructions (str, optionnel), save (bool, défaut True)
+    """
+    data = request.get_json(force=True, silent=True) or {}
+    cv_id = data.get("cv_id")
+    job_id = data.get("job_id")
+    tone = data.get("tone", "formel")
+    language = data.get("language", "fr")
+    save = bool(data.get("save", True))
+
+    if tone not in TONES:
+        return jsonify({"error": f"Ton invalide. Valeurs possibles : {list(TONES)}"}), 400
+    if language not in LANGUAGES:
+        return jsonify({"error": f"Langue invalide. Valeurs possibles : {list(LANGUAGES)}"}), 400
+
+    db = SessionLocal()
+    try:
+        cv = None
+        if cv_id:
+            cv = db.query(CVUser).filter(CVUser.id == cv_id).first()
+            if not cv:
+                return jsonify({"error": "Candidat non trouvé"}), 404
+            cv_text = cv.raw_markdown or ""
+        else:
+            cv_text = (data.get("cv_text") or "").strip()
+        if not cv_text:
+            return jsonify({"error": "Fournissez 'cv_id' (CV inséré) ou 'cv_text'."}), 400
+
+        offre_texte = None
+        if job_id:
+            offre = db.query(Offre).filter(Offre.id == job_id).first()
+            if offre:
+                job = JobContext.from_offre(offre)
+            elif isinstance(data.get("job"), dict):
+                job = JobContext.from_dict(data["job"])
+                offre_texte = job.description or None
+                job_id = None
+            else:
+                return jsonify({"error": "Offre non trouvée"}), 404
+        elif isinstance(data.get("job"), dict):
+            job = JobContext.from_dict(data["job"])
+            offre_texte = job.description or None
+        elif data.get("job_text"):
+            job = JobContext.from_dict({
+                "poste": data.get("poste"),
+                "company": data.get("company"),
+                "job_text": data["job_text"],
+            })
+            offre_texte = data["job_text"]
+        else:
+            return jsonify({"error": "Fournissez 'job_id', 'job' ou 'job_text'."}), 400
+
+        profile = extract_basic_profile(cv_text)
+        candidate_name = (data.get("candidate_name") or (cv.full_name if cv else None) or profile.full_name)
+        if candidate_name == "Candidat":
+            candidate_name = None
+
+        raw_email = (cv.email if cv else None) or profile.email
+        if raw_email and raw_email.endswith("@local.jobmatch"):
+            raw_email = profile.email
+
+        try:
+            result = CoverLetterGenerator().generate(
+                cv_text=cv_text,
+                job=job,
+                candidate_name=candidate_name,
+                email=raw_email,
+                phone=profile.phone,
+                tone=tone,
+                language=language,
+                extra_instructions=data.get("extra_instructions"),
+            )
+        except RuntimeError as e:
+            logger.error(f"Erreur génération lettre de motivation ({settings.COVER_LETTER_MODEL_NAME}) : {e}")
+            return jsonify({
+                "error": "La génération locale de la lettre de motivation a échoué.",
+                "details": str(e),
+                "model": settings.COVER_LETTER_MODEL_NAME,
+            }), 503
+
+        response = result.model_dump()
+        response.update({"cv_id": cv.id if cv else None, "job_id": job_id, "poste": job.poste, "company": job.company})
+
+        if save and cv:
+            try:
+                lettre = LettreMotivation(
+                    cv_user_id=cv.id,
+                    offre_id=job_id,
+                    poste=job.poste[:255],
+                    company=job.company[:255],
+                    offre_texte=offre_texte,
+                    contenu=result.letter,
+                    matched_skills=result.matched_skills,
+                    tone=result.tone,
+                    language=result.language,
+                    model=result.model,
+                )
+                db.add(lettre)
+                db.commit()
+                response["letter_id"] = lettre.id
+            except Exception as db_err:
+                db.rollback()
+                logger.warning(f"Lettre générée mais non sauvegardée en BDD : {db_err}")
+
+        return jsonify(response), 200
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Erreur génération lettre de motivation : {e}")
+        return jsonify({"error": str(e)}), 500
+    finally:
+        db.close()
+
+
+@api_bp.route("/candidates/<cv_id>/cover-letters", methods=["GET"])
+def list_candidate_cover_letters(cv_id: str):
+    """Historique des lettres de motivation générées pour un candidat."""
+    db = SessionLocal()
+    try:
+        lettres = (
+            db.query(LettreMotivation)
+            .filter(LettreMotivation.cv_user_id == cv_id)
+            .order_by(LettreMotivation.created_at.desc())
+            .all()
+        )
+        return jsonify({"cv_id": cv_id, "count": len(lettres), "letters": [_serialize_letter(l) for l in lettres]}), 200
+    finally:
+        db.close()
+
+
+@api_bp.route("/cover-letters/<int:letter_id>", methods=["GET"])
+def get_cover_letter(letter_id: int):
+    """Retourne une lettre de motivation sauvegardée."""
+    db = SessionLocal()
+    try:
+        lettre = db.query(LettreMotivation).filter(LettreMotivation.id == letter_id).first()
+        if not lettre:
+            return jsonify({"error": "Lettre non trouvée"}), 404
+        return jsonify(_serialize_letter(lettre)), 200
+    finally:
+        db.close()
 

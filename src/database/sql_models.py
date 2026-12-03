@@ -93,6 +93,7 @@ class User(Base):
 
     # Relations
     evaluations = relationship("Evaluation", back_populates="user", cascade="all, delete-orphan")
+    lettres_motivation = relationship("LettreMotivation", back_populates="user", cascade="all, delete-orphan")
 
     def __repr__(self) -> str:
         return f"<User(id='{self.id}', email='{self.email}', name='{self.full_name}')>"
@@ -137,3 +138,31 @@ class Evaluation(Base):
 
     def __repr__(self) -> str:
         return f"<Evaluation(user='{self.user_id}', offre='{self.offre_id}', score={self.final_score})>"
+
+
+class LettreMotivation(Base):
+    """
+    Lettres de motivation générées par SLM local (Qwen 2.5) à partir du CV inséré et d'une offre ciblée.
+    L'offre peut provenir de la table 'offres' (offre_id) ou d'un texte libre (offre_id NULL).
+    """
+    __tablename__ = "lettres_motivation"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    cv_user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    offre_id = Column(String(64), ForeignKey("offres.id", ondelete="SET NULL"), nullable=True, index=True)
+
+    poste = Column(String(255), nullable=False)
+    company = Column(String(255), nullable=False)
+    offre_texte = Column(Text, nullable=True, comment="Texte de l'offre saisi librement (si hors base)")
+
+    contenu = Column(Text, nullable=False)
+    matched_skills = Column(ARRAY(Text), default=list)
+    tone = Column(String(30), default="formel")
+    language = Column(String(5), default="fr")
+    model = Column(String(100), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", back_populates="lettres_motivation")
+
+    def __repr__(self) -> str:
+        return f"<LettreMotivation(cv='{self.cv_user_id}', poste='{self.poste}', company='{self.company}')>"

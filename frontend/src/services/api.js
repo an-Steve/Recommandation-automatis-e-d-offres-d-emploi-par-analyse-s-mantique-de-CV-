@@ -169,4 +169,27 @@ export const api = {
     });
     return res.data;
   },
+
+  // --- Lettres de motivation ---
+  async uploadCandidateCv(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await apiClient.post("/candidates/upload", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: 120000,
+    });
+    return res.data;
+  },
+
+  async generateCoverLetter(payload) {
+    const res = await apiClient.post("/cover-letters/generate", payload, {
+      timeout: 600000,
+    });
+    return res.data;
+  },
+
+  async listCoverLetters(cvId) {
+    const res = await apiClient.get(`/candidates/${cvId}/cover-letters`);
+    return res.data;
+  },
 };

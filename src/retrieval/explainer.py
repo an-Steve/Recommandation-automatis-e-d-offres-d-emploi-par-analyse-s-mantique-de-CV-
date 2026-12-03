@@ -94,9 +94,6 @@ class Explainer:
 
     @property
     def client(self):
-        if self._client is None:
-            from src.utils.ollama_client import OllamaClient
-            self._client = OllamaClient()
         return self._client
 
     def _facts(
@@ -139,19 +136,22 @@ class Explainer:
         `cv_text` (Markdown du CV) est recommandé : sans lui, seules les compétences extraites sont comparées."""
         matched, missing = compare_skills(profile.competences, job_skills(offer["document"]), cv_text)
         facts = self._facts(profile, offer, matched, missing, full_cv=bool(cv_text))
-        try:
-            explanation = self.client.generate_structured(
-                prompt="Faits :\n- " + "\n- ".join(facts) +
-                       "\n\nÉcris 'justification' (2 phrases : pourquoi cette offre correspond ou non) "
-                       "et 'conseils' (1 à 2 phrases pour postuler).",
-                schema=Explanation, system_prompt=SYSTEM_PROMPT, model=self.model,
-                num_ctx=2048, num_predict=300,
-            )
-            if not explanation.justification.strip():
-                raise ValueError("justification vide")
-        except Exception as e:
-            logger.warning(f"⚠️ Explication LLM indisponible ({e}) : texte de repli.")
+        if self.client is None:
             explanation = self._fallback(matched, missing)
+        else:
+            try:
+                explanation = self.client.generate_structured(
+                    prompt="Faits :\n- " + "\n- ".join(facts) +
+                           "\n\nÉcris 'justification' (2 phrases : pourquoi cette offre correspond ou non) "
+                           "et 'conseils' (1 à 2 phrases pour postuler).",
+                    schema=Explanation, system_prompt=SYSTEM_PROMPT, model=self.model,
+                    num_ctx=2048, num_predict=300,
+                )
+                if not explanation.justification.strip():
+                    raise ValueError("justification vide")
+            except Exception as e:
+                logger.warning(f"⚠️ Explication LLM indisponible ({e}) : texte de repli.")
+                explanation = self._fallback(matched, missing)
 
         meta = offer["metadata"]
         score = final_score(

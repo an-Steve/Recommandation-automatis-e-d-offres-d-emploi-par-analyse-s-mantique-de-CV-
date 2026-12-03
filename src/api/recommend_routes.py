@@ -120,22 +120,29 @@ def save_recommendations(db, cv_id: str, profile, rows: List[Dict[str, Any]], ma
     ignoré : la clé étrangère de `evaluations` ferait sinon échouer toute l'insertion."""
     offres = {o.id: o for o in db.query(Offre).filter(Offre.id.in_([r["offre_id"] for r in rows])).all()}
 
+    raw_email = (profile.email or "").strip().lower()
+    email = raw_email if raw_email else f"{cv_id}@local.jobmatch"
+
     cv = db.get(CVUser, cv_id)
     if cv is None:
-        cv = CVUser(id=cv_id)
+        cv = db.query(CVUser).filter(CVUser.email == email).first()
+    if cv is None:
+        cv = CVUser(id=cv_id, email=email)
         db.add(cv)
-    cv.full_name = profile.full_name
-    cv.email = profile.email
-    cv.desired_contract_types = profile.desired_contract_types
-    cv.parcours_academique = profile.parcours_academique
-    cv.total_experience_years = profile.total_experience_years
-    cv.competences = profile.competences
-    cv.raw_markdown = markdown  # None par défaut : on ne garde pas le CV complet sans demande explicite
+    effective_user_id = cv.id
+    cv.full_name = profile.full_name or "Candidat"
+    cv.email = email
+    cv.desired_contract_types = profile.desired_contract_types or []
+    cv.parcours_academique = profile.parcours_academique or 0
+    cv.total_experience_years = profile.total_experience_years or 0.0
+    cv.competences = profile.competences or []
+    if markdown is not None:
+        cv.raw_markdown = markdown
 
-    db.query(Evaluation).filter(Evaluation.cv_user_id == cv_id).delete(synchronize_session=False)
+    db.query(Evaluation).filter(Evaluation.user_id == effective_user_id).delete(synchronize_session=False)
     for row in rows:
         if row["offre_id"] in offres:
-            db.add(Evaluation(cv_user_id=cv_id, **row))
+            db.add(Evaluation(user_id=effective_user_id, **row))
     db.commit()
     return {job_id: o.source_url or "" for job_id, o in offres.items()}
 

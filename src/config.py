@@ -28,9 +28,11 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL_NAME: str = "nomic-ai/nomic-embed-text-v1.5"
     EXTRACTION_MODEL_NAME: str = "urchade/gliner_multi-v2.1"  # GLiNER Zero-Shot ONNX
     EXPLANATION_MODEL_NAME: str = "Qwen/Qwen2.5-0.5B-Instruct"  # SLM Qwen local
+    COVER_LETTER_MODEL_NAME: str = "Qwen/Qwen2.5-0.5B-Instruct"  # SLM Qwen local (lettres de motivation)
     RERANKER_MODEL_NAME: str = "ms-marco-TinyBERT-L-2-v2"  # FlashRank ONNX C++
     LLM_EXTRACTION_MODEL: str = "urchade/gliner_multi-v2.1"
     LLM_EXPLANATION_MODEL: str = "Qwen/Qwen2.5-0.5B-Instruct"
+    CV_UPLOAD_MAX_MB: int = 10
     FORCE_DEVICE: Optional[str] = None
 
     # Paramètres d'orchestration LangGraph & Recommandations
