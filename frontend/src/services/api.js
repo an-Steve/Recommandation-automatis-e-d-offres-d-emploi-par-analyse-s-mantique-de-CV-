@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const API_BASE_URL = "http://127.0.0.1:5000/api";
+// URL de l'API configurable au build (Docker : VITE_API_BASE_URL=/api, proxifié par Nginx)
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:5000/api";
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
