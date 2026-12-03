@@ -1,0 +1,77 @@
+# ==============================================================================
+# Projet CV Sémantique - stack complète : PostgreSQL 16 + backend Flask + frontend Nginx
+#   docker compose up --build
+# Les variables ${...} viennent du fichier .env à la racine (voir .env.example).
+# ==============================================================================
+name: cv-reco
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cv_app}
+      POSTGRES_DB: ${POSTGRES_DB:-projet_cv_db}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD dans .env (voir .env.example)}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      # Exposé uniquement en local, sur un port différent du PostgreSQL de la machine
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: cv-reco-backend:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: docker
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cv_app}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-projet_cv_db}
+      CHROMA_PERSIST_DIR: /app/data/chromadb
+      BM25_INDEX_DIR: /app/data/indices/bm25_offres
+      MODELS_DIR: /app/models
+      HF_HOME: /app/models/huggingface
+      # Ollama tourne sur la machine hôte (facultatif : sans lui, l'API démarre quand même)
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      # Clés facultatives des sources d'offres / LLM (vides par défaut)
+      ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      FRANCE_TRAVAIL_CLIENT_ID: ${FRANCE_TRAVAIL_CLIENT_ID:-}
+      FRANCE_TRAVAIL_CLIENT_SECRET: ${FRANCE_TRAVAIL_CLIENT_SECRET:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # ChromaDB, index BM25 et caches : volume Docker dédié (base neuve, cohérente avec PostgreSQL)
+      - app_data:/app/data
+      # Modèles ONNX / Hugging Face : dossier de la machine, jamais copié dans l'image
+      - ${MODELS_HOST_DIR:-./models}:/app/models
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-5001}:5000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
+    image: cv-reco-frontend:latest
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-8080}:8080"
+
+volumes:
+  pg_data:
+  app_data:

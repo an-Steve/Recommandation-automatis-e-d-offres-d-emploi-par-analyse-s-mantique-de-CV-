@@ -47,3 +47,7 @@ numpy>=1.26.0
 python-dotenv>=1.0.1
 tqdm>=4.66.0
 rich>=13.7.0
+
+rank-bm25>=0.2.2
+beautifulsoup4>=4.12.0
+jobscraper @ git+https://github.com/zeffut/jobscraper.git
