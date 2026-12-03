@@ -71,7 +71,7 @@ flowchart TD
 | Outil | Version requise | Rôle |
 | :--- | :--- | :--- |
 | **Docker & Docker Compose** | **v2+ (Obligatoire)** | Exécution complète de la stack (PostgreSQL 16, Backend Flask CPU/CUDA, Frontend React/Nginx). |
-| **Ubuntu / WSL2** | **Ubuntu 22.04 / 24.04** | Environnement recommandé (sur Windows 11 : cloner dans le filesystem Linux WSL2 `~/projets/projet_cv`, jamais dans `/mnt/c`). |
+| **Ubuntu / WSL2** | **Ubuntu 22.04 / 24.04** | Environnement recommandé (sur Windows 11 : cloner dans le filesystem Linux WSL2 `~/projet_cv`, jamais dans `/mnt/c`). |
 | **Git** | **2.x+** | Gestion de versions. |
 | **NVIDIA Container Toolkit** *(Optionnel)* | Dernière version | Uniquement si vous avez un GPU NVIDIA (pilote NVIDIA Windows à jour + `nvidia-container-toolkit` dans WSL2/Ubuntu). |
 
@@ -92,7 +92,6 @@ flowchart TD
 
 ### Étape 1 : Cloner `main` et configurer `.env`
 ```bash
-mkdir -p ~/projets && cd ~/projets
 git clone https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-.git projet_cv
 cd projet_cv
 
