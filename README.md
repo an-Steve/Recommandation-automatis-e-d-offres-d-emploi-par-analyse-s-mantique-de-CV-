@@ -11,6 +11,102 @@ Ce document est le **guide complet d'installation et d'exécution** destiné aux
 |---|
 | <u>ANTON NELCON Steve</u> &nbsp; \| &nbsp; <u>LIMACHE Adrien</u> &nbsp; \| &nbsp; <u>MOULAI HACENE Rania</u> &nbsp; \| &nbsp; <u>ZAID Ibtissam</u> &nbsp; \| &nbsp; <u>ZHENG Caroline</u> |
 
+---
+
+## 🚀 Démarrage Rapide Recommandé (WSL2 / Ubuntu + Docker Compose Auto-Adaptatif CPU / GPU)
+
+> **Recommandé pour toute l'équipe** : le projet tourne désormais dans **Docker Compose sous Ubuntu / WSL2** avec une architecture **auto-adaptative (`HardwareProfiler` + `GPUModelManager`)**.
+> - **Machine avec GPU NVIDIA (ex. RTX 4060 8 Go)** : active automatiquement CUDA 12.4, GLiNER FP16, Docling CUDA, `BAAI/bge-reranker-v2-m3` (BF16/FP16 multilingue FR/EN) et le swapping RAM ↔ VRAM anti-OOM.
+> - **Machine sans GPU (CPU / Mac)** : bascule automatiquement sur le mode CPU (`docker-compose.yml` + ONNX CPU + FlashRank), sans rien casser.
+
+### 1. Prérequis (Ubuntu / WSL2)
+- **Ubuntu 22.04 / 24.04** (natif ou **WSL2** sur Windows 11). *Sur WSL2, cloner le projet dans le système de fichiers Linux (`~/projets/projet_cv`) et non dans `/mnt/c` ou `/mnt/e`.*
+- **Docker + Docker Compose v2**.
+- *(Optionnel — si GPU NVIDIA)* : pilote NVIDIA Windows à jour + `nvidia-container-toolkit` dans WSL2/Ubuntu.
+- *(Conseil WSL2 sur PC 8 Go de RAM)* : créer `C:\Users\<vous>\.wslconfig` pour éviter tout freeze mémoire :
+  ```ini
+  [wsl2]
+  memory=5GB
+  swap=12GB
+  processors=8
+
+  [experimental]
+  autoMemoryReclaim=gradual
+  ```
+
+### 2. Cloner et configurer `.env`
+```bash
+mkdir -p ~/projets && cd ~/projets
+git clone -b develop https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-.git projet_cv
+cd projet_cv
+
+cp .env.example .env
+# Renseigner un mot de passe alphanumérique pour PostgreSQL Docker
+sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ProjetCV2026/' .env
+mkdir -p models && chmod -R 777 models
+```
+
+### 3. Lancer le projet (1 seule commande CPU ou GPU)
+```bash
+# Détecte automatiquement la présence d'un GPU NVIDIA CUDA, sinon démarre en CPU
+./scripts/start.sh --build
+```
+
+| Service | URL par défaut | Rôle |
+| :--- | :--- | :--- |
+| **Interface Web (React/Nginx)** | `http://localhost:8080` | Upload de CV PDF, matching explicable, lettres de motivation |
+| **API Backend + Santé / VRAM** | `http://localhost:5001/api/health` | État PostgreSQL, ChromaDB, profil matériel détecté et VRAM |
+| **PostgreSQL 16** | `localhost:5433` | Base `projet_cv_db` (user `cv_app`) |
+
+**Commandes de gestion quotidiennes :**
+```bash
+# Redémarrer sans rebuild
+./scripts/start.sh
+
+# Forcer le mode CPU même sur une machine avec GPU
+FORCE_CPU=1 ./scripts/start.sh
+
+# Suivre les logs du backend en direct
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml logs -f backend
+
+# En cas de 502 Bad Gateway sur :8080 après un rebuild du backend
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml restart frontend
+
+# Arrêter la stack (conserve PostgreSQL + ChromaDB)
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml down
+```
+
+### 4. Initialiser la base de données PostgreSQL + ChromaDB
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml exec -T backend python src/database/init_db.py
+```
+
+### 5. Lancer le Scraping Multi-Secteurs & Multi-Sources (`scripts/scrape_all_sectors.py`)
+L'orchestrateur CLI `scripts/scrape_all_sectors.py` collecte les **8 secteurs** en utilisant leurs `jobspy_keywords` métier (ex. `Data Scientist`, `Ingénieur IA`, `Machine Learning`, `Développeur Python`, `Développeur Fullstack` pour `it_data`), avec barre de progression, tableau récapitulatif et **LinkedIn dissocié derrière un Circuit Breaker anti-429** :
+
+```bash
+# 1. Collecte complète équilibrée (~1 200 offres sur les 8 secteurs, puis LinkedIn protégé)
+python3 scripts/scrape_all_sectors.py --limit-per-source 50
+
+# 2. Collecte rapide d'un secteur ciblé (sans LinkedIn)
+python3 scripts/scrape_all_sectors.py --sectors it_data --limit-per-source 40 --no-linkedin
+
+# 3. Gros volume (~3 500–4 000 offres) sans charger les modèles pendant la collecte, puis enrichissement + indexation batch sur GPU :
+python3 scripts/scrape_all_sectors.py --limit-per-source 180 --no-enrich --no-linkedin
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml exec -T backend python src/pipeline/batch_enrich_jobs.py
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml exec -T backend python src/pipeline/job_indexer.py
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml restart backend   # recharge l'index BM25 en mémoire
+
+# 4. Collecte LinkedIn seule (protégée : max 5 offres/secteur + pause 2 min entre secteurs + arrêt auto si HTTP 429)
+python3 scripts/scrape_all_sectors.py --linkedin-only --linkedin-limit 5 --linkedin-delay 120
+```
+
+### 6. Benchmarks & Documentation Technique GPU / Scoring
+- **Plan d'architecture auto-adaptative & sources GitHub** : [`docs/PLAN_IMPLEMENTATION_OPTIMISATION_CUDA_RTX4060.md`](./docs/PLAN_IMPLEMENTATION_OPTIMISATION_CUDA_RTX4060.md)
+- **Notebook de benchmark Soutenance M2 (CPU vs RTX 4060, VRAM 8 Go, `nDCG@5`, `MRR` Avant/Après)** : [`notebooks/benchmark_cuda_et_scoring_avant_apres.ipynb`](./notebooks/benchmark_cuda_et_scoring_avant_apres.ipynb)
+
+---
+
 ## 1. Architecture Globale (Phase 0 & 1) 
 > Réalisé en octobre 2026 - Optimisé CPU & C++ en novembre 2026
 
