@@ -30,6 +30,33 @@ from src.matching.schemas import JobRecommendation, RecommendationResult
 logger = logging.getLogger(__name__)
 
 
+
+def _compute_experience_alignment(poste: str, req_xp: float, cand_xp: float):
+    """
+    Évalue l'adéquation expérience / séniorité (score [0.15, 1.0] + statut).
+    Détecte les titres Senior/Lead/Staff même si min_experience_years n'est pas renseigné.
+    """
+    title_low = (poste or "").lower()
+    implied_xp = 0.0
+    if any(kw in title_low for kw in ("principal", "staff", "head of", "directeur", "vp ")):
+        implied_xp = 6.0
+    elif any(kw in title_low for kw in ("senior", "sénior", "lead", "architect", "architecte", "manager")):
+        implied_xp = 4.5
+    elif any(kw in title_low for kw in ("confirmé", "confirme", "experimente", "expérimenté")):
+        implied_xp = 3.0
+
+    effective_req = max(float(req_xp or 0.0), implied_xp)
+    cand = float(cand_xp or 0.0)
+
+    if effective_req <= 0.0 or cand >= effective_req:
+        return 1.0, "conforme"
+    gap = effective_req - cand
+    if gap <= 1.5:
+        return 0.82, "acceptable"
+    score = max(0.15, round(1.0 - (0.22 * gap), 4))
+    return score, "ecart"
+
+
 class HybridEngine:
     """
     Moteur unifié de recommandation et d'appariement candidat/offres.
@@ -183,13 +210,20 @@ class HybridEngine:
         if not candidate_pool_ids:
             candidate_pool_ids = list(eligible_job_ids)[:20]
 
+        corpus_skills = [
+            o.get("competences_necessaires", []) for o in self.offers_lookup.values()
+        ]
+        idf_weights = SkillMatcher.compute_idf_weights(corpus_skills)
+
         skill_matches_map: Dict[str, Dict[str, Any]] = {}
         for jid in candidate_pool_ids:
             job_data = self.offers_lookup.get(jid, {})
             req_skills = job_data.get("competences_necessaires", [])
             match_res = SkillMatcher.match_skills(
                 candidate_skills=candidate.hard_skills,
-                job_skills=req_skills
+                job_skills=req_skills,
+                idf_weights=idf_weights,
+                use_soft_matching=True,
             )
             skill_matches_map[jid] = match_res
 
@@ -234,17 +268,18 @@ class HybridEngine:
                 "data": job_data
             })
 
+        # Re-ranking de TOUT le pool Top-20 avant calcul du score calibré et tri final
         reranked_passages = self.reranker.rerank(
             query=candidate_query_text,
             passages=passages_to_rerank,
-            top_k=top_k
+            top_k=len(passages_to_rerank)
         )
 
         # ==============================================================================
-        # ASSEMBLAGE DU RÉSULTAT FINAL & DÉTECTION SÉNIORITÉ
+        # ASSEMBLAGE DU RÉSULTAT FINAL (Stage 2 : Convex Combination Calibrée + Séniorité)
         # ==============================================================================
-        recommendations: List[JobRecommendation] = []
-        for rank_idx, item in enumerate(reranked_passages, 1):
+        scored_recs: List[JobRecommendation] = []
+        for item in reranked_passages:
             jid = item["job_id"]
             job_data = item["data"]
             sk_info = skill_matches_map.get(jid, {})
@@ -255,23 +290,23 @@ class HybridEngine:
             score_dense = float(dense_scores_map.get(jid, 0.5))
             score_sparse = float(sparse_scores_map.get(jid, 0.0))
 
-            # Formule finale composite
-            final_composite = (
-                (0.40 * score_rrf) +
-                (0.35 * score_cross) +
-                (0.25 * score_skill)
-            )
-            final_composite = round(min(1.0, max(0.0, final_composite)), 4)
-
-            # Analyse de séniorité
+            # Adéquation expérience & séniorité (détecte Senior/Lead dans le titre)
             req_xp = job_data.get("min_experience_years", 0.0)
             cand_xp = candidate.annees_experience_totale
-            if cand_xp >= req_xp:
-                xp_status = "conforme"
-            elif cand_xp >= max(0.0, req_xp - 1.5):
-                xp_status = "acceptable"
-            else:
-                xp_status = "ecart"
+            score_exp, xp_status = _compute_experience_alignment(
+                job_data.get("poste", ""), req_xp, cand_xp
+            )
+
+            # Formule Stage 2 calibrée sur signaux absolus (RRF sert uniquement au Stage 1 Recall)
+            final_composite = (
+                (0.45 * score_cross) +
+                (0.30 * score_skill) +
+                (0.15 * score_dense) +
+                (0.10 * score_exp)
+            )
+            if xp_status == "ecart":
+                final_composite *= (0.85 + 0.15 * score_exp)
+            final_composite = round(min(1.0, max(0.0, final_composite)), 4)
 
             rec = JobRecommendation(
                 job_id=jid,
@@ -284,13 +319,14 @@ class HybridEngine:
                 source=job_data.get("source") or "",
                 final_score=final_composite,
                 match_percentage=round(final_composite * 100, 1),
-                rank=rank_idx,
+                rank=0,
                 channel_scores={
                     "dense_cosine": round(score_dense, 4),
                     "sparse_bm25": round(score_sparse, 4),
                     "skills_score": round(score_skill, 4),
                     "rrf_score": round(score_rrf, 4),
                     "cross_encoder_score": round(score_cross, 4),
+                    "experience_score": round(score_exp, 4),
                 },
                 matched_skills=sk_info.get("matched_skills", []),
                 missing_skills=sk_info.get("missing_skills", []),
@@ -299,6 +335,12 @@ class HybridEngine:
                 niveau_etude_min=job_data.get("niveau_etude_min", 0),
                 experience_status=xp_status
             )
+            scored_recs.append(rec)
+
+        scored_recs.sort(key=lambda r: r.final_score, reverse=True)
+        recommendations: List[JobRecommendation] = []
+        for rank_idx, rec in enumerate(scored_recs[:top_k], 1):
+            rec.rank = rank_idx
             recommendations.append(rec)
 
         duration_ms = round((time.time() - t_start) * 1000, 2)
