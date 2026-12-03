@@ -98,17 +98,19 @@ class LocalQwenClient:
 
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer, pipeline
+        from src.utils.hardware_profiler import get_hardware_profile
 
-        cpu_threads = max(1, os.cpu_count() or 4)
-        torch.set_num_threads(cpu_threads)
+        hw = get_hardware_profile()
+        if hw.device == "cpu":
+            torch.set_num_threads(max(1, hw.cpu_cores))
 
-        logger.info(f"⏳ Chargement du SLM local pour lettres ({model_name}) sur {cpu_threads} cœurs CPU...")
+        logger.info(f"⏳ Chargement du SLM local pour lettres ({model_name}) | tier={hw.tier}, dtype={hw.torch_dtype_name}...")
         t0 = time.time()
         try:
             tokenizer = AutoTokenizer.from_pretrained(model_name, local_files_only=True)
             model = AutoModelForCausalLM.from_pretrained(
                 model_name,
-                dtype=torch.float32,
+                dtype=hw.torch_dtype,
                 low_cpu_mem_usage=True,
                 local_files_only=True,
             )
@@ -116,16 +118,19 @@ class LocalQwenClient:
             tokenizer = AutoTokenizer.from_pretrained(model_name)
             model = AutoModelForCausalLM.from_pretrained(
                 model_name,
-                dtype=torch.float32,
+                dtype=hw.torch_dtype,
                 low_cpu_mem_usage=True,
             )
+        initial_device = "cpu" if hw.offload_heavy_models else hw.device
+        if initial_device != "cpu":
+            model = model.to(initial_device)
         pipe = pipeline(
             "text-generation",
             model=model,
             tokenizer=tokenizer,
-            device="cpu",
+            device=initial_device,
         )
-        logger.info(f"✅ SLM local prêt en {(time.time() - t0):.2f} s.")
+        logger.info(f"✅ SLM local prêt en {(time.time() - t0):.2f} s (device initial={initial_device}).")
         cls._PIPELINES[model_name] = pipe
         return pipe
 
@@ -177,11 +182,24 @@ class LocalQwenClient:
         else:
             gen_kwargs["do_sample"] = False
 
+        from src.utils.gpu_manager import GPUModelManager
+
         try:
-            with torch.inference_mode():
-                output_ids = hf_model.generate(**inputs, **gen_kwargs)
-            new_tokens = output_ids[0][input_len:]
-            return tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+            with GPUModelManager.exclusive_gpu_slot("llm_cover_letter", model=hf_model) as target_device:
+                def _run_on(dev: str) -> str:
+                    if dev == "cpu":
+                        hf_model.to("cpu")
+                    dev_inputs = {k: v.to(dev) for k, v in inputs.items()}
+                    with torch.inference_mode():
+                        output_ids = hf_model.generate(**dev_inputs, **gen_kwargs)
+                    new_tokens = output_ids[0][input_len:]
+                    return tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+
+                return GPUModelManager.run_with_cuda_fallback(
+                    lambda: _run_on(target_device),
+                    lambda: _run_on("cpu"),
+                    task_name="llm_cover_letter",
+                )
         except Exception as e:
             logger.error(f"❌ Erreur lors de l'inférence locale {target_model} : {e}")
             raise RuntimeError(f"Échec de la génération locale ({target_model}) : {e}") from e

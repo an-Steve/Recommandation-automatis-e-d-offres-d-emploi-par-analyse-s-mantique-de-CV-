@@ -1,0 +1,72 @@
+# syntax=docker/dockerfile:1.7
+# ==============================================================================
+# Backend Flask GPU (CUDA 12.4) - Python 3.11 (multi-stage, non-root)
+# Utilisé via : docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+# N'affecte pas Dockerfile.backend (CPU) utilisé par défaut par l'équipe.
+# ==============================================================================
+
+# ---------- Étape 1 : construction de l'environnement virtuel CUDA ----------
+FROM python:3.11-slim AS builder
+
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential git \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# 1) PyTorch + TorchVision CUDA 12.4 (inclut les libs CUDA/cuDNN 9 dans site-packages/nvidia)
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --index-url https://download.pytorch.org/whl/cu124 torch torchvision
+
+# 2) Dépendances du projet + accelerate + remplacement propre d'onnxruntime CPU -> GPU
+COPY requirements.txt /tmp/requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r /tmp/requirements.txt gunicorn accelerate \
+    && pip uninstall -y onnxruntime fastembed || true \
+    && pip install --no-cache-dir onnxruntime-gpu fastembed-gpu
+
+# 3) Modèle spaCy français
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m spacy download fr_core_news_sm
+
+
+# ---------- Étape 2 : image d'exécution GPU ----------
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    HF_HOME=/app/models/huggingface \
+    LD_LIBRARY_PATH="/opt/venv/lib/python3.11/site-packages/nvidia/cudnn/lib:/opt/venv/lib/python3.11/site-packages/nvidia/cublas/lib:/opt/venv/lib/python3.11/site-packages/nvidia/cuda_runtime/lib:/opt/venv/lib/python3.11/site-packages/nvidia/cufft/lib:/opt/venv/lib/python3.11/site-packages/nvidia/curand/lib:/opt/venv/lib/python3.11/site-packages/nvidia/cusolver/lib:/opt/venv/lib/python3.11/site-packages/nvidia/cusparse/lib:/opt/venv/lib/python3.11/site-packages/nvidia/nvjitlink/lib:${LD_LIBRARY_PATH}"
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --gid 1000 app \
+    && useradd --uid 1000 --gid app --create-home --shell /usr/sbin/nologin app
+
+COPY --from=builder /opt/venv /opt/venv
+
+WORKDIR /app
+COPY --chown=app:app main.py ./
+COPY --chown=app:app src ./src
+COPY --chown=app:app scripts ./scripts
+COPY --chown=app:app --chmod=755 docker/backend-entrypoint.sh /usr/local/bin/backend-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/backend-entrypoint.sh && chmod 755 /usr/local/bin/backend-entrypoint.sh
+
+RUN mkdir -p /app/data /app/models && chown -R app:app /app/data /app/models
+
+USER app
+
+EXPOSE 5000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/', timeout=4).status == 200 else 1)"
+
+ENTRYPOINT ["backend-entrypoint.sh"]
+CMD ["gunicorn", "--workers", "1", "--threads", "8", "--timeout", "600", "--bind", "0.0.0.0:5000", "--access-logfile", "-", "main:app"]

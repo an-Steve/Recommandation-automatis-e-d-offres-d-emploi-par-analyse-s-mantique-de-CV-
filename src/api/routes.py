@@ -11,6 +11,8 @@ from sqlalchemy import func
 
 from werkzeug.security import generate_password_hash, check_password_hash
 from src.config import settings
+from src.utils.hardware_profiler import get_hardware_profile
+from src.utils.gpu_manager import GPUModelManager
 from src.database.db_session import SessionLocal
 from src.database.sql_models import Offre, User, Evaluation, CVUser, LettreMotivation
 from src.database.vector_store import get_offres_collection, count_indexed_jobs
@@ -86,6 +88,10 @@ def healthcheck():
             "connected": ollama_status,
             "base_url": settings.OLLAMA_BASE_URL,
             "models_available": ollama_models,
+        },
+        "hardware": {
+            **get_hardware_profile().to_dict(),
+            "vram": GPUModelManager.get_vram_stats(),
         }
     }), 200
 
