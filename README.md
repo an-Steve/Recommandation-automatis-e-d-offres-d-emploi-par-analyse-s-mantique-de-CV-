@@ -143,7 +143,7 @@ flowchart TD
         PG[("PostgreSQL 16 (projet_cv_db)\nTable relationnelle 'offres'")]
         CHROMA[("ChromaDB Persistant\nCollection dense 'offres' (Cosine)")]
         FASTEMBED["FastEmbed ONNX C++ (In-Process)\nnomic-ai/nomic-embed-text-v1.5 (768d)\n~500 ms/doc (0 timeout HTTP)"]
-        OLLAMA["Ollama Runtime (localhost:11434)\nllama3.2:1b (Synthèse & Matching LLM)"]
+        QWEN["SLM Local In-Process (Transformers)\nQwen2.5-0.5B-Instruct (Synthèse & Lettres, 100 % hors-ligne)"]
     end
 
     subgraph AUDIT["Évaluation & Robustesse (.agents/skills)"]
@@ -179,7 +179,7 @@ flowchart TD
 > - **PostgreSQL 16** (base `projet_cv_db`, table `offres`) : stockage relationnel, filtres booléens, audit qualité.
 > - **ChromaDB** (collection `offres`, distance cosinus) : base vectorielle persistante.
 > - **FastEmbed ONNX Runtime** : moteur C++ in-process remplaçant les requêtes HTTP, divisant le temps de calcul par 50 sans saturer la RAM.
-> - **Ollama** (`localhost:11434`) : runtime LLM local dédié aux synthèses et explications (Phase 2 & 3).
+> - **SLM Local In-Process (`Qwen2.5-0.5B-Instruct`)** : inférence locale via Hugging Face Transformers (CPU ou CUDA BF16/FP16), sans serveur externe.
 
 ---
 
@@ -191,7 +191,6 @@ Avant de commencer l'installation, assurez-vous d'avoir installé sur votre mach
 | :---: | :--- | :--- | :--- |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" width="35" alt="Python"> | **Python** | **3.11.x** | Compatibilité garantie avec PyTorch, FastEmbed, ONNX Runtime et Docling. |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postgresql/postgresql-original.svg" width="35" alt="PostgreSQL"> | **PostgreSQL** | **16.x** + pgAdmin 4 | Base de données relationnelle (`projet_cv_db`). |
-| <img src="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/ollama.svg" width="35" alt="Ollama"> | **Ollama** | Dernière version | Inférence des modèles LLM de génération (Llama 3.2). |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" width="35" alt="Git"> | **Git** | **2.x+** | Gestion de versions du projet. |
 
 | Technologie | Technologie | Technologie |
@@ -243,15 +242,7 @@ python scripts/sync_models_local.py
 > [!NOTE]
 > Ce script synchronise ou télécharge les poids ONNX de FastEmbed (`nomic-ai/nomic-embed-text-v1.5`) et GLiNER dans le dossier `./models/` de votre projet. Les fichiers binaires volumineux sont automatiquement exclus de Git via `.gitignore`.
 
-### Étape 4 : Démarrer et configurer Ollama (pour les LLM)
-
-1. Assurez-vous qu'Ollama est démarré sur votre machine.
-2. Téléchargez le modèle LLM pour la Phase 2 :
-   ```powershell
-   ollama pull llama3.2:1b
-   ```
-
-### Étape 5 : Configurer les variables d'environnement (`.env`)
+### Étape 4 : Configurer les variables d'environnement (`.env`)
 
 Copiez le modèle `.env.example` vers `.env` et adaptez vos identifiants :
 ```powershell
@@ -264,8 +255,8 @@ DATABASE_URL="postgresql://postgres:VOTRE_MOT_DE_PASSE@127.0.0.1:5432/projet_cv_
 MODELS_DIR="./models"
 EMBEDDING_PROVIDER="fastembed"
 EMBEDDING_MODEL_NAME="nomic-ai/nomic-embed-text-v1.5"
-OLLAMA_BASE_URL="http://localhost:11434"
-LLM_EXTRACTION_MODEL="llama3.2:1b"
+EXPLANATION_MODEL_NAME="Qwen/Qwen2.5-0.5B-Instruct"
+COVER_LETTER_MODEL_NAME="Qwen/Qwen2.5-0.5B-Instruct"
 ```
 
 ---
@@ -347,7 +338,7 @@ Pour vectoriser et indexer les offres enrichies dans ChromaDB par lots ultra-rap
 ```powershell
 python src/pipeline/job_indexer.py
 ```
-* **Performance** : ~500 ms par offre sur CPU (contre 25 à 30 secondes via Ollama HTTP).
+* **Performance** : ~500 ms par offre sur CPU (et ~10–25 ms/offre sur GPU CUDA).
 * Zéro timeout réseau, synchronisation automatique de l'état `is_indexed = True` dans PostgreSQL.
 
 ---
@@ -450,7 +441,8 @@ Projet_CV/
 │   │   ├── daily_scraper.py             # Orchestrateur de collecte multi-sources (WTTJ, HelloWork, Indeed, LinkedIn)
 │   │   └── sector_mapping.py            # Ontologie des 8 secteurs et requêtes ciblées
 │   └── utils/
-│       └── ollama_client.py             # Client HTTP Ollama résilient
+│       ├── hardware_profiler.py         # Détection auto CPU/GPU (6 profils matériels)
+│       └── gpu_manager.py               # Gestionnaire VRAM thread-safe & fallback anti-OOM
 │
 ├── tests/
 │   ├── test_fastembed_vector_store.py   # Test unitaire et benchmark similarité cosinus FastEmbed
