@@ -266,17 +266,65 @@ projet_cv/
 └── models/                                   # Poids locaux ONNX / HuggingFace (ignorés par Git)
 ```
 
-## Schéma global du projet
+## Schéma global de l'architecture du projet
 
-Le schéma ci-dessous présente l'organisation générale du projet, la répartition des différentes phases de développement entre les membres du groupe ainsi que les interactions entre les composants de la solution.
-
-<p align="center">
-<img width="386" height="312" alt="image" src="https://github.com/user-attachments/assets/b8b31bcd-73d4-4d22-8450-65e6f76084f4" />
-</p>
+Le schéma suivant présente l'architecture générale de notre solution de recommandation automatisée d'offres d'emploi par analyse sémantique de CV. Il met en évidence les différentes phases de développement, la répartition des responsabilités entre les membres du groupe ainsi que les interactions entre les composants techniques.
 
 <p align="center">
-  <em>Architecture globale : collecte et indexation des offres, stockage des données et pipeline intelligent de recommandation.</em>
+  <img src="docs/schema-projet.png" width="100%" alt="Schéma global de l'architecture et du fonctionnement du projet"/>
 </p>
+
+### 1. Collecte et préparation des offres d'emploi — Phase 0 et 1
+
+Cette première partie, réalisée par **Adrien et Steve**, concerne la constitution et la préparation du corpus d'offres d'emploi qui alimentera le moteur de recommandation.
+
+Elle se décompose en quatre étapes principales :
+
+- **Scraping :** collecte automatisée des offres d'emploi provenant de quatre plateformes : Welcome to the Jungle, HelloWork, Indeed et LinkedIn.
+- **Nettoyage :** suppression des doublons et harmonisation des données afin de constituer un jeu de données cohérent.
+- **Extraction :** identification et structuration des informations pertinentes des offres, notamment à l'aide de GLiNER et de règles d'extraction.
+- **Indexation :** préparation des données et génération de représentations vectorielles de dimension 768 afin de permettre les recherches sémantiques.
+
+Cette phase comprend également des corrections et améliorations apportées par Rania, notamment sur la gestion des doublons, l'extraction des entités, les régions et les préfixes nominaux.
+
+### 2. Stockage centralisé des offres d'emploi
+
+Une fois les offres collectées, nettoyées et indexées, elles sont enregistrées dans une couche de stockage commune reposant sur **PostgreSQL et ChromaDB**.
+
+- **PostgreSQL :** conserve les informations structurées des offres d'emploi et leurs différentes métadonnées.
+- **ChromaDB :** stocke les représentations vectorielles permettant d'effectuer des recherches sémantiques à partir du contenu des offres.
+
+À l'issue de cette étape, le corpus commun comprend **452 offres d'emploi indexées**, constituant la base de recherche utilisée par le moteur de recommandation.
+
+### 3. Moteur intelligent de recommandation — Phases 2 et 3
+
+Cette partie, développée par **Rania**, constitue le cœur du système. Elle repose sur un workflow orchestré avec **LangGraph**, organisé autour de quatre étapes successives :
+
+1. **Lecture et analyse du CV :** le document PDF transmis par l'utilisateur est traité à l'aide de Docling et d'un LLM afin d'en extraire les informations utiles à la compréhension du profil candidat.
+2. **Recherche hybride :** le profil extrait est utilisé pour interroger la base d'offres en combinant une recherche sémantique dense et une recherche lexicale BM25.
+3. **Reranking :** les résultats obtenus sont réordonnés à l'aide d'un modèle Cross-Encoder afin d'améliorer la pertinence des offres proposées.
+4. **Explication des recommandations :** les résultats sont accompagnés d'explications textuelles et de scores permettant de comprendre la correspondance entre le CV et les offres sélectionnées.
+
+L'enchaînement de ces étapes permet de transformer un CV en recommandations d'emploi classées et contextualisées.
+
+### 4. Interface utilisateur et API backend
+
+Enfin, le schéma présente les deux composants permettant à l'utilisateur d'interagir avec le moteur de recommandation :
+
+- **Interface Streamlit :** permet de déposer un CV et de consulter les résultats produits par le système.
+- **API Flask :** assure la communication entre l'interface et les traitements backend. Elle prend notamment en charge l'exécution asynchrone des traitements et leur suivi.
+
+Ces deux composants assurent la liaison entre l'utilisateur et le pipeline intelligent de recommandation.
+
+### 5. Répartition des responsabilités
+
+Le projet a été organisé autour de plusieurs phases complémentaires :
+
+- **Adrien et Steve :** collecte des offres, nettoyage, extraction des informations et indexation du corpus.
+- **Rania :** développement du pipeline de recommandation, de l'analyse du CV jusqu'à l'explication des résultats.
+- **Travail commun :** constitution et exploitation de la base de données partagée PostgreSQL et ChromaDB.
+
+Cette organisation permet de distinguer les différentes responsabilités tout en conservant une architecture commune et cohérente.
 
 
 ## Aperçu de l'application — Version Streamlit
