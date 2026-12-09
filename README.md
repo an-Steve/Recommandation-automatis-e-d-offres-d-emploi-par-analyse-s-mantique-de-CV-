@@ -265,3 +265,28 @@ projet_cv/
 ├── docs/                                     # Spécifications techniques & plan CUDA
 └── models/                                   # Poids locaux ONNX / HuggingFace (ignorés par Git)
 ```
+
+##  Aperçu de l'application ( version Streamlit)
+
+Découvrez ci-dessous quelques captures d'écran de notre application de recommandation automatisée d'offres d'emploi.
+
+### 1. Interface principale
+<img width="405" height="350" alt="image" src="https://github.com/user-attachments/assets/a4a85261-68cd-4233-99c8-8f9351c19406" />
+
+
+### 2. Importation et analyse du CV
+<img width="242" height="387" alt="image" src="https://github.com/user-attachments/assets/d3d25dd0-f3d6-4e24-a8f4-809aed381b36" />
+
+
+### 3. Résultats et recommandations
+<img width="461" height="217" alt="image" src="https://github.com/user-attachments/assets/8bf28c61-f686-451b-b282-79b4da3b6e6c" />
+
+
+### 4. Explications des recommandations
+
+<img width="475" height="222" alt="image" src="https://github.com/user-attachments/assets/dce4f8ae-6879-4a3b-b0b9-c320319a6826" />
+
+
+### 5. Génération de lettres de motivation
+<img width="787" height="382" alt="image" src="https://github.com/user-attachments/assets/4687ff92-cc2f-4652-b566-ae57012bcd86" />
+
