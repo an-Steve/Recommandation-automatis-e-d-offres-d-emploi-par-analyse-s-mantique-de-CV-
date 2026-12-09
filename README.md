@@ -11,6 +11,20 @@
 
 ---
 
+#  Présentation du projet
+
+La recherche d'emploi peut rapidement devenir un processus long et fastidieux. Les candidats doivent parcourir de nombreuses plateformes de recrutement, consulter des dizaines d'annonces et comparer manuellement les compétences recherchées avec leur propre profil. Cette démarche ne garantit pas toujours de trouver des offres réellement adaptées à leur parcours, leurs expériences et leurs compétences.
+
+Face à cette problématique, nous avons développé une **application intelligente de recommandation automatisée d'offres d'emploi**, basée sur l'analyse sémantique des CV.
+
+L'objectif du projet est de **simplifier et d'automatiser la recherche d'emploi** en proposant une solution capable d'analyser un CV au format PDF, d'en extraire les informations pertinentes et de les confronter à un ensemble d'offres collectées sur plusieurs plateformes de recrutement.
+
+Grâce à des techniques de traitement automatique du langage naturel (NLP), de recherche hybride et de reranking, l'application identifie, évalue et classe les offres selon leur pertinence par rapport au profil du candidat.
+
+La solution propose également une explication des recommandations et la génération de lettres de motivation personnalisées.
+
+**L'ambition est de transformer une recherche d'emploi traditionnellement manuelle en un processus automatisé, intelligent, explicable et adapté à chaque candidat.**
+
 ## 1. Architecture Globale (`main`)
 
 ```mermaid
