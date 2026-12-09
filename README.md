@@ -265,6 +265,20 @@ projet_cv/
 ├── docs/                                     # Spécifications techniques & plan CUDA
 └── models/                                   # Poids locaux ONNX / HuggingFace (ignorés par Git)
 ```
+
+## Schéma global du projet
+
+Le schéma ci-dessous présente l'organisation générale du projet, la répartition des différentes phases de développement entre les membres du groupe ainsi que les interactions entre les composants de la solution.
+
+<p align="center">
+<img width="386" height="312" alt="image" src="https://github.com/user-attachments/assets/b8b31bcd-73d4-4d22-8450-65e6f76084f4" />
+</p>
+
+<p align="center">
+  <em>Architecture globale : collecte et indexation des offres, stockage des données et pipeline intelligent de recommandation.</em>
+</p>
+
+
 ## Aperçu de l'application — Version Streamlit
 
 Découvrez les différentes fonctionnalités de notre solution à travers quelques captures d'écran de l'application.
