@@ -270,38 +270,38 @@ projet_cv/
 Découvrez les différentes fonctionnalités de notre solution à travers quelques captures d'écran de l'application.
 
 <table>
-  <tr>
-    <td align="center" width="50%">
-      <h3>01 · Interface principale</h3>
+  <tr valign="top">
+    <td align="center" valign="top" width="50%">
+      <h3 align="center">01 · Interface principale</h3>
       <img src="https://github.com/user-attachments/assets/a4a85261-68cd-4233-99c8-8f9351c19406" width="100%" alt="Interface principale"/>
       <p align="justify">Une interface centralisée et intuitive permettant à l'utilisateur de découvrir la solution et d'accéder aux différentes étapes du processus de recommandation.</p>
     </td>
-    <td align="center" width="50%">
-      <h3>02 · Analyse du CV</h3>
+    <td align="center" valign="top" width="50%">
+      <h3 align="center">02 · Analyse du CV</h3>
       <img src="https://github.com/user-attachments/assets/d3d25dd0-f3d6-4e24-a8f4-809aed381b36" width="100%" alt="Importation et analyse du CV"/>
       <p align="justify">L'utilisateur importe son CV au format PDF. Le système analyse automatiquement son contenu afin d'en extraire les compétences, les expériences et les informations utiles à la création de son profil.</p>
     </td>
   </tr>
-  <tr>
-    <td align="center" width="50%">
-      <h3>03 · Offres recommandées</h3>
+  <tr valign="top">
+    <td align="center" valign="top" width="50%">
+      <h3 align="center">03 · Offres recommandées</h3>
       <img src="https://github.com/user-attachments/assets/8bf28c61-f686-451b-b282-79b4da3b6e6c" width="100%" alt="Résultats et recommandations"/>
       <p align="justify">Les offres d'emploi les plus pertinentes sont présentées à l'utilisateur et classées en fonction de leur correspondance avec son profil et ses compétences.</p>
     </td>
-    <td align="center" width="50%">
-      <h3>04 · Explicabilité des résultats</h3>
+    <td align="center" valign="top" width="50%">
+      <h3 align="center">04 · Explicabilité des résultats</h3>
       <img src="https://github.com/user-attachments/assets/dce4f8ae-6879-4a3b-b0b9-c320319a6826" width="100%" alt="Explications des recommandations"/>
       <p align="justify">Chaque recommandation est accompagnée d'explications permettant de comprendre les critères de correspondance et les éléments du profil ayant contribué au classement.</p>
     </td>
   </tr>
-  <tr>
-    <td align="center" width="50%">
-      <h3>05 · Génération de lettres de motivation</h3>
+  <tr valign="top">
+    <td align="center" valign="top" width="50%">
+      <h3 align="center">05 · Génération de lettres de motivation</h3>
       <img src="https://github.com/user-attachments/assets/4687ff92-cc2f-4652-b566-ae57012bcd86" width="100%" alt="Génération de lettres de motivation"/>
       <p align="justify">L'application génère une lettre de motivation personnalisée en tenant compte du profil du candidat et des caractéristiques de l'offre d'emploi sélectionnée.</p>
     </td>
-    <td align="center" width="50%">
-      <h3>Un parcours complet</h3>
+    <td align="center" valign="top" width="50%">
+      <h3 align="center">Un parcours complet</h3>
       <p align="center">Analyse du CV<br/>↓<br/>Compréhension du profil<br/>↓<br/>Recommandation des offres<br/>↓<br/>Explication des résultats<br/>↓<br/>Génération de lettres</p>
       <p align="justify">Une solution qui accompagne le candidat de l'analyse de son CV jusqu'à la préparation de ses candidatures, au sein d'une même application.</p>
     </td>
