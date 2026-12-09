@@ -265,7 +265,7 @@ projet_cv/
 ├── docs/                                     # Spécifications techniques & plan CUDA
 └── models/                                   # Poids locaux ONNX / HuggingFace (ignorés par Git)
 ```
-## 🖥️ Aperçu de l'application (version Streamlit)
+## Aperçu de l'application (version Streamlit)
 
 Découvrez les principales fonctionnalités de notre application de recommandation automatisée d'offres d'emploi à travers les captures d'écran suivantes.
 
@@ -274,29 +274,29 @@ Découvrez les principales fonctionnalités de notre application de recommandati
     <td align="center" width="33%">
       <strong>1. Interface principale</strong><br/><br/>
       <img src="https://github.com/user-attachments/assets/a4a85261-68cd-4233-99c8-8f9351c19406" width="100%" alt="Interface principale"/>
+      <p>Page d'accueil de l'application présentant ses principales fonctionnalités et permettant à l'utilisateur de démarrer son parcours de recherche d'emploi.</p>
     </td>
     <td align="center" width="33%">
       <strong>2. Importation et analyse du CV</strong><br/><br/>
       <img src="https://github.com/user-attachments/assets/d3d25dd0-f3d6-4e24-a8f4-809aed381b36" width="100%" alt="Importation et analyse du CV"/>
+      <p>Importation du CV au format PDF et extraction automatique des informations du candidat pour identifier son profil et ses compétences.</p>
     </td>
     <td align="center" width="33%">
       <strong>3. Résultats et recommandations</strong><br/><br/>
       <img src="https://github.com/user-attachments/assets/8bf28c61-f686-451b-b282-79b4da3b6e6c" width="100%" alt="Résultats et recommandations"/>
+      <p>Affichage des offres d'emploi recommandées, avec un classement selon leur niveau de correspondance avec le profil du candidat.</p>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <strong>4. Explications des recommandations</strong><br/><br/>
       <img src="https://github.com/user-attachments/assets/dce4f8ae-6879-4a3b-b0b9-c320319a6826" width="100%" alt="Explications des recommandations"/>
+      <p>Détail des raisons qui justifient chaque recommandation, afin de rendre le classement plus transparent et compréhensible pour l'utilisateur.</p>
     </td>
     <td align="center" width="33%">
       <strong>5. Génération de lettres de motivation</strong><br/><br/>
       <img src="https://github.com/user-attachments/assets/4687ff92-cc2f-4652-b566-ae57012bcd86" width="100%" alt="Génération de lettres de motivation"/>
-    </td>
-    <td align="center" width="33%">
-      <strong>🚀 Une solution complète</strong><br/><br/>
-      Analyse du CV, recherche sémantique, classement des offres et génération de lettres de motivation.
+      <p>Création d'une lettre de motivation personnalisée en fonction du profil du candidat et de l'offre d'emploi sélectionnée.</p>
     </td>
   </tr>
 </table>
-
