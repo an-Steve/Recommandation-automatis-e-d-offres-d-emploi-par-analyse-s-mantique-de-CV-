@@ -271,7 +271,7 @@ projet_cv/
 Le schéma suivant présente l'architecture générale de notre solution de recommandation automatisée d'offres d'emploi par analyse sémantique de CV. Il met en évidence les différentes phases de développement, la répartition des responsabilités entre les membres du groupe ainsi que les interactions entre les composants techniques.
 
 <p align="center">
-  <img src="docs/schema-projet.png" width="100%" alt="Schéma global de l'architecture et du fonctionnement du projet"/>
+<img width="386" height="312" alt="image" src="https://github.com/user-attachments/assets/706550fa-cc21-46a9-95e7-73a806882fcf" />
 </p>
 
 ### 1. Collecte et préparation des offres d'emploi — Phase 0 et 1
