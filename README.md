@@ -10,8 +10,6 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![React](https://img.shields.io/badge/Frontend-React%20%2B%20Nginx-61DAFB?style=for-the-badge&logo=react&logoColor=black)](./frontend)
 
-Système complet, **100 % local et hors-ligne** (zéro API payante, zéro Ollama), de collecte multi-plateformes, analyse de CV PDF, matching sémantique hybride explicable et génération de lettres de motivation.
-
 </div>
 
 ### Membres du projet
@@ -25,7 +23,8 @@ Système complet, **100 % local et hors-ligne** (zéro API payante, zéro Ollama
 ### Sommaire
 
 1. [Présentation du projet](#présentation-du-projet)
-2. [Architecture Globale (`main`)](#1-architecture-globale-main)
+2. [Aperçu du Site Web (`JobMatch`)](#aperçu-du-site-web-jobmatch)
+3. [Architecture Globale (`main`)](#1-architecture-globale-main)
 3. [Prérequis Système Obligatoires](#2-prérequis-système-obligatoires)
 4. [Installation & Lancement (WSL2 / Ubuntu)](#3-installation--lancement-wsl2--ubuntu)
 5. [Commandes de Scraping](#4-commandes-de-scraping-scriptsscrape_all_sectorspy)
@@ -53,6 +52,34 @@ La solution propose également une explication des recommandations et la génér
 **L'ambition est de transformer une recherche d'emploi traditionnellement manuelle en un processus automatisé, intelligent, explicable et adapté à chaque candidat.**
 
 > **ACCÈS AU SITE WEB :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
+
+---
+
+## Aperçu du Site Web (`JobMatch`)
+
+L'interface web déployée sur Azure (**React + Nginx**) propose trois espaces principaux accessibles depuis la barre de navigation : **Recommandations**, **Offres** et **Mise à jour**.
+
+<p align="center">
+  <a href="https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/">
+    <img src="./docs/images/site_accueil.png" alt="Interface Web JobMatch - Page Recommandations" width="90%" />
+  </a>
+</p>
+
+### Parcours utilisateur sur le site
+
+```mermaid
+flowchart LR
+    A["1. Dépôt du CV\n(PDF ou DOCX)"] --> B["2. Filtres\n(Contrats, Lieu, Sites, Top-K)"]
+    B --> C["3. Analyse sémantique\n(Docling + GLiNER + Hybride + Reranker)"]
+    C --> D["4. Offres recommandées\n(Score calibré & Explicabilité)"]
+    D --> E["5. Lettre de motivation\n(Génération personnalisée)"]
+
+    subgraph NAV["Navigation JobMatch"]
+        T1["Recommandations\n(Analyse CV & Matching)"]
+        T2["Offres\n(Exploration du corpus)"]
+        T3["Mise à jour\n(Collecte multi-sources)"]
+    end
+```
 
 ---
 
