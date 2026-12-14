@@ -64,11 +64,31 @@ La solution propose également une explication des recommandations et la génér
 
 L'interface web déployée sur Azure (**React + Nginx**) propose trois espaces principaux accessibles depuis la barre de navigation : **Recommandations**, **Offres** et **Mise à jour**.
 
-<p align="center">
-  <a href="https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/">
-    <img src="./docs/images/site_accueil.png" alt="Interface Web JobMatch - Page Recommandations" width="90%" />
-  </a>
-</p>
+<table>
+  <tr valign="top">
+    <td align="center" width="33%">
+      <h4>1. Recommandations</h4>
+      <a href="https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/">
+        <img src="./docs/images/site_accueil.png" alt="Onglet Recommandations - Dépôt de CV" width="100%" />
+      </a>
+      <p align="justify">Dépôt de CV (PDF/DOCX), filtres par contrat, lieu, sites et nombre d'offres.</p>
+    </td>
+    <td align="center" width="33%">
+      <h4>2. Offres</h4>
+      <a href="https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/">
+        <img src="./docs/images/site_offres.png" alt="Onglet Offres - Base de 1 284 offres" width="100%" />
+      </a>
+      <p align="justify">Exploration des 1 284 offres indexées avec filtres domaine, lieu, contrat et recherche sémantique.</p>
+    </td>
+    <td align="center" width="33%">
+      <h4>3. Mise à jour</h4>
+      <a href="https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/">
+        <img src="./docs/images/site_mise_a_jour.png" alt="Onglet Mise à jour - Collecte multi-sources" width="100%" />
+      </a>
+      <p align="justify">Lancement de la collecte multi-sources à la demande par secteur, source et lieu.</p>
+    </td>
+  </tr>
+</table>
 
 ### Parcours utilisateur sur le site
 
@@ -514,6 +534,19 @@ xychart-beta
 
 > **Explication :** Ce graphique montre la couverture multi-secteurs réelle de l'instance déployée sur Azure (`/api/health`) : **1 284 offres** sont stockées et vectorisées de manière équilibrée sur **8 secteurs d'activité** (de **112 à 244 offres** par secteur), issues de **Indeed** (562), **HelloWork** (538) et **Welcome to the Jungle** (184).
 
+### 3. Accélération CPU vs GPU CUDA (`RTX 4060 8 Go`)
+
+```mermaid
+%%{init: {'xyChart': {'width': 520, 'height': 230}}}%%
+xychart-beta
+    title "Latence CPU (Ryzen 7 5800X) vs GPU CUDA (ms)"
+    x-axis ["Docling CPU", "Docling GPU", "Pipeline CPU", "Pipeline GPU"]
+    y-axis "Latence (ms)" 0 --> 23000
+    bar [15000, 650, 22000, 3410]
+```
+
+> **Explication :** Mesuré dans [`notebooks/benchmark_cuda_et_scoring_avant_apres.ipynb`](./notebooks/benchmark_cuda_et_scoring_avant_apres.ipynb), le basculement automatique sur GPU NVIDIA CUDA (`HardwareProfiler`) réduit le parsing PDF (`Docling`) de **15 000 ms à 650 ms** (**23,1×** plus rapide) et le pipeline complet `/api/recommend` de **22 000 ms à 3 410 ms** (**6,5×** plus rapide), tout en restant compatible CPU (comme sur l'instance Azure `cpu_low`).
+
 ---
 
 ## Contact & Liens Utiles
@@ -522,6 +555,7 @@ xychart-beta
 - **Dépôt GitHub :** [Recommandation-automatisée-d-offres-d-emploi-par-analyse-sémantique-de-CV](https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-)
 - **Signaler un bug ou poser une question :** [Ouvrir une Issue GitHub](https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-/issues)
 - **Formation :** Master 2 Intelligence Artificielle — **Université Paris 8**
+- **Cadre d'utilisation :** Projet académique open-source réalisé dans le cadre du Master 2 IA (Université Paris 8) — utilisation libre à des fins pédagogiques et de recherche.
 
 | Équipe du projet |
 | :---: |
