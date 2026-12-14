@@ -24,7 +24,9 @@
 
 1. [Présentation du projet](#présentation-du-projet)
 2. [Aperçu du Site Web (`JobMatch`)](#aperçu-du-site-web-jobmatch)
-3. [Architecture Globale (`main`)](#1-architecture-globale-main)
+3. [Validation & Résultats du Matching](#validation--résultats-du-matching)
+4. [Déploiement sur Azure (Production)](#déploiement-sur-azure-production)
+5. [Architecture Globale (`main`)](#1-architecture-globale-main)
 3. [Prérequis Système Obligatoires](#2-prérequis-système-obligatoires)
 4. [Installation & Lancement (WSL2 / Ubuntu)](#3-installation--lancement-wsl2--ubuntu)
 5. [Commandes de Scraping](#4-commandes-de-scraping-scriptsscrape_all_sectorspy)
@@ -79,6 +81,52 @@ flowchart LR
         T2["Offres\n(Exploration du corpus)"]
         T3["Mise à jour\n(Collecte multi-sources)"]
     end
+```
+
+---
+
+## Validation & Résultats du Matching
+
+Pour vérifier que le moteur atteint bien son objectif (classer en tête les offres réellement adaptées au profil du candidat et rétrograder les offres hors-cible comme les postes *Senior* pour un profil junior/confirmé), le pipeline a été évalué sur un profil type (**Data Scientist / Ingénieur IA — Bac+5 — 2 ans d'expérience**) dans [`notebooks/benchmark_cuda_et_scoring_avant_apres.ipynb`](./notebooks/benchmark_cuda_et_scoring_avant_apres.ipynb).
+
+```mermaid
+xychart-beta
+    title "Performance du Matching Sémantique : Avant (v1) vs Après (v2) (%)"
+    x-axis ["nDCG@5 (v1)", "nDCG@5 (v2)", "MRR Top Match (v1)", "MRR Top Match (v2)"]
+    y-axis "Score (%)" 0 --> 100
+    bar [71.03, 100, 50, 100]
+```
+
+| Version du Moteur | `nDCG@5` | `MRR` (Top Match) | Rang de l'offre *Senior* (profil 2 ans XP) |
+| :--- | :---: | :---: | :---: |
+| **v1 (Avant)** — `RRF 40% + TinyBERT EN` | `0.7103` | `0.5000` | **#1** *(faux positif)* |
+| **v2 (Après)** — `BGE-Reranker-v2-m3 + IDF + Séniorité` | **`1.0000`** | **`1.0000`** | **#5** *(correctement rétrogradée)* |
+
+---
+
+## Déploiement sur Azure (Production)
+
+L'application est déployée et accessible publiquement sur **Microsoft Azure** (région `belgiumcentral`) via la stack Docker Compose (`Frontend React + Nginx` + `Backend Flask/Gunicorn` + `PostgreSQL 16` + `ChromaDB`).
+
+- **URL du site web :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
+- **Endpoint de santé en direct :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/api/health](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/api/health)
+
+### État vérifié de l'instance Azure (`/api/health`)
+
+| Composant | Configuration / État mesuré |
+| :--- | :--- |
+| **Statut global** | `ok` (`environment: docker`) |
+| **Profil matériel auto-détecté** | `cpu_low` — 2 vCPU (`x86_64`), `7.75 Go` RAM (`HardwareProfiler`) |
+| **Moteurs IA actifs** | `FastEmbed ONNX CPU` (`nomic-ai/nomic-embed-text-v1.5`, 768d) + `Qwen/Qwen2.5-0.5B-Instruct` |
+| **PostgreSQL & ChromaDB** | Synchronisés — **1 284 offres** en base SQL et **1 284 vecteurs** indexés |
+| **Sources actives en production** | `Indeed` (562) • `HelloWork` (538) • `Welcome to the Jungle` (184) |
+
+```mermaid
+xychart-beta
+    title "Répartition des 1 284 offres indexées par secteur sur Azure"
+    x-axis ["IT/Data", "Santé", "Finance", "Industrie", "RH/Jurid.", "Commerce", "BTP", "Général"]
+    y-axis "Nombre d'offres" 0 --> 280
+    bar [244, 166, 165, 162, 162, 150, 123, 112]
 ```
 
 ---
