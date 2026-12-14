@@ -38,6 +38,7 @@
 14. [Structure du Projet (`main`)](#8-structure-du-projet-main)
 15. [Organisation du Projet & Schéma Conceptuel](#9-organisation-du-projet--schéma-conceptuel)
 16. [Aperçu de l'application — Version Streamlit](#10-aperçu-de-lapplication--version-streamlit)
+17. [Contact & Liens Utiles](#contact--liens-utiles)
 
 ---
 
@@ -506,3 +507,20 @@ Découvrez les différentes fonctionnalités de notre solution à travers quelqu
     </td>
   </tr>
 </table>
+
+---
+
+## Contact & Liens Utiles
+
+- **Application en ligne :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
+- **Dépôt GitHub :** [Recommandation-automatisée-d-offres-d-emploi-par-analyse-sémantique-de-CV](https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-)
+- **Signaler un bug ou poser une question :** [Ouvrir une Issue GitHub](https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-/issues)
+- **Formation :** Master 2 Intelligence Artificielle — **Université Paris 8**
+
+| Équipe du projet |
+| :---: |
+| **ANTON NELCON Steve** &nbsp;•&nbsp; **LIMACHE Adrien** &nbsp;•&nbsp; **MOULAI HACENE Rania** &nbsp;•&nbsp; **ZAID Ibtissam** &nbsp;•&nbsp; **ZHENG Caroline** |
+
+<div align="center">
+  <sub>Projet académique M2 IA — Université Paris 8</sub>
+</div>
