@@ -1,17 +1,44 @@
-# <u>Recommandation Automatisée d'Offres d'Emploi par Analyse Sémantique de CV</u>
+<div align="center">
 
-> **Projet Master 2 Intelligence Artificielle — Université Paris 8**  
-> Système complet, **100 % local et hors-ligne** (zéro API payante, zéro Ollama), de collecte multi-plateformes, analyse de CV PDF, matching sémantique hybride explicable et génération de lettres de motivation.
+# Recommandation Automatisée d'Offres d'Emploi par Analyse Sémantique de CV
 
-## Membres du projet
+**Projet Master 2 Intelligence Artificielle — Université Paris 8**
 
-| Nom et prénom |
-|---|
-| <u>ANTON NELCON Steve</u> &nbsp; \| &nbsp; <u>LIMACHE Adrien</u> &nbsp; \| &nbsp; <u>MOULAI HACENE Rania</u> &nbsp; \| &nbsp; <u>ZAID Ibtissam</u> &nbsp; \| &nbsp; <u>ZHENG Caroline</u> |
+[![Site Web](https://img.shields.io/badge/Démo%20en%20ligne-Accéder%20au%20site%20web-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white)](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose%20v2-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![React](https://img.shields.io/badge/Frontend-React%20%2B%20Nginx-61DAFB?style=for-the-badge&logo=react&logoColor=black)](./frontend)
+
+Système complet, **100 % local et hors-ligne** (zéro API payante, zéro Ollama), de collecte multi-plateformes, analyse de CV PDF, matching sémantique hybride explicable et génération de lettres de motivation.
+
+</div>
+
+### Membres du projet
+
+| Équipe Master 2 IA — Université Paris 8 |
+| :---: |
+| **ANTON NELCON Steve** &nbsp;•&nbsp; **LIMACHE Adrien** &nbsp;•&nbsp; **MOULAI HACENE Rania** &nbsp;•&nbsp; **ZAID Ibtissam** &nbsp;•&nbsp; **ZHENG Caroline** |
 
 ---
 
-#  Présentation du projet
+### Sommaire
+
+1. [Présentation du projet](#présentation-du-projet)
+2. [Architecture Globale (`main`)](#1-architecture-globale-main)
+3. [Prérequis Système Obligatoires](#2-prérequis-système-obligatoires)
+4. [Installation & Lancement (WSL2 / Ubuntu)](#3-installation--lancement-wsl2--ubuntu)
+5. [Commandes de Scraping](#4-commandes-de-scraping-scriptsscrape_all_sectorspy)
+6. [Commandes Quotidiennes & Dépannage](#5-commandes-quotidiennes--dépannage)
+7. [Principaux Endpoints API](#6-principaux-endpoints-api)
+8. [Benchmarks & Documentation Technique](#7-benchmarks--documentation-technique)
+9. [Structure du Projet (`main`)](#8-structure-du-projet-main)
+10. [Organisation du Projet & Schéma Conceptuel](#9-organisation-du-projet--schéma-conceptuel)
+11. [Aperçu de l'application — Version Streamlit](#10-aperçu-de-lapplication--version-streamlit)
+
+---
+
+## Présentation du projet
 
 La recherche d'emploi peut rapidement devenir un processus long et fastidieux. Les candidats doivent parcourir de nombreuses plateformes de recrutement, consulter des dizaines d'annonces et comparer manuellement les compétences recherchées avec leur propre profil. Cette démarche ne garantit pas toujours de trouver des offres réellement adaptées à leur parcours, leurs expériences et leurs compétences.
 
@@ -26,6 +53,8 @@ La solution propose également une explication des recommandations et la génér
 **L'ambition est de transformer une recherche d'emploi traditionnellement manuelle en un processus automatisé, intelligent, explicable et adapté à chaque candidat.**
 
 > **ACCÈS AU SITE WEB :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
+
+---
 
 ## 1. Architecture Globale (`main`)
 
@@ -268,15 +297,17 @@ projet_cv/
 └── models/                                   # Poids locaux ONNX / HuggingFace (ignorés par Git)
 ```
 
-## Schéma global de l'architecture du projet
+---
 
-Le schéma suivant présente l'architecture générale de notre solution de recommandation automatisée d'offres d'emploi par analyse sémantique de CV. Il met en évidence les différentes phases de développement, la répartition des responsabilités entre les membres du groupe ainsi que les interactions entre les composants techniques.
+## 9. Organisation du Projet & Schéma Conceptuel
+
+Le schéma suivant présente l'architecture conceptuelle générale de notre solution de recommandation automatisée d'offres d'emploi par analyse sémantique de CV. Il met en évidence les différentes phases de développement, la répartition des responsabilités entre les membres du groupe ainsi que les interactions entre les composants techniques.
 
 <p align="center">
-<img width="386" height="312" alt="image" src="https://github.com/user-attachments/assets/706550fa-cc21-46a9-95e7-73a806882fcf" />
+<img width="386" height="312" alt="Schéma global de l'architecture du projet" src="https://github.com/user-attachments/assets/706550fa-cc21-46a9-95e7-73a806882fcf" />
 </p>
 
-### 1. Collecte et préparation des offres d'emploi — Phase 0 et 1
+### 9.1 Collecte et préparation des offres d'emploi — Phases 0 et 1
 
 Cette première partie, réalisée par **Adrien et Steve**, concerne la constitution et la préparation du corpus d'offres d'emploi qui alimentera le moteur de recommandation.
 
@@ -289,16 +320,16 @@ Elle se décompose en quatre étapes principales :
 
 Cette phase comprend également des corrections et améliorations apportées par Rania, notamment sur la gestion des doublons, l'extraction des entités, les régions et les préfixes nominaux.
 
-### 2. Stockage centralisé des offres d'emploi
+### 9.2 Stockage centralisé des offres d'emploi
 
 Une fois les offres collectées, nettoyées et indexées, elles sont enregistrées dans une couche de stockage commune reposant sur **PostgreSQL et ChromaDB**.
 
 - **PostgreSQL :** conserve les informations structurées des offres d'emploi et leurs différentes métadonnées.
 - **ChromaDB :** stocke les représentations vectorielles permettant d'effectuer des recherches sémantiques à partir du contenu des offres.
 
-À l'issue de cette étape, le corpus commun comprend **452 offres d'emploi indexées**, constituant la base de recherche utilisée par le moteur de recommandation.
+À l'issue de cette étape initiale, le corpus commun comprenait **452 offres d'emploi indexées**, constituant la base de recherche utilisée par le moteur de recommandation.
 
-### 3. Moteur intelligent de recommandation — Phases 2 et 3
+### 9.3 Moteur intelligent de recommandation — Phases 2 et 3
 
 Cette partie, développée par **Rania**, constitue le cœur du système. Elle repose sur un workflow orchestré avec **LangGraph**, organisé autour de quatre étapes successives :
 
@@ -309,16 +340,16 @@ Cette partie, développée par **Rania**, constitue le cœur du système. Elle r
 
 L'enchaînement de ces étapes permet de transformer un CV en recommandations d'emploi classées et contextualisées.
 
-### 4. Interface utilisateur et API backend
+### 9.4 Interface utilisateur et API backend
 
 Enfin, le schéma présente les deux composants permettant à l'utilisateur d'interagir avec le moteur de recommandation :
 
-- **Interface Streamlit :** permet de déposer un CV et de consulter les résultats produits par le système.
+- **Interface Web (React + Nginx en production / Streamlit en prototype) :** permet de déposer un CV et de consulter les résultats produits par le système.
 - **API Flask :** assure la communication entre l'interface et les traitements backend. Elle prend notamment en charge l'exécution asynchrone des traitements et leur suivi.
 
 Ces deux composants assurent la liaison entre l'utilisateur et le pipeline intelligent de recommandation.
 
-### 5. Répartition des responsabilités
+### 9.5 Répartition des responsabilités
 
 Le projet a été organisé autour de plusieurs phases complémentaires :
 
@@ -328,8 +359,9 @@ Le projet a été organisé autour de plusieurs phases complémentaires :
 
 Cette organisation permet de distinguer les différentes responsabilités tout en conservant une architecture commune et cohérente.
 
+---
 
-## Aperçu de l'application — Version Streamlit
+## 10. Aperçu de l'application — Version Streamlit
 
 Découvrez les différentes fonctionnalités de notre solution à travers quelques captures d'écran de l'application.
 
