@@ -78,6 +78,17 @@ export default function App() {
           <MiseAJourView onNavigateToOffres={() => setActiveTab("offres")} />
         )}
       </main>
+
+      <footer className="border-t border-[#E4E4E0] bg-[#F6F6F4]/60 py-5 text-center text-xs text-[#555555]">
+        <div className="max-w-6xl mx-auto px-6 space-y-1">
+          <p className="font-medium text-[#1A1A1A]">
+            Projet Master 2 Intelligence Artificielle — Université Paris 8
+          </p>
+          <p>
+            ANTON NELCON Steve • LIMACHE Adrien • MOULAI HACENE Rania • ZAID Ibtissam • ZHENG Caroline
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }
