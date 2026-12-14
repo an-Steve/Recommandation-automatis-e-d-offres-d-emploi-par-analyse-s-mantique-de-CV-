@@ -26,18 +26,18 @@
 2. [Aperçu du Site Web (`JobMatch`)](#aperçu-du-site-web-jobmatch)
 3. [Validation & Résultats du Matching](#validation--résultats-du-matching)
 4. [Déploiement sur Azure (Production)](#déploiement-sur-azure-production)
-5. [Graphiques](#graphiques)
-6. [Tableau des Outils Utilisés](#tableau-des-outils-utilisés)
-7. [Architecture Globale (`main`)](#1-architecture-globale-main)
-8. [Prérequis Système Obligatoires](#2-prérequis-système-obligatoires)
-9. [Installation & Lancement (WSL2 / Ubuntu)](#3-installation--lancement-wsl2--ubuntu)
-10. [Commandes de Scraping](#4-commandes-de-scraping-scriptsscrape_all_sectorspy)
-11. [Commandes Quotidiennes & Dépannage](#5-commandes-quotidiennes--dépannage)
-12. [Principaux Endpoints API](#6-principaux-endpoints-api)
-13. [Benchmarks & Documentation Technique](#7-benchmarks--documentation-technique)
-14. [Structure du Projet (`main`)](#8-structure-du-projet-main)
-15. [Organisation du Projet & Schéma Conceptuel](#9-organisation-du-projet--schéma-conceptuel)
-16. [Aperçu de l'application — Version Streamlit](#10-aperçu-de-lapplication--version-streamlit)
+5. [Tableau des Outils Utilisés](#tableau-des-outils-utilisés)
+6. [Architecture Globale (`main`)](#1-architecture-globale-main)
+7. [Prérequis Système Obligatoires](#2-prérequis-système-obligatoires)
+8. [Installation & Lancement (WSL2 / Ubuntu)](#3-installation--lancement-wsl2--ubuntu)
+9. [Commandes de Scraping](#4-commandes-de-scraping-scriptsscrape_all_sectorspy)
+10. [Commandes Quotidiennes & Dépannage](#5-commandes-quotidiennes--dépannage)
+11. [Principaux Endpoints API](#6-principaux-endpoints-api)
+12. [Benchmarks & Documentation Technique](#7-benchmarks--documentation-technique)
+13. [Structure du Projet (`main`)](#8-structure-du-projet-main)
+14. [Organisation du Projet & Schéma Conceptuel](#9-organisation-du-projet--schéma-conceptuel)
+15. [Aperçu de l'application — Version Streamlit](#10-aperçu-de-lapplication--version-streamlit)
+16. [Graphiques](#graphiques)
 17. [Contact & Liens Utiles](#contact--liens-utiles)
 
 ---
@@ -115,30 +115,6 @@ L'application est déployée et accessible publiquement sur **Microsoft Azure** 
 | **Moteurs IA actifs** | `FastEmbed ONNX CPU` (`nomic-ai/nomic-embed-text-v1.5`, 768d) + `Qwen/Qwen2.5-0.5B-Instruct` |
 | **PostgreSQL & ChromaDB** | Synchronisés — **1 284 offres** en base SQL et **1 284 vecteurs** indexés |
 | **Sources actives en production** | `Indeed` (562) • `HelloWork` (538) • `Welcome to the Jungle` (184) |
-
----
-
-## Graphiques
-
-### 1. Qualité du Matching Sémantique : Avant (`v1`) vs Après (`v2`)
-
-```mermaid
-xychart-beta
-    title "Performance du Matching Sémantique : Avant (v1) vs Après (v2) (%)"
-    x-axis ["nDCG@5 (v1)", "nDCG@5 (v2)", "MRR Top Match (v1)", "MRR Top Match (v2)"]
-    y-axis "Score (%)" 0 --> 100
-    bar [71.03, 100, 50, 100]
-```
-
-### 2. Répartition des 1 284 offres indexées par secteur (Production Azure)
-
-```mermaid
-xychart-beta
-    title "Répartition des 1 284 offres indexées par secteur sur Azure"
-    x-axis ["IT/Data", "Santé", "Finance", "Industrie", "RH/Jurid.", "Commerce", "BTP", "Général"]
-    y-axis "Nombre d'offres" 0 --> 280
-    bar [244, 166, 165, 162, 162, 150, 123, 112]
-```
 
 ---
 
@@ -507,6 +483,36 @@ Découvrez les différentes fonctionnalités de notre solution à travers quelqu
     </td>
   </tr>
 </table>
+
+---
+
+## Graphiques
+
+### 1. Qualité du Matching Sémantique : Avant (`v1`) vs Après (`v2`)
+
+```mermaid
+%%{init: {'xyChart': {'width': 480, 'height': 230}}}%%
+xychart-beta
+    title "Matching Sémantique : v1 vs v2 (%)"
+    x-axis ["nDCG@5 (v1)", "nDCG@5 (v2)", "MRR (v1)", "MRR (v2)"]
+    y-axis "Score (%)" 0 --> 100
+    bar [71.03, 100, 50, 100]
+```
+
+> **Explication :** Ce graphique compare la qualité de classement du moteur avant (`v1`) et après (`v2`) l'ajout du reranker multilingue `BGE-Reranker-v2-m3`, de la pondération IDF et du garde-fou de séniorité. Sur le profil de test (Bac+5, 2 ans d'XP), le **`nDCG@5`** passe de **71,03 % à 100 %** et le **`MRR`** de **50 % à 100 %**, ce qui signifie que l'offre la plus pertinente remonte désormais systématiquement en première position.
+
+### 2. Répartition des 1 284 offres indexées par secteur (Production Azure)
+
+```mermaid
+%%{init: {'xyChart': {'width': 520, 'height': 230}}}%%
+xychart-beta
+    title "Offres indexées par secteur sur Azure (1 284)"
+    x-axis ["IT", "Santé", "Fin.", "Indus.", "RH", "Comm.", "BTP", "Gén."]
+    y-axis "Offres" 0 --> 280
+    bar [244, 166, 165, 162, 162, 150, 123, 112]
+```
+
+> **Explication :** Ce graphique montre la couverture multi-secteurs réelle de l'instance déployée sur Azure (`/api/health`) : **1 284 offres** sont stockées et vectorisées de manière équilibrée sur **8 secteurs d'activité** (de **112 à 244 offres** par secteur), issues de **Indeed** (562), **HelloWork** (538) et **Welcome to the Jungle** (184).
 
 ---
 
