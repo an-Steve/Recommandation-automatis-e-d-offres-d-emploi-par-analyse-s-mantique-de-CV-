@@ -25,6 +25,8 @@ La solution propose également une explication des recommandations et la génér
 
 **L'ambition est de transformer une recherche d'emploi traditionnellement manuelle en un processus automatisé, intelligent, explicable et adapté à chaque candidat.**
 
+> **ACCÈS AU SITE WEB :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
+
 ## 1. Architecture Globale (`main`)
 
 ```mermaid
