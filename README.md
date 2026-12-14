@@ -26,16 +26,17 @@
 2. [Aperçu du Site Web (`JobMatch`)](#aperçu-du-site-web-jobmatch)
 3. [Validation & Résultats du Matching](#validation--résultats-du-matching)
 4. [Déploiement sur Azure (Production)](#déploiement-sur-azure-production)
-5. [Architecture Globale (`main`)](#1-architecture-globale-main)
-3. [Prérequis Système Obligatoires](#2-prérequis-système-obligatoires)
-4. [Installation & Lancement (WSL2 / Ubuntu)](#3-installation--lancement-wsl2--ubuntu)
-5. [Commandes de Scraping](#4-commandes-de-scraping-scriptsscrape_all_sectorspy)
-6. [Commandes Quotidiennes & Dépannage](#5-commandes-quotidiennes--dépannage)
-7. [Principaux Endpoints API](#6-principaux-endpoints-api)
-8. [Benchmarks & Documentation Technique](#7-benchmarks--documentation-technique)
-9. [Structure du Projet (`main`)](#8-structure-du-projet-main)
-10. [Organisation du Projet & Schéma Conceptuel](#9-organisation-du-projet--schéma-conceptuel)
-11. [Aperçu de l'application — Version Streamlit](#10-aperçu-de-lapplication--version-streamlit)
+5. [Tableau des Outils Utilisés](#tableau-des-outils-utilisés)
+6. [Architecture Globale (`main`)](#1-architecture-globale-main)
+7. [Prérequis Système Obligatoires](#2-prérequis-système-obligatoires)
+8. [Installation & Lancement (WSL2 / Ubuntu)](#3-installation--lancement-wsl2--ubuntu)
+9. [Commandes de Scraping](#4-commandes-de-scraping-scriptsscrape_all_sectorspy)
+10. [Commandes Quotidiennes & Dépannage](#5-commandes-quotidiennes--dépannage)
+11. [Principaux Endpoints API](#6-principaux-endpoints-api)
+12. [Benchmarks & Documentation Technique](#7-benchmarks--documentation-technique)
+13. [Structure du Projet (`main`)](#8-structure-du-projet-main)
+14. [Organisation du Projet & Schéma Conceptuel](#9-organisation-du-projet--schéma-conceptuel)
+15. [Aperçu de l'application — Version Streamlit](#10-aperçu-de-lapplication--version-streamlit)
 
 ---
 
@@ -128,6 +129,24 @@ xychart-beta
     y-axis "Nombre d'offres" 0 --> 280
     bar [244, 166, 165, 162, 162, 150, 123, 112]
 ```
+
+---
+
+## Tableau des Outils Utilisés
+
+| Catégorie | Outil / Technologie | Rôle dans le projet |
+| :--- | :--- | :--- |
+| **Frontend** | **React** + **Nginx** | Interface web (`JobMatch`) servie sur `:8080` avec proxy `/api` |
+| **Backend & API** | **Python 3.11**, **Flask**, **Gunicorn**, **Pydantic** | API REST (`/api/recommend`, `/api/jobs/*`, `/api/health`) et configuration |
+| **Orchestration IA** | **LangGraph** | Graphe d'exécution du pipeline de recommandation (`recommend_graph.py`) |
+| **Parsing de CV** | **Docling (IBM Layout)** | Extraction structurée du texte des CV PDF / DOCX (CPU & CUDA) |
+| **NLP & Extraction NER** | **GLiNER (`gliner_multi-v2.1`)**, **spaCy (`fr_core_news_sm`)** | Extraction Zero-Shot des compétences (8 secteurs) et normalisation syntaxique |
+| **Embeddings & Recherche** | **FastEmbed ONNX (`nomic-embed-text-v1.5`)**, **BM25Okapi** | Vectorisation 768d et recherche hybride dense + lexicale (RRF 50/50) |
+| **Reranking** | **BAAI/bge-reranker-v2-m3** (GPU) / **FlashRank** (CPU) | Réordonnancement sémantique multilingue FR/EN des offres candidates |
+| **Génération & Explicabilité** | **Qwen2.5-0.5B-Instruct** *(Transformers in-process)* | Explications des recommandations et génération de lettres de motivation |
+| **Stockage & Bases** | **PostgreSQL 16** (**SQLAlchemy 2.0**), **ChromaDB** | Stockage relationnel (`offres`, métadonnées) et base vectorielle (Cosinus) |
+| **Collecte (Scraping)** | **JobSpy** (Indeed, LinkedIn), **API Algolia** (WTTJ), **JSON-LD** (HelloWork) | Collecte multi-sources automatisée sur 8 secteurs avec Circuit Breaker anti-429 |
+| **Infra & Déploiement** | **Docker**, **Docker Compose v2**, **CUDA 12.4**, **Microsoft Azure** | Conteneurisation CPU/GPU auto-adaptative et hébergement en production |
 
 ---
 
