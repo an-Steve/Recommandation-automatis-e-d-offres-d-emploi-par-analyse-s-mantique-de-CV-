@@ -5,6 +5,8 @@
 Ce projet implémente un système complet de matching sémantique et explicable entre des CVs de candidats (PDF) et des offres d'emploi collectées sur le marché.
 Ce document est le **guide complet d'installation et d'exécution** destiné aux membres de l'équipe pour reproduire intégralement la **Phase 0 (Setup & Socle)** et la **Phase 1 (Scraping, Nettoyage, Enrichissement Zero-Shot & Double Indexation Haute Performance CPU)**.
 
+> **ACCÈS AU SITE WEB :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
+
 ##  Membres du projet :
 
 | Nom et prénom |
