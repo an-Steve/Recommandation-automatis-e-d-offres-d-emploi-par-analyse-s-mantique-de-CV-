@@ -246,12 +246,12 @@
 <!-- SLIDE 1 : PAGE DE GARDE -->
 <section class="slide cover active" data-note="Présentation générale : 20 minutes au total (~35 secondes par slide). Poser le cadre : un moteur de recommandation sémantique et explicable, exécutable localement sur CPU et déployé sur Azure.">
   <div class="slide-top">
-    <span class="kicker">Soutenance de Projet · Master 2 Intelligence Artificielle</span>
+    <span class="kicker">Soutenance de Projet · Master 2 Informatique — Ingénierie en IA</span>
     <span class="timing-pill">Université Paris 8</span>
   </div>
   <div class="slide-body">
     <p class="muted" style="font-weight:600; letter-spacing:0.04em; text-transform:uppercase; font-size:0.85rem; margin-bottom:0.6rem;">
-      Plateforme JobMatch
+      Cycle de vie et industrialisation d'un projet de Machine Learning · Plateforme JobMatch
     </p>
     <h1>Recommandation automatisée d'offres d'emploi par analyse sémantique de CV</h1>
     <p class="muted" style="margin-top:0.9rem; max-width:78%; font-size:1.05rem;">
@@ -325,37 +325,42 @@
   </div>
 </section>
 
-<!-- SLIDE 4 : CONTEXTE -->
-<section class="slide" data-note="Les plateformes classiques reposent sur des correspondances lexicales strictes et des filtres manuels. Les CV modernes (multi-colonnes, PDF graphiques) et les offres (bruit RH, mentions légales) rendent le matching naïf inefficace.">
+<!-- SLIDE 4 : CONTEXTE (repris de Soutenance 2 + analyse technique) -->
+<section class="slide" data-note="Partir du constat concret vécu par tout candidat (Soutenance 2, slide 4) : parcourir de nombreux sites et lire des dizaines d'annonces peu adaptées prend un temps considérable, aggravé par la recherche par mots-clés rigide.">
   <div class="slide-top">
-    <span class="kicker">Partie 1 · Contexte</span>
-    <span class="timing-pill">1 idée = 1 slide</span>
+    <span class="kicker">Partie 1 · Introduction &amp; Contexte</span>
+    <span class="timing-pill">Le constat côté candidat</span>
   </div>
   <div class="slide-body">
-    <h2>Limites des moteurs d'emploi traditionnels</h2>
+    <h2>Pourquoi la recherche d'emploi reste fastidieuse</h2>
+    <div class="card white accent" style="margin-bottom:1rem; padding:1rem 1.4rem;">
+      <p style="font-size:1.05rem; font-weight:500;">
+        « Aujourd'hui, trouver une offre qui correspond vraiment à son profil prend beaucoup de temps : il faut parcourir de nombreux sites et lire des dizaines d'annonces, souvent peu adaptées. »
+      </p>
+    </div>
     <div class="grid-3">
       <div class="card">
-        <h3>1. Recherche lexicale rigide</h3>
-        <p class="muted">Un candidat cherchant « ML » ou « JS » manque les offres mentionnant « Machine Learning » ou « JavaScript » — et inversement, « Java » pollue « JavaScript ».</p>
+        <h3>1. Multiplication des plateformes</h3>
+        <p class="muted">Les offres sont dispersées entre Indeed, LinkedIn, Welcome to the Jungle, HelloWork… avec de nombreux doublons.</p>
       </div>
       <div class="card">
-        <h3>2. Hétérogénéité des documents</h3>
-        <p class="muted">Les CV PDF multi-colonnes sont mal lus par les parseurs naïfs ; les annonces mélangent contexte corporate, avantages et vraies missions.</p>
+        <h3>2. Limites des mots-clés</h3>
+        <p class="muted">Un moteur lexical strict rate les synonymes (« ML » vs « Machine Learning ») et confond les homonymes (« Java » vs « JavaScript »).</p>
       </div>
       <div class="card orange">
-        <h3>3. Opacité &amp; Hallucinations</h3>
-        <p class="muted">Les scores « boîte noire » ou les LLM non contraints inventent des compétences absentes du CV ou de l'offre.</p>
+        <h3>3. Annonces bruitées &amp; opaques</h3>
+        <p class="muted">Longues descriptions corporate noyant les vraies missions, et absence d'explication claire sur l'adéquation avec le CV.</p>
       </div>
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 1 — Contexte</span>
+    <span>Partie 1 — Introduction &amp; Contexte</span>
     <span>Slide 4 / 31</span>
   </div>
 </section>
 
 <!-- SLIDE 5 : PROBLÉMATIQUE -->
-<section class="slide" data-note="Formuler la problématique académique : comment concilier précision sémantique, zéro hallucination et frugalité CPU sans dépendre d'APIs cloud payantes.">
+<section class="slide" data-note="Relier le constat utilisateur (temps perdu, annonces peu adaptées) aux 3 verrous scientifiques et techniques du Master 2 IA : TAL sans hallucination, IR hybride calibré, et exécution locale sur CPU.">
   <div class="slide-top">
     <span class="kicker">Partie 1 · Problématique</span>
     <span class="timing-pill">Verrous scientifiques</span>
@@ -364,12 +369,12 @@
     <div class="card white accent" style="padding:1.8rem 2rem;">
       <p class="kicker" style="margin-bottom:0.8rem;">Problématique Centrale</p>
       <h2 style="font-size:clamp(1.35rem, 2.1vw, 1.85rem); line-height:1.35; margin-bottom:1rem;">
-        Comment concevoir un système de recommandation d'offres d'emploi à la fois <span style="color:var(--jm-accent);">sémantiquement précis</span>, <span style="color:var(--jm-accent);">factuellement explicable (0 hallucination)</span> et <span style="color:var(--jm-accent);">exécutable localement sur CPU</span> ?
+        Comment automatiser l'identification et le classement des offres les plus pertinentes à partir d'un CV, de façon <span style="color:var(--jm-accent);">sémantique</span>, <span style="color:var(--jm-accent);">explicable (0 hallucination)</span> et <span style="color:var(--jm-accent);">exécutable sur CPU</span> ?
       </h2>
       <div class="grid-3" style="margin-top:1rem;">
-        <div class="card"><strong>Verrou TAL</strong><br><span class="muted">Extraire compétences &amp; niveaux sans inventer de termes.</span></div>
-        <div class="card"><strong>Verrou IR</strong><br><span class="muted">Allier rappel sémantique, précision lexicale et calibration du score.</span></div>
-        <div class="card"><strong>Verrou Système</strong><br><span class="muted">Exécuter embeddings, reranker et LLM localement sans GPU dédié.</span></div>
+        <div class="card"><strong>Verrou TAL</strong><br><span class="muted">Lire des CV hétérogènes (multi-colonnes) et extraire des compétences sans jamais en inventer.</span></div>
+        <div class="card"><strong>Verrou IR</strong><br><span class="muted">Allier rappel sémantique, précision lexicale et score d'affinité calibré.</span></div>
+        <div class="card"><strong>Verrou Industrialisation</strong><br><span class="muted">Industrialiser collecte, indexation et inférence locale sans GPU dédié.</span></div>
       </div>
     </div>
   </div>
@@ -379,35 +384,38 @@
   </div>
 </section>
 
-<!-- SLIDE 6 : OBJECTIFS -->
-<section class="slide" data-note="Les 4 objectifs opérationnels réalisés dans le dépôt.">
+<!-- SLIDE 6 : BUT DU PROJET & OBJECTIFS (repris de Soutenance 2) -->
+<section class="slide" data-note="Reprendre l'objectif central formulé dans Soutenance 2 (slide 5) et le décliner en 4 livrables concrets.">
   <div class="slide-top">
-    <span class="kicker">Partie 1 · Objectifs</span>
-    <span class="timing-pill">Cahier des charges</span>
+    <span class="kicker">Partie 1 · But du Projet &amp; Objectifs</span>
+    <span class="timing-pill">Notre réponse technique</span>
   </div>
   <div class="slide-body">
-    <h2>Objectifs techniques et académiques du projet</h2>
+    <h2>Automatiser et fiabiliser le matching CV ↔ Offres</h2>
+    <p class="muted" style="margin-bottom:1rem;">
+      <strong>But du projet :</strong> à partir d'un simple CV, notre application identifie, classe et explique les offres d'emploi les plus pertinentes pour le candidat.
+    </p>
     <div class="grid-2">
       <div class="card accent">
-        <h3>1. Pipeline de données multi-sources</h3>
-        <p class="muted">Collecter en continu sur 4 plateformes (Indeed, LinkedIn, WTTJ, HelloWork) sur 8 secteurs, dédupliquer et normaliser sans bruit RH.</p>
+        <h3>1. Collecte &amp; Nettoyage multi-sources</h3>
+        <p class="muted">Agréger 4 plateformes (Indeed, LinkedIn, WTTJ, HelloWork) sur 8 secteurs, dédupliquer par MD5 et isoler les missions.</p>
       </div>
       <div class="card accent">
         <h3>2. Symétrie canonique CV / Offres</h3>
-        <p class="muted">Représenter le profil candidat et chaque annonce selon le même gabarit structuré et les mêmes échelles (Bac+X, années d'expérience).</p>
+        <p class="muted">Structurer le CV (Docling + LLM verbatim) et chaque offre (GLiNER) selon le même gabarit et les mêmes échelles.</p>
       </div>
       <div class="card accent">
         <h3>3. Matching hybride + Reranking calibré</h3>
-        <p class="muted">Fusionner recherche dense (Nomic 768d) et BM25 via RRF, reclasser par Cross-Encoder et calibrer un score final interprétable (0–100).</p>
+        <p class="muted">Fusionner Dense (Nomic 768d) et BM25 (RRF), reclasser par Cross-Encoder et calibrer un score d'affinité (0–100).</p>
       </div>
       <div class="card accent">
         <h3>4. Explicabilité vérifiée &amp; Déploiement</h3>
-        <p class="muted">Valider chaque phrase générée par le LLM contre les faits extraits (LangGraph) et servir l'ensemble via Flask + Streamlit sur Azure.</p>
+        <p class="muted">Valider chaque justification via LangGraph (0 compétence inventée) et déployer l'interface JobMatch sur Azure.</p>
       </div>
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 1 — Objectifs</span>
+    <span>Partie 1 — But du projet &amp; Objectifs</span>
     <span>Slide 6 / 31</span>
   </div>
 </section>
@@ -1135,33 +1143,35 @@
 </section>
 
 <!-- SLIDE 29 : PARTIE 7 — IMPRESSIONS PERSONNELLES -->
-<section class="slide" data-note="Laisser chaque membre (ou le porte-parole) partager un retour concret sur un défi vécu : optimisation CPU/Windows MAX_PATH, anti-hallucination, scraping multi-sources, interface et intégration.">
+<section class="slide" data-note="Retours d'expérience individuels et répartition réelle des contributions (Soutenance 2, slides 19 & 28).">
   <div class="slide-top">
     <span class="kicker">Partie 7 · Retours d'expérience</span>
     <span class="timing-pill">Bilan humain &amp; technique</span>
   </div>
   <div class="slide-body">
-    <h2>Nos impressions personnelles</h2>
+    <h2>Nos impressions personnelles &amp; contributions</h2>
     <div class="grid-5">
       <div class="card accent" style="padding:0.9rem;">
         <h3 style="font-size:0.92rem;">Steve</h3>
-        <p class="muted" style="font-size:0.8rem;">Passage de la théorie RAG à la réalité CPU : FastEmbed ONNX, normalisation cascade et déploiement Azure.</p>
+        <p style="font-size:0.78rem; font-style:italic; color:var(--jm-accent); margin-bottom:0.35rem;">« Excellent projet et très bonne équipe »</p>
+        <p class="muted" style="font-size:0.78rem;">Phases 0 &amp; 1 : chaîne de données, FastEmbed ONNX, normalisation &amp; Azure.</p>
       </div>
       <div class="card accent" style="padding:0.9rem;">
         <h3 style="font-size:0.92rem;">Adrien</h3>
-        <p class="muted" style="font-size:0.8rem;">Rigueur du retrieval hybride, calibration des logits du cross-encoder et orchestration LangGraph.</p>
+        <p class="muted" style="font-size:0.8rem;">Phases 0 &amp; 1 : scraping multi-sources, nettoyage, extraction GLiNER et indexation vectorielle.</p>
       </div>
       <div class="card accent" style="padding:0.9rem;">
         <h3 style="font-size:0.92rem;">Rania</h3>
-        <p class="muted" style="font-size:0.8rem;">Défis de la qualité des données réelles (déduplication, séparation missions/profil) et évaluation.</p>
+        <p class="muted" style="font-size:0.8rem;">Phases 2 &amp; 3 : graphe LangGraph, retrieval hybride, cross-encoder, explicabilité et correctifs qualité.</p>
       </div>
       <div class="card accent" style="padding:0.9rem;">
         <h3 style="font-size:0.92rem;">Ibtissam</h3>
-        <p class="muted" style="font-size:0.8rem;">Extraction multi-secteurs sans hallucination avec GLiNER et alignement des compétences CV/offres.</p>
+        <p style="font-size:0.78rem; font-style:italic; color:var(--jm-accent); margin-bottom:0.35rem;">« Rend la recherche plus ciblée et personnalisée »</p>
+        <p class="muted" style="font-size:0.78rem;">Lettre de motivation FR/EN, débogage du site et tests.</p>
       </div>
       <div class="card accent" style="padding:0.9rem;">
         <h3 style="font-size:0.92rem;">Caroline</h3>
-        <p class="muted" style="font-size:0.8rem;">Conception de l'expérience utilisateur, transparence du score d'affinité et tests de bout en bout.</p>
+        <p class="muted" style="font-size:0.8rem;">Phase finale : débogage, amélioration de l'interface Streamlit et tests de fiabilité.</p>
       </div>
     </div>
     <div class="card" style="margin-top:1rem;">
@@ -1229,7 +1239,8 @@
         </p>
       </div>
     </div>
-    <p class="muted" style="margin-top:1.2rem; font-size:0.9rem;">
+    <p class="muted" style="margin-top:1rem; font-size:0.86rem;">
+      <strong>Dépôt GitHub :</strong> <code>https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-</code><br>
       <strong>Équipe Master 2 IA — Université Paris 8 :</strong> ANTON NELCON Steve · LIMACHE Adrien · MOULAI HACENE Rania · ZAID Ibtissam · ZHENG Caroline
     </p>
   </div>
