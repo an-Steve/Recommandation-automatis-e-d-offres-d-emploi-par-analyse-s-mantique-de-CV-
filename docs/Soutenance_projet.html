@@ -270,7 +270,7 @@
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Master 2 IA, Université Paris 8</span>
-    <span>Slide 1 / 31</span>
+    <span>Slide 1 / 32</span>
   </div>
 </section>
 
@@ -303,7 +303,7 @@
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Sommaire</span>
-    <span>Slide 2 / 31</span>
+    <span>Slide 2 / 32</span>
   </div>
 </section>
 
@@ -321,7 +321,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Cadrage du projet</span>
-    <span>Slide 3 / 31</span>
+    <span>Slide 3 / 32</span>
   </div>
 </section>
 
@@ -355,7 +355,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Introduction &amp; Contexte</span>
-    <span>Slide 4 / 31</span>
+    <span>Slide 4 / 32</span>
   </div>
 </section>
 
@@ -380,7 +380,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Problématique</span>
-    <span>Slide 5 / 31</span>
+    <span>Slide 5 / 32</span>
   </div>
 </section>
 
@@ -416,7 +416,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — But du projet &amp; Objectifs</span>
-    <span>Slide 6 / 31</span>
+    <span>Slide 6 / 32</span>
   </div>
 </section>
 
@@ -434,11 +434,69 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Ingénierie des données</span>
-    <span>Slide 7 / 31</span>
+    <span>Slide 7 / 32</span>
   </div>
 </section>
 
-<!-- SLIDE 8 : COLLECTE MULTI-SOURCES & 8 SECTEURS -->
+<!-- SLIDE 8 : SCHÉMA DES 4 PHASES DU PROJET (inspiré de Soutenance-2.pdf p.8-9) -->
+<section class="slide" data-note="Vue d'ensemble des 4 phases du projet (reprise et structurée depuis votre schéma initial) : Phase 1 collecte & enrichissement des offres, Phase 2 parsing CV & orchestration LangGraph en parallèle, Phase 3 moteur de matching hybride, Phase 4 interface Streamlit, déploiement Azure & évaluation.">
+  <div class="slide-top">
+    <span class="kicker">Partie 2 · Vue d'ensemble</span>
+    <span class="timing-pill">Les 4 phases du projet</span>
+  </div>
+  <div class="slide-body">
+    <h2>Architecture par phases du projet</h2>
+    <div class="card white" style="padding:1rem 1.2rem;">
+      <svg viewBox="0 0 960 300" width="100%" height="275" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter, sans-serif;">
+        <defs>
+          <marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F6F54"/>
+          </marker>
+        </defs>
+
+        <!-- Phase 1 -->
+        <rect x="300" y="10" width="360" height="62" rx="10" fill="#1F6F54"/>
+        <text x="480" y="34" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Phase 1 — Scraping &amp; Enrichissement des offres</text>
+        <text x="480" y="55" text-anchor="middle" font-size="11.5" fill="#DDF3EA">Indeed · LinkedIn · WTTJ · HelloWork → MD5 · spaCy · GLiNER · ChromaDB</text>
+
+        <!-- Branches vers Phase 2 -->
+        <path d="M 480 72 L 480 92 L 245 92 L 245 108" fill="none" stroke="#1F6F54" stroke-width="2" marker-end="url(#arr4)"/>
+        <path d="M 480 92 L 715 92 L 715 108" fill="none" stroke="#1F6F54" stroke-width="2" marker-end="url(#arr4)"/>
+
+        <!-- Phase 2A : Parsing CV -->
+        <rect x="65" y="110" width="360" height="64" rx="10" fill="#F6F6F4" stroke="#1F6F54" stroke-width="2"/>
+        <text x="245" y="135" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1F6F54">Phase 2 — Parsing des CV</text>
+        <text x="245" y="156" text-anchor="middle" font-size="11.5" fill="#1A1A1A">Docling (PDF/DOCX → Markdown) + LLM structuré (JSON)</text>
+
+        <!-- Phase 2B : LangGraph -->
+        <rect x="535" y="110" width="360" height="64" rx="10" fill="#F6F6F4" stroke="#1F6F54" stroke-width="2"/>
+        <text x="715" y="135" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1F6F54">Phase 2 — Orchestration LangGraph</text>
+        <text x="715" y="156" text-anchor="middle" font-size="11.5" fill="#1A1A1A">Graphe d'étapes, conditions (widen) &amp; validation anti-hallucination</text>
+
+        <!-- Convergence vers Phase 3 -->
+        <path d="M 245 174 L 245 194 L 480 194 L 480 208" fill="none" stroke="#1F6F54" stroke-width="2" marker-end="url(#arr4)"/>
+        <path d="M 715 174 L 715 194 L 480 194" fill="none" stroke="#1F6F54" stroke-width="2"/>
+
+        <!-- Phase 3 : Matching -->
+        <rect x="210" y="210" width="540" height="42" rx="10" fill="#FFF7EE" stroke="#B5651D" stroke-width="2"/>
+        <text x="480" y="236" text-anchor="middle" font-size="13" font-weight="700" fill="#B5651D">Phase 3 — Matching : Hybride (Dense + BM25) · Cross-Encoder · Score &amp; Explication</text>
+
+        <!-- Fleche vers Phase 4 -->
+        <line x1="480" y1="252" x2="480" y2="264" stroke="#1F6F54" stroke-width="2" marker-end="url(#arr4)"/>
+
+        <!-- Phase 4 : UI & Déploiement -->
+        <rect x="210" y="266" width="540" height="32" rx="8" fill="#1A1A1A"/>
+        <text x="480" y="287" text-anchor="middle" font-size="12.5" font-weight="600" fill="#FFFFFF">Phase 4 — Interface Streamlit (JobMatch) · API Flask Async · Déploiement Azure &amp; Évaluation</text>
+      </svg>
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Partie 2 — Les 4 phases du projet</span>
+    <span>Slide 8 / 32</span>
+  </div>
+</section>
+
+<!-- SLIDE 9 : COLLECTE MULTI-SOURCES & 8 SECTEURS -->
 <section class="slide" data-note="Expliquer l'abandon d'Adzuna (descriptions tronquées à 400 caractères) au profit de 4 sources complémentaires : JobSpy (Indeed, LinkedIn), WTTJ (API Algolia) et HelloWork (JSON-LD JobPosting). Couverture de 8 secteurs.">
   <div class="slide-top">
     <span class="kicker">Partie 2 · Collecte</span>
@@ -474,7 +532,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Collecte multi-sources</span>
-    <span>Slide 8 / 31</span>
+    <span>Slide 9 / 32</span>
   </div>
 </section>
 
@@ -492,7 +550,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Données vérifiées : 829 offres en base PostgreSQL</span>
-    <span>Slide 9 / 31</span>
+    <span>Slide 10 / 32</span>
   </div>
 </section>
 
@@ -528,7 +586,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Déduplication &amp; Normalisation</span>
-    <span>Slide 10 / 31</span>
+    <span>Slide 11 / 32</span>
   </div>
 </section>
 
@@ -564,7 +622,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Enrichissement GLiNER &amp; Heuristiques</span>
-    <span>Slide 11 / 31</span>
+    <span>Slide 12 / 32</span>
   </div>
 </section>
 
@@ -582,7 +640,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Cœur IA &amp; Retrieval</span>
-    <span>Slide 12 / 31</span>
+    <span>Slide 13 / 32</span>
   </div>
 </section>
 
@@ -616,7 +674,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Parsing &amp; Extraction de profil</span>
-    <span>Slide 13 / 31</span>
+    <span>Slide 14 / 32</span>
   </div>
 </section>
 
@@ -652,7 +710,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Alignement sémantique CV / Offre</span>
-    <span>Slide 14 / 31</span>
+    <span>Slide 15 / 32</span>
   </div>
 </section>
 
@@ -684,7 +742,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Retrieval Hybride</span>
-    <span>Slide 15 / 31</span>
+    <span>Slide 16 / 32</span>
   </div>
 </section>
 
@@ -721,7 +779,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Reranking &amp; Scoring calibré</span>
-    <span>Slide 16 / 31</span>
+    <span>Slide 17 / 32</span>
   </div>
 </section>
 
@@ -795,7 +853,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Graphe LangGraph</span>
-    <span>Slide 17 / 31</span>
+    <span>Slide 18 / 32</span>
   </div>
 </section>
 
@@ -813,7 +871,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Architecture &amp; Infrastructure</span>
-    <span>Slide 18 / 31</span>
+    <span>Slide 19 / 32</span>
   </div>
 </section>
 
@@ -887,7 +945,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Architecture 4 couches</span>
-    <span>Slide 19 / 31</span>
+    <span>Slide 20 / 32</span>
   </div>
 </section>
 
@@ -930,7 +988,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Schéma relationnel &amp; vectoriel</span>
-    <span>Slide 20 / 31</span>
+    <span>Slide 21 / 32</span>
   </div>
 </section>
 
@@ -964,7 +1022,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Ingénierie de performance</span>
-    <span>Slide 21 / 31</span>
+    <span>Slide 22 / 32</span>
   </div>
 </section>
 
@@ -982,7 +1040,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Ergonomie &amp; Démonstration</span>
-    <span>Slide 22 / 31</span>
+    <span>Slide 23 / 32</span>
   </div>
 </section>
 
@@ -1024,7 +1082,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Ergonomie JobMatch</span>
-    <span>Slide 23 / 31</span>
+    <span>Slide 24 / 32</span>
   </div>
 </section>
 
@@ -1061,7 +1119,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Scénario de démo</span>
-    <span>Slide 24 / 31</span>
+    <span>Slide 25 / 32</span>
   </div>
 </section>
 
@@ -1079,7 +1137,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Évaluation scientifique</span>
-    <span>Slide 25 / 31</span>
+    <span>Slide 26 / 32</span>
   </div>
 </section>
 
@@ -1097,7 +1155,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Audit : 16 URLs testées (50.0% actives, latence moyenne 282.89 ms)</span>
-    <span>Slide 26 / 31</span>
+    <span>Slide 27 / 32</span>
   </div>
 </section>
 
@@ -1115,7 +1173,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Précision Top-3 &amp; Top-5 : 100.0% | MRR : 0.812</span>
-    <span>Slide 27 / 31</span>
+    <span>Slide 28 / 32</span>
   </div>
 </section>
 
@@ -1138,7 +1196,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Benchmarks CPU &amp; Tests</span>
-    <span>Slide 28 / 31</span>
+    <span>Slide 29 / 32</span>
   </div>
 </section>
 
@@ -1180,7 +1238,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 7 — Impressions de l'équipe</span>
-    <span>Slide 29 / 31</span>
+    <span>Slide 30 / 32</span>
   </div>
 </section>
 
@@ -1213,7 +1271,7 @@
   </div>
   <div class="slide-footer">
     <span>Conclusion &amp; Perspectives</span>
-    <span>Slide 30 / 31</span>
+    <span>Slide 31 / 32</span>
   </div>
 </section>
 
@@ -1246,7 +1304,7 @@
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Fin de la présentation</span>
-    <span>Slide 31 / 31</span>
+    <span>Slide 32 / 32</span>
   </div>
 </section>
 
