@@ -168,6 +168,19 @@
     border-radius: 8px; padding: 0.9rem 1.2rem;
     font-family: var(--font-mono); font-size: 0.94rem; color: var(--jm-text);
   }
+  pre.code-block {
+    background: #14171A; color: #E6EDF3;
+    font-family: var(--font-mono); font-size: 0.72rem; line-height: 1.42;
+    padding: 0.85rem 1rem; border-radius: 8px;
+    border: 1px solid #2A3038; border-left: 4px solid var(--jm-accent-light);
+    overflow: hidden; white-space: pre-wrap; word-break: break-word;
+    margin-top: 0.5rem;
+  }
+  .code-kw { color: #FF7B72; font-weight: 500; }
+  .code-fn { color: #D2A8FF; }
+  .code-str { color: #A5D6FF; }
+  .code-cm { color: #8B949E; font-style: italic; }
+  .code-num { color: #79C0FF; }
 
   table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
   th {
@@ -270,7 +283,7 @@
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Master 2 IA, Université Paris 8</span>
-    <span>Slide 1 / 36</span>
+    <span>Slide 1 / 39</span>
   </div>
 </section>
 
@@ -295,15 +308,15 @@
         <ul class="clean">
           <li><strong>5. Interface Utilisateur &amp; Démonstration</strong></li>
           <li><strong>6. Évaluation, Benchmarks &amp; Résultats</strong></li>
-          <li><strong>7. Impressions Personnelles de l'Équipe</strong></li>
-          <li><strong>Conclusion &amp; Perspectives</strong></li>
+          <li><strong>7. Extraits de Code Clés</strong></li>
+          <li><strong>8. Impressions Personnelles &amp; Conclusion</strong></li>
         </ul>
       </div>
     </div>
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Sommaire</span>
-    <span>Slide 2 / 36</span>
+    <span>Slide 2 / 39</span>
   </div>
 </section>
 
@@ -321,7 +334,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Cadrage du projet</span>
-    <span>Slide 3 / 36</span>
+    <span>Slide 3 / 39</span>
   </div>
 </section>
 
@@ -355,7 +368,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Introduction &amp; Contexte</span>
-    <span>Slide 4 / 36</span>
+    <span>Slide 4 / 39</span>
   </div>
 </section>
 
@@ -380,7 +393,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Problématique</span>
-    <span>Slide 5 / 36</span>
+    <span>Slide 5 / 39</span>
   </div>
 </section>
 
@@ -416,7 +429,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — But du projet &amp; Objectifs</span>
-    <span>Slide 6 / 36</span>
+    <span>Slide 6 / 39</span>
   </div>
 </section>
 
@@ -434,7 +447,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Ingénierie des données</span>
-    <span>Slide 7 / 36</span>
+    <span>Slide 7 / 39</span>
   </div>
 </section>
 
@@ -492,7 +505,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Les 4 phases du projet</span>
-    <span>Slide 8 / 36</span>
+    <span>Slide 8 / 39</span>
   </div>
 </section>
 
@@ -544,7 +557,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Collecte multi-sources</span>
-    <span>Slide 9 / 36</span>
+    <span>Slide 9 / 39</span>
   </div>
 </section>
 
@@ -562,7 +575,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Données vérifiées : 829 offres en base PostgreSQL</span>
-    <span>Slide 10 / 36</span>
+    <span>Slide 10 / 39</span>
   </div>
 </section>
 
@@ -598,7 +611,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Déduplication &amp; Normalisation</span>
-    <span>Slide 11 / 36</span>
+    <span>Slide 11 / 39</span>
   </div>
 </section>
 
@@ -634,7 +647,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Enrichissement GLiNER &amp; Heuristiques</span>
-    <span>Slide 12 / 36</span>
+    <span>Slide 12 / 39</span>
   </div>
 </section>
 
@@ -652,7 +665,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Cœur IA &amp; Retrieval</span>
-    <span>Slide 13 / 36</span>
+    <span>Slide 13 / 39</span>
   </div>
 </section>
 
@@ -686,7 +699,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Parsing &amp; Extraction de profil</span>
-    <span>Slide 14 / 36</span>
+    <span>Slide 14 / 39</span>
   </div>
 </section>
 
@@ -722,7 +735,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Alignement sémantique CV / Offre</span>
-    <span>Slide 15 / 36</span>
+    <span>Slide 15 / 39</span>
   </div>
 </section>
 
@@ -754,7 +767,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Retrieval Hybride</span>
-    <span>Slide 16 / 36</span>
+    <span>Slide 16 / 39</span>
   </div>
 </section>
 
@@ -791,7 +804,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Reranking &amp; Scoring calibré</span>
-    <span>Slide 17 / 36</span>
+    <span>Slide 17 / 39</span>
   </div>
 </section>
 
@@ -865,7 +878,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Graphe LangGraph</span>
-    <span>Slide 18 / 36</span>
+    <span>Slide 18 / 39</span>
   </div>
 </section>
 
@@ -883,7 +896,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Architecture &amp; Infrastructure</span>
-    <span>Slide 19 / 36</span>
+    <span>Slide 19 / 39</span>
   </div>
 </section>
 
@@ -957,7 +970,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Architecture 4 couches</span>
-    <span>Slide 20 / 36</span>
+    <span>Slide 20 / 39</span>
   </div>
 </section>
 
@@ -1000,7 +1013,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Schéma relationnel &amp; vectoriel</span>
-    <span>Slide 21 / 36</span>
+    <span>Slide 21 / 39</span>
   </div>
 </section>
 
@@ -1034,7 +1047,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Ingénierie de performance</span>
-    <span>Slide 22 / 36</span>
+    <span>Slide 22 / 39</span>
   </div>
 </section>
 
@@ -1052,7 +1065,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Ergonomie &amp; Démonstration</span>
-    <span>Slide 23 / 36</span>
+    <span>Slide 23 / 39</span>
   </div>
 </section>
 
@@ -1094,7 +1107,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Ergonomie JobMatch</span>
-    <span>Slide 24 / 36</span>
+    <span>Slide 24 / 39</span>
   </div>
 </section>
 
@@ -1123,7 +1136,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Captures d'écran (Recommandations)</span>
-    <span>Slide 25 / 36</span>
+    <span>Slide 25 / 39</span>
   </div>
 </section>
 
@@ -1148,7 +1161,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Captures d'écran (Offres &amp; Mise à jour)</span>
-    <span>Slide 26 / 36</span>
+    <span>Slide 26 / 39</span>
   </div>
 </section>
 
@@ -1185,7 +1198,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Scénario de démo</span>
-    <span>Slide 27 / 36</span>
+    <span>Slide 27 / 39</span>
   </div>
 </section>
 
@@ -1203,7 +1216,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Évaluation scientifique</span>
-    <span>Slide 28 / 36</span>
+    <span>Slide 28 / 39</span>
   </div>
 </section>
 
@@ -1221,7 +1234,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Audit : 16 URLs testées (50.0% actives, latence moyenne 282.89 ms)</span>
-    <span>Slide 29 / 36</span>
+    <span>Slide 29 / 39</span>
   </div>
 </section>
 
@@ -1239,7 +1252,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Précision Top-3 &amp; Top-5 : 100.0% | MRR : 0.812</span>
-    <span>Slide 30 / 36</span>
+    <span>Slide 30 / 39</span>
   </div>
 </section>
 
@@ -1262,14 +1275,118 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Benchmarks CPU &amp; Tests</span>
-    <span>Slide 31 / 36</span>
+    <span>Slide 31 / 39</span>
   </div>
 </section>
 
-<!-- SLIDE 32 : PARTIE 7 COVER — NOS IMPRESSIONS PERSONNELLES -->
-<section class="slide section-cover" data-note="Transition vers nos impressions personnelles et le bilan humain de l'équipe.">
+<!-- SLIDE 32 : PARTIE 7 COVER — EXTRAITS DE CODE -->
+<section class="slide section-cover" data-note="Transition vers la Partie 7 : présentation de 4 extraits de code représentatifs de notre architecture (déduplication MD5, extraction GLiNER, fusion RRF et graphe LangGraph).">
   <div class="slide-top">
     <span class="kicker">Partie 7</span>
+    <span class="timing-pill">Au cœur de l'implémentation</span>
+  </div>
+  <div class="slide-body">
+    <h1 style="font-size:clamp(2.2rem, 3.8vw, 3.2rem);">Extraits de Code Clés</h1>
+    <p style="margin-top:0.8rem; max-width:72%; font-size:1.1rem;">
+      Quatre briques Python représentatives de notre approche : rigueur déterministe sur les données et orchestration IA vérifiable.
+    </p>
+  </div>
+  <div class="slide-footer">
+    <span>Partie 7 — Extraits de code clés</span>
+    <span>Slide 32 / 39</span>
+  </div>
+</section>
+
+<!-- SLIDE 33 : CODE CLÉ 1/2 — DONNÉES & EXTRACTION -->
+<section class="slide" data-note="Extraits réels de src/pipeline/deduplication.py (hash MD5 déterministe sans date) et src/parsers/gliner_extractor.py (extraction Zero-Shot avec coupure propre sur limite de mot).">
+  <div class="slide-top">
+    <span class="kicker">Partie 7 · Données &amp; Extraction</span>
+    <span class="timing-pill">deduplication.py &amp; gliner_extractor.py</span>
+  </div>
+  <div class="slide-body">
+    <h2>Code Clé (1/2) — Déduplication MD5 &amp; Extraction GLiNER</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3><code>src/pipeline/deduplication.py</code></h3>
+        <pre class="code-block"><span class="code-kw">def</span> <span class="code-fn">compute_job_hash</span>(company, poste, location,
+                     source=<span class="code-str">""</span>, description=<span class="code-str">""</span>) -> str:
+    raw = <span class="code-str">f"</span>{clean_text_for_hash(company)}<span class="code-str">_</span>{clean_text_for_hash(poste)}<span class="code-str">_</span>{clean_text_for_hash(location)}<span class="code-str">"</span>
+    norm_src = clean_text_for_hash(source)
+    fp = clean_text_for_hash(description)[:FINGERPRINT_CHARS]
+    <span class="code-kw">if</span> norm_src <span class="code-kw">or</span> fp:
+        raw += <span class="code-str">f"_</span>{norm_src}<span class="code-str">_</span>{fp}<span class="code-str">"</span>
+    <span class="code-cm"># Date exclue : évite les faux doublons quotidiens</span>
+    md5 = hashlib.md5(raw.encode(<span class="code-str">"utf-8"</span>)).hexdigest()[:<span class="code-num">12</span>]
+    <span class="code-kw">return</span> <span class="code-str">f"job_</span>{md5}<span class="code-str">"</span></pre>
+      </div>
+      <div class="card">
+        <h3><code>src/parsers/gliner_extractor.py</code></h3>
+        <pre class="code-block">labels = self.SECTOR_ONTOLOGY.get(clean_secteur, self.GENERIC_LABELS)
+snippet = text.strip()
+<span class="code-kw">if</span> len(snippet) > max_chars:
+    cut = snippet[:max_chars]
+    <span class="code-kw">if not</span> snippet[max_chars].isspace() <span class="code-kw">and</span> len(cut.split()) > <span class="code-num">1</span>:
+        cut = cut.rsplit(<span class="code-kw">None</span>, <span class="code-num">1</span>)[<span class="code-num">0</span>]
+    snippet = cut
+
+<span class="code-cm"># Extraction Zero-Shot span-based (0 hallucination)</span>
+entities = self.model.predict_entities(
+    snippet, labels, threshold=threshold
+)</pre>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Partie 7 — Extraits de code (Collecte &amp; Enrichissement)</span>
+    <span>Slide 33 / 39</span>
+  </div>
+</section>
+
+<!-- SLIDE 34 : CODE CLÉ 2/2 — MOTEUR IA & LANGGRAPH -->
+<section class="slide" data-note="Extraits réels de src/retrieval/hybrid_retriever.py (fusion RRF pondérée Dense alpha=0.65 + BM25) et src/agents/recommend_graph.py (graphe LangGraph avec nœud validate anti-hallucination).">
+  <div class="slide-top">
+    <span class="kicker">Partie 7 · Moteur IA &amp; Orchestration</span>
+    <span class="timing-pill">hybrid_retriever.py &amp; recommend_graph.py</span>
+  </div>
+  <div class="slide-body">
+    <h2>Code Clé (2/2) — Fusion Hybride RRF &amp; Graphe LangGraph</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3><code>src/retrieval/hybrid_retriever.py</code></h3>
+        <pre class="code-block"><span class="code-cm"># Fusion RRF : alpha=0.65 (Dense) / 0.35 (BM25), k=60</span>
+fused: Dict[str, float] = {}
+<span class="code-kw">for</span> rank, job_id <span class="code-kw">in</span> enumerate(dense_hits, start=<span class="code-num">1</span>):
+    fused[job_id] = fused.get(job_id, <span class="code-num">0.0</span>) + self.alpha / (RRF_K + rank)
+<span class="code-kw">for</span> rank, job_id <span class="code-kw">in</span> enumerate(bm25_hits, start=<span class="code-num">1</span>):
+    fused[job_id] = fused.get(job_id, <span class="code-num">0.0</span>) + (<span class="code-num">1</span> - self.alpha) / (RRF_K + rank)
+
+best_ids = sorted(fused, key=fused.get, reverse=<span class="code-kw">True</span>)[:top_k]</pre>
+      </div>
+      <div class="card">
+        <h3><code>src/agents/recommend_graph.py</code></h3>
+        <pre class="code-block">g = StateGraph(GraphState)
+<span class="code-kw">for</span> name, fn <span class="code-kw">in</span> [(<span class="code-str">"parse"</span>, self._parse), (<span class="code-str">"extract"</span>, self._extract),
+                 (<span class="code-str">"retrieve"</span>, self._retrieve), (<span class="code-str">"widen"</span>, self._widen),
+                 (<span class="code-str">"rerank"</span>, self._rerank), (<span class="code-str">"explain"</span>, self._explain),
+                 (<span class="code-str">"validate"</span>, self._validate)]:
+    g.add_node(name, fn)
+g.add_conditional_edges(<span class="code-str">"retrieve"</span>, self._after_retrieve,
+    {<span class="code-str">"widen"</span>: <span class="code-str">"widen"</span>, <span class="code-str">"rerank"</span>: <span class="code-str">"rerank"</span>, END: END})
+g.add_edge(<span class="code-str">"rerank"</span>, <span class="code-str">"explain"</span>)
+g.add_edge(<span class="code-str">"explain"</span>, <span class="code-str">"validate"</span>)</pre>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Partie 7 — Extraits de code (Retrieval &amp; LangGraph)</span>
+    <span>Slide 34 / 39</span>
+  </div>
+</section>
+
+<!-- SLIDE 35 : PARTIE 8 COVER — NOS IMPRESSIONS PERSONNELLES -->
+<section class="slide section-cover" data-note="Transition vers nos impressions personnelles et le bilan humain de l'équipe.">
+  <div class="slide-top">
+    <span class="kicker">Partie 8</span>
     <span class="timing-pill">Bilan humain &amp; technique</span>
   </div>
   <div class="slide-body">
@@ -1279,15 +1396,15 @@
     </p>
   </div>
   <div class="slide-footer">
-    <span>Partie 7 — Nos impressions personnelles</span>
-    <span>Slide 32 / 36</span>
+    <span>Partie 8 — Nos impressions personnelles</span>
+    <span>Slide 35 / 39</span>
   </div>
 </section>
 
-<!-- SLIDE 29 : PARTIE 7 — IMPRESSIONS PERSONNELLES -->
+<!-- SLIDE 36 : PARTIE 8 — IMPRESSIONS PERSONNELLES -->
 <section class="slide" data-note="Retours d'expérience individuels et répartition réelle des contributions (Soutenance 2, slides 19 & 28).">
   <div class="slide-top">
-    <span class="kicker">Partie 7 · Retours d'expérience</span>
+    <span class="kicker">Partie 8 · Retours d'expérience</span>
     <span class="timing-pill">Bilan humain &amp; technique</span>
   </div>
   <div class="slide-body">
@@ -1321,8 +1438,8 @@
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 7 — Impressions de l'équipe</span>
-    <span>Slide 33 / 36</span>
+    <span>Partie 8 — Impressions de l'équipe</span>
+    <span>Slide 36 / 39</span>
   </div>
 </section>
 
@@ -1340,7 +1457,7 @@
   </div>
   <div class="slide-footer">
     <span>Conclusion &amp; Perspectives</span>
-    <span>Slide 34 / 36</span>
+    <span>Slide 37 / 39</span>
   </div>
 </section>
 
@@ -1373,7 +1490,7 @@
   </div>
   <div class="slide-footer">
     <span>Conclusion &amp; Perspectives</span>
-    <span>Slide 35 / 36</span>
+    <span>Slide 38 / 39</span>
   </div>
 </section>
 
@@ -1414,7 +1531,7 @@
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Fin de la soutenance</span>
-    <span>Slide 36 / 36</span>
+    <span>Slide 39 / 39</span>
   </div>
 </section>
 
@@ -1424,7 +1541,7 @@
 
 <div class="controls">
   <button onclick="prevSlide()" title="Précédent (←)">◀</button>
-  <span id="counter">1 / 36</span>
+  <span id="counter">1 / 39</span>
   <button onclick="nextSlide()" title="Suivant (→)">▶</button>
   <button onclick="toggleNotes()" title="Notes orateur (N)">Notes</button>
   <button onclick="toggleFullscreen()" title="Plein écran (F)">⛶</button>
