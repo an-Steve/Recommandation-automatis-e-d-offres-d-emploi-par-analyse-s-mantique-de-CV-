@@ -1,0 +1,14 @@
+{$DOMAIN_NAME::80} {
+    encode zstd gzip
+
+    request_body {
+        max_size 20MB
+    }
+
+    reverse_proxy frontend:8080 {
+        transport http {
+            read_timeout 600s
+            write_timeout 600s
+        }
+    }
+}

@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     EXTRACTION_MODEL_NAME: str = "urchade/gliner_multi-v2.1"  # GLiNER Zero-Shot ONNX
     EXPLANATION_MODEL_NAME: str = "Qwen/Qwen2.5-0.5B-Instruct"  # SLM Qwen local
     COVER_LETTER_MODEL_NAME: str = "Qwen/Qwen2.5-0.5B-Instruct"  # SLM Qwen local (lettres de motivation)
-    RERANKER_MODEL_NAME: str = "ms-marco-TinyBERT-L-2-v2"  # FlashRank ONNX C++
+    RERANKER_MODEL_NAME: str = "BAAI/bge-reranker-v2-m3"  # Cross-Encoder multilingue FR/EN (CPU & GPU)
     LLM_EXTRACTION_MODEL: str = "urchade/gliner_multi-v2.1"
     LLM_EXPLANATION_MODEL: str = "Qwen/Qwen2.5-0.5B-Instruct"
     CV_UPLOAD_MAX_MB: int = 10
@@ -39,7 +39,7 @@ class Settings(BaseSettings):
 
     # Paramètres d'orchestration LangGraph & Recommandations
     RECOMMEND_USE_GRAPH: bool = True
-    RERANK_POOL: int = 20
+    RERANK_POOL: int = 60
     PROFILE_CACHE_ENABLED: bool = True
     PRELOAD_MODELS: bool = False
 

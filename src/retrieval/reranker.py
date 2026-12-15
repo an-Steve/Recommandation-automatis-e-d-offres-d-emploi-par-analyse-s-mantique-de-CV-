@@ -61,22 +61,15 @@ def build_rerank_query(profile: CandidateProfile) -> str:
 class Reranker:
     """Reclasse des offres par pertinence vis-à-vis d'un profil avec FlashRank (ONNX léger) ou un cross-encoder."""
 
-    def __init__(self, model=None, model_name: Optional[str] = None, max_length: Optional[int] = None, use_flashrank: bool = True):
+    def __init__(self, model=None, model_name: Optional[str] = None, max_length: Optional[int] = None, use_flashrank: bool = False):
         self._model = model          # injectable (tests) ; sinon chargé à la demande
         self._model_name = model_name
         self._max_length = max_length  # None = 1024 sur GPU, 512 sur CPU
-        # Sur GPU (RTX 4060 / gpu_mid+), on privilégie le Cross-Encoder multilingue BGE-v2-m3 (FR/EN)
-        try:
-            from src.utils.hardware_profiler import get_hardware_profile
-            hw = get_hardware_profile()
-            if hw.device == "cuda" and hw.tier in ("gpu_mid", "gpu_high"):
-                self._use_flashrank = False
-                if not self._model_name:
-                    self._model_name = "BAAI/bge-reranker-v2-m3"
-            else:
-                self._use_flashrank = use_flashrank
-        except Exception:
-            self._use_flashrank = use_flashrank
+        # Cross-Encoder multilingue BGE-v2-m3 (FR/EN) utilisé par défaut sur GPU ET sur CPU
+        # pour éviter les faux scores du modèle FlashRank anglophone sur les CV/offres en français.
+        self._use_flashrank = use_flashrank
+        if not self._use_flashrank and not self._model_name:
+            self._model_name = "BAAI/bge-reranker-v2-m3"
         self._flashrank_client = None
 
     @property
@@ -85,8 +78,11 @@ class Reranker:
             from sentence_transformers import CrossEncoder
             from src.config import settings
 
+            import torch
             from src.utils.hardware_profiler import get_hardware_profile
             hw = get_hardware_profile()
+            if hw.device == "cpu":
+                torch.set_num_threads(max(1, hw.cpu_cores))
             name = self._model_name or settings.RERANKER_MODEL_NAME
             max_length = self._max_length or (MAX_LENGTH_GPU if hw.device == "cuda" else MAX_LENGTH_CPU)
             logger.info(f"⏳ Chargement du reranker {name} ({hw.device}, dtype={hw.torch_dtype_name}, max_length={max_length})...")
@@ -139,8 +135,12 @@ class Reranker:
                 except Exception as e:
                     logger.warning(f"Erreur lors du reranking FlashRank ({e}), bascule sur CrossEncoder.")
 
-        # 2. Repli sur CrossEncoder PyTorch standard
-        scores = self.model.predict([(query, c.get("document") or "") for c in candidates])
+        # 2. CrossEncoder multilingue PyTorch (BAAI/bge-reranker-v2-m3)
+        scores = self.model.predict(
+            [(query, c.get("document") or "") for c in candidates],
+            batch_size=16,
+            show_progress_bar=False,
+        )
         ranked = sorted(zip(scores, candidates), key=lambda pair: pair[0], reverse=True)[:top_k]
         # rerank_logit : score avant sigmoïde, qui ne sature pas ; sert au calcul du score final (scoring.py)
         return [{**c, "rerank_score": round(float(s), 4), "rerank_logit": round(to_logit(s), 3)} for s, c in ranked]

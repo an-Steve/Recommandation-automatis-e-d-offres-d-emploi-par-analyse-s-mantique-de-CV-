@@ -1,0 +1,31 @@
+# ==============================================================================
+# Surcharge Production Cloud (HTTPS automatique via Caddy 2)
+# Usage :
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Variables optionnelles dans .env :
+#   DOMAIN_NAME=cv-reco-paris8.francecentral.cloudapp.azure.com   (défaut : ":80")
+#   ACME_EMAIL=adrien.limache@etud.univ-paris8.fr
+# ==============================================================================
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      frontend:
+        condition: service_healthy
+    environment:
+      DOMAIN_NAME: ${DOMAIN_NAME:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Volumes persistants OBLIGATOIRES pour ne pas épuiser le quota Let's Encrypt
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

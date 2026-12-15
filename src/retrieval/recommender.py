@@ -33,20 +33,13 @@ from src.utils.job_filters import metadata_matches
 logger = logging.getLogger(__name__)
 
 MIN_CV_CHARS = 50       # en dessous, le CV est illisible (scan sans OCR, fichier vide)
-RETRIEVAL_TOP_K = 50    # candidats gardés par le retriever : le filtrage des alternances et doublons en retire une partie
+RETRIEVAL_TOP_K = 90    # candidats gardés par le retriever : le filtrage des alternances et doublons en retire une partie
 FILTERED_RETRIEVAL_TOP_K = 150  # avec un filtre de site, contrat ou lieu, on cherche plus large avant de filtrer
 def _default_rerank_pool() -> int:
-    try:
-        from src.utils.hardware_profiler import get_hardware_profile
-        hw = get_hardware_profile()
-        if hw.device == "cuda" and hw.tier in ("gpu_mid", "gpu_high"):
-            return max(int(settings.RERANK_POOL), 60)
-    except Exception:
-        pass
-    return int(settings.RERANK_POOL)
+    return max(int(settings.RERANK_POOL), 60)
 
 
-RERANK_POOL = _default_rerank_pool()  # 60 sur GPU (RTX 4060+), 20 sur CPU
+RERANK_POOL = _default_rerank_pool()  # 60 offres reclassées par BGE-Reranker-v2-m3 (CPU comme GPU)
 
 
 def sort_by_final_score(offers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

@@ -278,8 +278,9 @@ class DailyJobScraper:
             enricher = JobEnricher()
             db = SessionLocal()
             try:
-                # Cible en priorité les offres non enrichies (vides ou 'Non spécifié')
+                # Cible uniquement les nouvelles offres non encore indexées et non enrichies
                 query_enrich = db.query(Offre).filter(
+                    Offre.is_indexed == False,
                     (Offre.competences_necessaires == []) |
                     (Offre.competences_necessaires == None) |
                     (Offre.competences_necessaires == ["Non spécifié"])
