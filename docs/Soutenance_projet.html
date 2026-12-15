@@ -270,7 +270,7 @@
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Master 2 IA, Université Paris 8</span>
-    <span>Slide 1 / 32</span>
+    <span>Slide 1 / 36</span>
   </div>
 </section>
 
@@ -303,7 +303,7 @@
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Sommaire</span>
-    <span>Slide 2 / 32</span>
+    <span>Slide 2 / 36</span>
   </div>
 </section>
 
@@ -321,7 +321,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Cadrage du projet</span>
-    <span>Slide 3 / 32</span>
+    <span>Slide 3 / 36</span>
   </div>
 </section>
 
@@ -332,7 +332,7 @@
     <span class="timing-pill">Le constat côté candidat</span>
   </div>
   <div class="slide-body">
-    <h2>Pourquoi la recherche d'emploi reste fastidieuse</h2>
+    <h2>Pourquoi la recherche d'emploi reste chronophage</h2>
     <div class="card white accent" style="margin-bottom:1rem; padding:1rem 1.4rem;">
       <p style="font-size:1.05rem; font-weight:500;">
         « Aujourd'hui, trouver une offre qui correspond vraiment à son profil prend beaucoup de temps : il faut parcourir de nombreux sites et lire des dizaines d'annonces, souvent peu adaptées. »
@@ -355,7 +355,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Introduction &amp; Contexte</span>
-    <span>Slide 4 / 32</span>
+    <span>Slide 4 / 36</span>
   </div>
 </section>
 
@@ -369,7 +369,7 @@
     <div class="card white accent" style="padding:2rem 2.2rem;">
       <p class="kicker" style="margin-bottom:0.9rem;">Problématique</p>
       <h2 style="font-size:clamp(1.45rem, 2.25vw, 2rem); line-height:1.4; margin-bottom:1.2rem;">
-        Comment recommander automatiquement à un candidat les offres qui correspondent vraiment à son CV, en expliquant clairement pourquoi — sans inventer d'informations et sans matériel coûteux ?
+        Comment recommander automatiquement à un candidat les offres qui correspondent vraiment à son CV ?
       </h2>
       <div class="grid-3" style="margin-top:0.8rem;">
         <div class="card"><strong>Comprendre le sens</strong><br><span class="muted">Aller au-delà des simples mots-clés pour relier le parcours du CV aux missions de l'offre.</span></div>
@@ -380,7 +380,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Problématique</span>
-    <span>Slide 5 / 32</span>
+    <span>Slide 5 / 36</span>
   </div>
 </section>
 
@@ -416,7 +416,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — But du projet &amp; Objectifs</span>
-    <span>Slide 6 / 32</span>
+    <span>Slide 6 / 36</span>
   </div>
 </section>
 
@@ -434,7 +434,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Ingénierie des données</span>
-    <span>Slide 7 / 32</span>
+    <span>Slide 7 / 36</span>
   </div>
 </section>
 
@@ -492,32 +492,44 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Les 4 phases du projet</span>
-    <span>Slide 8 / 32</span>
+    <span>Slide 8 / 36</span>
   </div>
 </section>
 
-<!-- SLIDE 9 : COLLECTE MULTI-SOURCES & 8 SECTEURS -->
-<section class="slide" data-note="Expliquer l'abandon d'Adzuna (descriptions tronquées à 400 caractères) au profit de 4 sources complémentaires : JobSpy (Indeed, LinkedIn), WTTJ (API Algolia) et HelloWork (JSON-LD JobPosting). Couverture de 8 secteurs.">
+<!-- SLIDE 9 : COLLECTE MULTI-SOURCES & 8 SECTEURS MÉTIERS -->
+<section class="slide" data-note="Présentation des 4 sources actives (Indeed, LinkedIn, WTTJ, HelloWork) avec leurs logos et des 8 secteurs métiers.">
   <div class="slide-top">
     <span class="kicker">Partie 2 · Collecte</span>
     <span class="timing-pill">src/scrapers/</span>
   </div>
   <div class="slide-body">
-    <h2>Collecte multi-plateformes sur 8 secteurs d'activité</h2>
+    <h2>Collecte multi-plateformes sur 8 secteurs métiers</h2>
     <div class="grid-asymm">
       <div class="card">
-        <h3>4 Sources actives (remplaçant Adzuna)</h3>
-        <ul class="clean" style="margin-top:0.5rem;">
-          <li><strong>Indeed &amp; LinkedIn</strong> via <code>JobSpyScraper</code></li>
-          <li><strong>Welcome to the Jungle (WTTJ)</strong> via API Algolia publique</li>
-          <li><strong>HelloWork</strong> via extraction structurée JSON-LD (<code>JobPosting</code>)</li>
-          <li><span class="muted">Adzuna déprécié : descriptions tronquées à 400 caractères</span></li>
-        </ul>
+        <h3>4 Sources actives</h3>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-top:0.75rem;">
+          <div class="card white" style="display:flex; align-items:center; gap:0.65rem; padding:0.7rem 0.9rem;">
+            <span style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:8px; background:#2164F3; color:#fff; font-weight:800; font-size:1.05rem;">in</span>
+            <div><strong>Indeed</strong><br><span class="muted" style="font-size:0.78rem;">JobSpyScraper</span></div>
+          </div>
+          <div class="card white" style="display:flex; align-items:center; gap:0.65rem; padding:0.7rem 0.9rem;">
+            <span style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:8px; background:#0A66C2; color:#fff; font-weight:800; font-size:0.95rem;">in</span>
+            <div><strong>LinkedIn</strong><br><span class="muted" style="font-size:0.78rem;">JobSpyScraper</span></div>
+          </div>
+          <div class="card white" style="display:flex; align-items:center; gap:0.65rem; padding:0.7rem 0.9rem;">
+            <span style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:8px; background:#FFCD00; color:#1A1A1A; font-weight:800; font-size:0.85rem;">W</span>
+            <div><strong>WTTJ</strong><br><span class="muted" style="font-size:0.78rem;">API Algolia</span></div>
+          </div>
+          <div class="card white" style="display:flex; align-items:center; gap:0.65rem; padding:0.7rem 0.9rem;">
+            <span style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:8px; background:#96154A; color:#fff; font-weight:800; font-size:0.85rem;">HW</span>
+            <div><strong>HelloWork</strong><br><span class="muted" style="font-size:0.78rem;">JSON-LD</span></div>
+          </div>
+        </div>
       </div>
       <div class="card accent">
-        <h3>Taxonomie universelle (8 secteurs)</h3>
-        <p class="muted" style="font-size:0.86rem; margin-bottom:0.5rem;"><code>src/scrapers/sector_mapping.py</code></p>
-        <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+        <h3>8 secteurs métiers</h3>
+        <p class="muted" style="font-size:0.86rem; margin-bottom:0.6rem;"><code>src/scrapers/sector_mapping.py</code></p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.45rem;">
           <span class="badge">it_data</span>
           <span class="badge">sante_medical</span>
           <span class="badge">btp_construction</span>
@@ -532,7 +544,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Collecte multi-sources</span>
-    <span>Slide 9 / 32</span>
+    <span>Slide 9 / 36</span>
   </div>
 </section>
 
@@ -550,7 +562,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Données vérifiées : 829 offres en base PostgreSQL</span>
-    <span>Slide 10 / 32</span>
+    <span>Slide 10 / 36</span>
   </div>
 </section>
 
@@ -586,7 +598,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Déduplication &amp; Normalisation</span>
-    <span>Slide 11 / 32</span>
+    <span>Slide 11 / 36</span>
   </div>
 </section>
 
@@ -622,7 +634,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Enrichissement GLiNER &amp; Heuristiques</span>
-    <span>Slide 12 / 32</span>
+    <span>Slide 12 / 36</span>
   </div>
 </section>
 
@@ -640,7 +652,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Cœur IA &amp; Retrieval</span>
-    <span>Slide 13 / 32</span>
+    <span>Slide 13 / 36</span>
   </div>
 </section>
 
@@ -674,7 +686,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Parsing &amp; Extraction de profil</span>
-    <span>Slide 14 / 32</span>
+    <span>Slide 14 / 36</span>
   </div>
 </section>
 
@@ -710,7 +722,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Alignement sémantique CV / Offre</span>
-    <span>Slide 15 / 32</span>
+    <span>Slide 15 / 36</span>
   </div>
 </section>
 
@@ -742,7 +754,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Retrieval Hybride</span>
-    <span>Slide 16 / 32</span>
+    <span>Slide 16 / 36</span>
   </div>
 </section>
 
@@ -779,7 +791,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Reranking &amp; Scoring calibré</span>
-    <span>Slide 17 / 32</span>
+    <span>Slide 17 / 36</span>
   </div>
 </section>
 
@@ -853,7 +865,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Graphe LangGraph</span>
-    <span>Slide 18 / 32</span>
+    <span>Slide 18 / 36</span>
   </div>
 </section>
 
@@ -871,7 +883,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Architecture &amp; Infrastructure</span>
-    <span>Slide 19 / 32</span>
+    <span>Slide 19 / 36</span>
   </div>
 </section>
 
@@ -945,7 +957,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Architecture 4 couches</span>
-    <span>Slide 20 / 32</span>
+    <span>Slide 20 / 36</span>
   </div>
 </section>
 
@@ -988,7 +1000,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Schéma relationnel &amp; vectoriel</span>
-    <span>Slide 21 / 32</span>
+    <span>Slide 21 / 36</span>
   </div>
 </section>
 
@@ -1022,7 +1034,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Ingénierie de performance</span>
-    <span>Slide 22 / 32</span>
+    <span>Slide 22 / 36</span>
   </div>
 </section>
 
@@ -1040,7 +1052,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Ergonomie &amp; Démonstration</span>
-    <span>Slide 23 / 32</span>
+    <span>Slide 23 / 36</span>
   </div>
 </section>
 
@@ -1082,7 +1094,61 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Ergonomie JobMatch</span>
-    <span>Slide 24 / 32</span>
+    <span>Slide 24 / 36</span>
+  </div>
+</section>
+
+<!-- SLIDE 25 : CAPTURES D'ÉCRAN — RECOMMANDATIONS & ANALYSE CV -->
+<section class="slide" data-note="Captures réelles de l'application JobMatch : accueil dépôt de CV, aperçu PDF en direct, récapitulatif du profil et offres recommandées avec score d'affinité.">
+  <div class="slide-top">
+    <span class="kicker">Partie 5 · Captures de l'application</span>
+    <span class="timing-pill">Onglet Recommandations</span>
+  </div>
+  <div class="slide-body">
+    <h2>Aperçu réel : Dépôt du CV &amp; Recommandations</h2>
+    <div class="grid-3" style="align-items:center;">
+      <div class="chart-wrap" style="flex-direction:column; padding:0.45rem;">
+        <img src="assets_soutenance/ui_p11_1.png" alt="Page d'accueil Recommandations JobMatch" style="max-height:46vh;" />
+        <span class="muted" style="font-size:0.74rem; margin-top:0.35rem;">1. Dépôt CV, filtres &amp; Clair/Sombre, FR/EN</span>
+      </div>
+      <div class="chart-wrap" style="flex-direction:column; padding:0.45rem;">
+        <img src="assets_soutenance/ui_p12_1.png" alt="Aperçu PDF et analyse du CV en cours" style="max-height:46vh;" />
+        <span class="muted" style="font-size:0.74rem; margin-top:0.35rem;">2. Aperçu PDF &amp; progression temps réel</span>
+      </div>
+      <div class="chart-wrap" style="flex-direction:column; padding:0.45rem;">
+        <img src="assets_soutenance/ui_p12_3.png" alt="Offres recommandées et score d'affinité" style="max-height:46vh;" />
+        <span class="muted" style="font-size:0.74rem; margin-top:0.35rem;">3. Top offres &amp; score d'affinité</span>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Partie 5 — Captures d'écran (Recommandations)</span>
+    <span>Slide 25 / 36</span>
+  </div>
+</section>
+
+<!-- SLIDE 26 : CAPTURES D'ÉCRAN — OFFRES & MISE À JOUR -->
+<section class="slide" data-note="Captures réelles des onglets Offres (statistiques + tableau filtrable) et Mise à jour (collecte par domaine et rapport).">
+  <div class="slide-top">
+    <span class="kicker">Partie 5 · Captures de l'application</span>
+    <span class="timing-pill">Onglets Offres &amp; Mise à jour</span>
+  </div>
+  <div class="slide-body">
+    <h2>Aperçu réel : Catalogue des Offres &amp; Mise à jour</h2>
+    <div class="grid-2" style="align-items:center;">
+      <div class="chart-wrap" style="flex-direction:column; padding:0.45rem;">
+        <img src="assets_soutenance/ui_p13_1.png" alt="Onglet Offres de la base JobMatch" style="max-height:46vh;" />
+        <span class="muted" style="font-size:0.76rem; margin-top:0.35rem;">Onglet Offres : métriques, filtres &amp; recherche sémantique</span>
+      </div>
+      <div class="chart-wrap" style="flex-direction:column; padding:0.45rem;">
+        <img src="assets_soutenance/ui_p14_1.png" alt="Onglet Mise à jour de la base JobMatch" style="max-height:46vh;" />
+        <span class="muted" style="font-size:0.76rem; margin-top:0.35rem;">Onglet Mise à jour : collecte multi-sources &amp; rapport</span>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Partie 5 — Captures d'écran (Offres &amp; Mise à jour)</span>
+    <span>Slide 26 / 36</span>
   </div>
 </section>
 
@@ -1119,7 +1185,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 5 — Scénario de démo</span>
-    <span>Slide 25 / 32</span>
+    <span>Slide 27 / 36</span>
   </div>
 </section>
 
@@ -1137,7 +1203,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Évaluation scientifique</span>
-    <span>Slide 26 / 32</span>
+    <span>Slide 28 / 36</span>
   </div>
 </section>
 
@@ -1155,7 +1221,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Audit : 16 URLs testées (50.0% actives, latence moyenne 282.89 ms)</span>
-    <span>Slide 27 / 32</span>
+    <span>Slide 29 / 36</span>
   </div>
 </section>
 
@@ -1173,7 +1239,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Précision Top-3 &amp; Top-5 : 100.0% | MRR : 0.812</span>
-    <span>Slide 28 / 32</span>
+    <span>Slide 30 / 36</span>
   </div>
 </section>
 
@@ -1196,7 +1262,25 @@
   </div>
   <div class="slide-footer">
     <span>Partie 6 — Benchmarks CPU &amp; Tests</span>
-    <span>Slide 29 / 32</span>
+    <span>Slide 31 / 36</span>
+  </div>
+</section>
+
+<!-- SLIDE 32 : PARTIE 7 COVER — NOS IMPRESSIONS PERSONNELLES -->
+<section class="slide section-cover" data-note="Transition vers nos impressions personnelles et le bilan humain de l'équipe.">
+  <div class="slide-top">
+    <span class="kicker">Partie 7</span>
+    <span class="timing-pill">Bilan humain &amp; technique</span>
+  </div>
+  <div class="slide-body">
+    <h1 style="font-size:clamp(2.2rem, 3.8vw, 3.2rem);">Nos impressions personnelles</h1>
+    <p style="margin-top:0.8rem; max-width:72%; font-size:1.1rem;">
+      Retours d'expérience des 5 membres de l'équipe sur la conception, l'industrialisation et le travail collaboratif.
+    </p>
+  </div>
+  <div class="slide-footer">
+    <span>Partie 7 — Nos impressions personnelles</span>
+    <span>Slide 32 / 36</span>
   </div>
 </section>
 
@@ -1238,7 +1322,25 @@
   </div>
   <div class="slide-footer">
     <span>Partie 7 — Impressions de l'équipe</span>
-    <span>Slide 30 / 32</span>
+    <span>Slide 33 / 36</span>
+  </div>
+</section>
+
+<!-- SLIDE 34 : CONCLUSION COVER -->
+<section class="slide section-cover" data-note="Transition vers la conclusion générale et les perspectives du projet.">
+  <div class="slide-top">
+    <span class="kicker">Conclusion</span>
+    <span class="timing-pill">Bilan &amp; Perspectives</span>
+  </div>
+  <div class="slide-body">
+    <h1 style="font-size:clamp(2.2rem, 3.8vw, 3.2rem);">Conclusion &amp; Perspectives</h1>
+    <p style="margin-top:0.8rem; max-width:72%; font-size:1.1rem;">
+      Ce qui a été livré et validé, les limites identifiées avec transparence et les axes d'évolution.
+    </p>
+  </div>
+  <div class="slide-footer">
+    <span>Conclusion &amp; Perspectives</span>
+    <span>Slide 34 / 36</span>
   </div>
 </section>
 
@@ -1271,40 +1373,48 @@
   </div>
   <div class="slide-footer">
     <span>Conclusion &amp; Perspectives</span>
-    <span>Slide 31 / 32</span>
+    <span>Slide 35 / 36</span>
   </div>
 </section>
 
-<!-- SLIDE 31 : ANNEXES & PAGE DE FIN -->
-<section class="slide cover" data-note="Slide de fin prête pour les questions du jury, avec les annexes techniques clés à portée de main.">
+<!-- SLIDE 36 : PAGE DE FIN -->
+<section class="slide cover" data-note="Page de fin mettant en avant nos 5 noms, le lien vers le site déployé et le dépôt GitHub, prête pour les questions du jury.">
   <div class="slide-top">
     <span class="kicker">Merci pour votre attention · Questions du Jury</span>
-    <span class="timing-pill">Annexes &amp; Références</span>
+    <span class="timing-pill">Master 2 IA · Université Paris 8</span>
   </div>
   <div class="slide-body">
-    <h1 style="margin-bottom:0.8rem;">Questions &amp; Échanges</h1>
-    <div class="grid-2" style="margin-top:0.5rem;">
-      <div class="card white">
-        <h3>Annexe A — Pile Technologique</h3>
-        <p class="muted" style="font-size:0.85rem;">Python 3.11 · Flask 3.0 · Streamlit · LangGraph · PostgreSQL 16 (SQLAlchemy 2.0) · ChromaDB · FastEmbed ONNX (<code>nomic-embed-text-v1.5</code>) · <code>BAAI/bge-reranker-v2-m3</code> · <code>urchade/gliner_multi-v2.1</code> · Docling · spaCy <code>fr_core_news_sm</code> · Ollama <code>llama3.2:1b</code>.</p>
+    <h1 style="margin-bottom:0.7rem;">Merci de votre écoute !</h1>
+    <p class="muted" style="font-size:1.05rem; margin-bottom:1.1rem;">
+      Plateforme <strong>JobMatch</strong> — Recommandation automatisée d'offres d'emploi par analyse sémantique de CV
+    </p>
+
+    <div class="team-row" style="margin-top:0.4rem; margin-bottom:1.3rem;">
+      <div class="member-pill">ANTON NELCON Steve</div>
+      <div class="member-pill">LIMACHE Adrien</div>
+      <div class="member-pill">MOULAI HACENE Rania</div>
+      <div class="member-pill">ZAID Ibtissam</div>
+      <div class="member-pill">ZHENG Caroline</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card white accent" style="padding:1rem 1.25rem;">
+        <h3>Site web en ligne (Azure)</h3>
+        <p style="margin-top:0.3rem; word-break:break-all;">
+          <code>https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/</code>
+        </p>
       </div>
-      <div class="card white">
-        <h3>Annexe B — Endpoints REST Clés</h3>
-        <p class="muted" style="font-size:0.85rem;">
-          <code>GET /api/health</code> · <code>GET /api/filters</code> · <code>GET /api/jobs</code><br>
-          <code>POST /api/jobs/scrape-daily</code> · <code>POST /api/jobs/search-vector</code><br>
-          <code>POST /api/recommend</code> (sync / <code>async=true</code>) · <code>GET /api/recommend/jobs/&lt;id&gt;</code>
+      <div class="card white accent" style="padding:1rem 1.25rem;">
+        <h3>Code source (GitHub)</h3>
+        <p style="margin-top:0.3rem; word-break:break-all; font-size:0.86rem;">
+          <code>https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-</code>
         </p>
       </div>
     </div>
-    <p class="muted" style="margin-top:1rem; font-size:0.86rem;">
-      <strong>Dépôt GitHub :</strong> <code>https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-</code><br>
-      <strong>Équipe Master 2 IA — Université Paris 8 :</strong> ANTON NELCON Steve · LIMACHE Adrien · MOULAI HACENE Rania · ZAID Ibtissam · ZHENG Caroline
-    </p>
   </div>
   <div class="slide-footer">
-    <span><span class="brand-dot"></span>JobMatch — Fin de la présentation</span>
-    <span>Slide 32 / 32</span>
+    <span><span class="brand-dot"></span>JobMatch — Fin de la soutenance</span>
+    <span>Slide 36 / 36</span>
   </div>
 </section>
 
