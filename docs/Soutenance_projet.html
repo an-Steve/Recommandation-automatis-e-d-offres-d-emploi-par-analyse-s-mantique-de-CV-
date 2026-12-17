@@ -1127,6 +1127,9 @@
         </ul>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> Double stockage complémentaire — <strong>PostgreSQL</strong> garantit la fiabilité des données et des scores, tandis que <strong>ChromaDB</strong> sert uniquement à la recherche sémantique rapide.
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Schéma relationnel &amp; vectoriel</span>
@@ -1160,6 +1163,9 @@
           <li><code>GET /api/recommend/jobs/&lt;id&gt;</code> expose l'étape réelle (<code>parse</code> → <code>validate</code>) et la progression (0 à 1).</li>
         </ul>
       </div>
+    </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> (1) <strong>FastEmbed ONNX</strong> accélère l'indexation par ~50 sur CPU. (2) L'API <strong>HTTP 202</strong> évite les timeouts navigateur et affiche l'avancement en direct.
     </div>
   </div>
   <div class="slide-footer">
@@ -1325,20 +1331,14 @@
     <span class="timing-pill">Onglets Offres &amp; Mise à jour</span>
   </div>
   <div class="slide-body">
-    <h2>Aperçu réel : Catalogue des Offres &amp; Mise à jour</h2>
-    <div class="grid-2" style="align-items:center;">
-      <div class="chart-wrap" style="flex-direction:column; padding:0.45rem;">
-        <img src="assets_soutenance/ui_p13_1.png" alt="Onglet Offres de la base JobMatch" style="max-height:46vh;" />
-        <span class="muted" style="font-size:0.76rem; margin-top:0.35rem;">Onglet Offres : métriques, filtres &amp; recherche sémantique</span>
-      </div>
-      <div class="chart-wrap" style="flex-direction:column; padding:0.45rem;">
-        <img src="assets_soutenance/ui_p14_1.png" alt="Onglet Mise à jour de la base JobMatch" style="max-height:46vh;" />
-        <span class="muted" style="font-size:0.76rem; margin-top:0.35rem;">Onglet Mise à jour : collecte multi-sources &amp; rapport</span>
-      </div>
+    <h2>Aperçu réel : Catalogue des Offres</h2>
+    <div class="chart-wrap" style="flex-direction:column; padding:0.55rem; max-height:56vh;">
+      <img src="assets_soutenance/ui_p13_1.png" alt="Onglet Offres de la base JobMatch" style="max-height:50vh;" />
+      <span class="muted" style="font-size:0.8rem; margin-top:0.4rem;">Onglet Offres : 2 234 offres en base, filtres multi-critères &amp; recherche sémantique</span>
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 6 — Captures d'écran (Offres &amp; Mise à jour)</span>
+    <span>Partie 6 — Capture d'écran (Catalogue des Offres)</span>
     <span>Slide 29 / 42</span>
   </div>
 </section>
@@ -1406,8 +1406,11 @@
   </div>
   <div class="slide-body">
     <h2>Score Global de Robustesse : 76.8 / 100</h2>
-    <div class="chart-wrap">
-      <img src="assets_soutenance/chart_audit_scores.png" alt="Score d'audit de robustesse 76.8 / 100" />
+    <div class="chart-wrap" style="max-height:47vh;">
+      <img src="assets_soutenance/chart_audit_scores.png" alt="Score d'audit de robustesse 76.8 / 100" style="max-height:43vh;" />
+    </div>
+    <div class="card white accent" style="margin-top:0.75rem; padding:0.7rem 1.1rem; font-size:0.83rem;">
+      <strong>Points clés :</strong> Base très saine (<strong>25/25</strong> qualité, <strong>22.2/25</strong> vectoriel). Le point bas (<strong>12.5/25</strong> sur les URLs) vient des offres expirées ou protégées par anti-bot sur les sites d'origine.
     </div>
   </div>
   <div class="slide-footer">
@@ -1424,8 +1427,11 @@
   </div>
   <div class="slide-body">
     <h2>Précision Vectorielle (MRR / Top-K) &amp; Gain FastEmbed</h2>
-    <div class="chart-wrap">
-      <img src="assets_soutenance/chart_retrieval_metrics.png" alt="Métriques ChromaDB MRR 0.812 et comparaison FastEmbed vs Ollama" />
+    <div class="chart-wrap" style="max-height:47vh;">
+      <img src="assets_soutenance/chart_retrieval_metrics.png" alt="Métriques ChromaDB MRR 0.812 et comparaison FastEmbed vs Ollama" style="max-height:43vh;" />
+    </div>
+    <div class="card white accent" style="margin-top:0.75rem; padding:0.7rem 1.1rem; font-size:0.83rem;">
+      <strong>Points clés :</strong> La bonne offre apparaît dans le <strong>Top-3 dans 100 % des cas</strong> (MRR 0.812), et FastEmbed divise le temps d'indexation par ~50 sur CPU (~500 ms au lieu de 25–30 s).
     </div>
   </div>
   <div class="slide-footer">
@@ -1442,13 +1448,16 @@
   </div>
   <div class="slide-body">
     <h2>Latences mesurées sur CPU &amp; Couverture de tests</h2>
-    <div class="chart-wrap" style="margin-bottom:0.75rem;">
-      <img src="assets_soutenance/chart_latence_pipeline.png" alt="Latences mesurées sur CPU et répartition des étapes" />
+    <div class="chart-wrap" style="margin-bottom:0.55rem; max-height:40vh;">
+      <img src="assets_soutenance/chart_latence_pipeline.png" alt="Latences mesurées sur CPU et répartition des étapes" style="max-height:37vh;" />
     </div>
     <div class="grid-3">
-      <div class="card"><strong>283 tests passants</strong><br><span class="muted">Sur 17 fichiers isolés (~20 s), 24 fichiers au total.</span></div>
-      <div class="card"><strong>GLiNER CPU</strong><br><span class="muted">7 383.33 ms / offre (p95 : 9 723.75 ms), 54 hard / 5 soft skills.</span></div>
-      <div class="card orange"><strong>Goulot principal</strong><br><span class="muted">Inférence LLM locale (~45% du temps total sur CPU).</span></div>
+      <div class="card" style="padding:0.75rem 1rem;"><strong>283 tests passants</strong><br><span class="muted" style="font-size:0.82rem;">Sur 17 fichiers isolés (~20 s), 24 fichiers au total.</span></div>
+      <div class="card" style="padding:0.75rem 1rem;"><strong>GLiNER CPU</strong><br><span class="muted" style="font-size:0.82rem;">7 383.33 ms / offre (p95 : 9 723.75 ms), 54 hard / 5 soft skills.</span></div>
+      <div class="card orange" style="padding:0.75rem 1rem;"><strong>Goulot principal</strong><br><span class="muted" style="font-size:0.82rem;">Inférence LLM locale (~45% du temps total sur CPU).</span></div>
+    </div>
+    <div class="card white accent" style="margin-top:0.55rem; padding:0.65rem 1rem; font-size:0.82rem;">
+      <strong>Points clés :</strong> Sur CPU, le LLM local représente ~45 % du temps total ; le cache profil réduit l'analyse à ~110 s et 283 tests valident la fiabilité du code.
     </div>
   </div>
   <div class="slide-footer">
@@ -1513,6 +1522,9 @@ entities = self.model.predict_entities(
 )</pre>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.75rem; padding:0.7rem 1.1rem; font-size:0.83rem;">
+      <strong>Points clés :</strong> À gauche, le hash MD5 ignore la date pour éviter les doublons ; à droite, <code>cut_at_word</code> évite de couper un mot en deux avant l'extraction GLiNER.
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 8 — Extraits de code (Collecte &amp; Enrichissement)</span>
@@ -1553,6 +1565,9 @@ g.add_conditional_edges(<span class="code-str">"retrieve"</span>, self._after_re
 g.add_edge(<span class="code-str">"rerank"</span>, <span class="code-str">"explain"</span>)
 g.add_edge(<span class="code-str">"explain"</span>, <span class="code-str">"validate"</span>)</pre>
       </div>
+    </div>
+    <div class="card white accent" style="margin-top:0.75rem; padding:0.7rem 1.1rem; font-size:0.83rem;">
+      <strong>Points clés :</strong> À gauche, la formule RRF combine recherche sémantique (65 %) et mots-clés BM25 (35 %) ; à droite, LangGraph pilote tout le flux avec élargissement (<code>widen</code>) et contrôle (<code>validate</code>).
     </div>
   </div>
   <div class="slide-footer">
