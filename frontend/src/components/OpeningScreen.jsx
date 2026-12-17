@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Briefcase, Sparkles, ArrowRight } from "lucide-react";
+import { Briefcase, ArrowRight } from "lucide-react";
 
 const LOADING_STEPS = [
   "Initialisation de l'interface JobMatch...",
@@ -14,7 +14,7 @@ export default function OpeningScreen({ onComplete }) {
 
   useEffect(() => {
     const startTime = Date.now();
-    const duration = 2200;
+    const duration = 3000;
 
     const timer = setInterval(() => {
       const elapsed = Date.now() - startTime;
@@ -59,8 +59,7 @@ export default function OpeningScreen({ onComplete }) {
 
       {/* En-tête discret */}
       <div className="relative z-10 w-full max-w-4xl flex items-center justify-between text-xs text-[#666666]">
-        <span className="font-medium text-[#1F6F54] inline-flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
+        <span className="font-medium text-[#1F6F54]">
           Master 2 Intelligence Artificielle — Paris 8
         </span>
         <button

@@ -5,6 +5,7 @@ import OffresView from "./views/OffresView";
 import MiseAJourView from "./views/MiseAJourView";
 import OpeningScreen from "./components/OpeningScreen";
 import { Toaster } from "sonner";
+import { segmentedTabClass } from "./lib/utils";
 
 const NAV_TABS = [
   { id: "recommandations", label: "Recommandations", Icon: UserCheck },
@@ -44,11 +45,7 @@ export default function App() {
                   key={id}
                   type="button"
                   onClick={() => setActiveTab(id)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6F54] focus-visible:ring-offset-1 ${
-                    isActive
-                      ? "bg-[#E8F4F0] text-[#1F6F54] border border-[#C6E4DA] shadow-xs font-semibold"
-                      : "text-[#555555] bg-transparent border border-transparent hover:bg-[#E8F4F0]/50 hover:text-[#1F6F54]"
-                  }`}
+                  className={`flex items-center gap-2 px-3 py-1.5 ${segmentedTabClass(isActive)}`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{label}</span>

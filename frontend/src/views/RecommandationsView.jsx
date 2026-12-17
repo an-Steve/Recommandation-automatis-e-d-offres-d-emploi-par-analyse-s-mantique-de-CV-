@@ -9,6 +9,7 @@ import SiteLogo from "../components/SiteLogo";
 import PdfCanvasPreview from "../components/PdfCanvasPreview";
 import CustomSelect from "../components/CustomSelect";
 import ProfileSummaryCard from "../components/ProfileSummaryCard";
+import { segmentedTabClass } from "../lib/utils";
 
 const CONTRACTS = ["CDI", "CDD", "Stage", "Alternance", "Freelance"];
 const TOP_K_CHOICES = [3, 5, 10];
@@ -595,13 +596,13 @@ export default function RecommandationsView() {
                   type="button"
                   key={c}
                   onClick={() => toggleContract(c)}
-                  className={`px-3 py-1 rounded-full text-xs transition-all border ${
+                  className={`inline-flex items-center justify-center whitespace-nowrap px-3 py-1 rounded-full text-xs transition-all border cursor-pointer ${
                     active 
-                      ? "bg-[#1F6F54] text-white border-[#1F6F54] font-medium" 
-                      : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#CCCCCC]"
+                      ? "bg-[#1F6F54] text-white border-[#1F6F54] font-medium hover:bg-[#185943]" 
+                      : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#1F6F54] hover:bg-[#E8F4F0]/60 hover:text-[#1F6F54]"
                   }`}
                 >
-                  {c}
+                  <span>{c}</span>
                 </button>
               );
             })}
@@ -635,9 +636,7 @@ export default function RecommandationsView() {
                   type="button"
                   key={k}
                   onClick={() => setTopK(k)}
-                  className={`flex-1 py-1 text-xs rounded-md font-medium transition-all ${
-                    topK === k ? "bg-white text-[#1A1A1A] shadow-sm font-semibold" : "text-[#555555] hover:text-[#1A1A1A]"
-                  }`}
+                  className={`flex-1 py-1 ${segmentedTabClass(topK === k)}`}
                 >
                   {k}
                 </button>
