@@ -15,6 +15,7 @@ const CONTRACTS = ["CDI", "CDD", "Stage", "Alternance", "Freelance"];
 const TOP_K_CHOICES = [3, 5, 10];
 const DEGREE_LABEL = { 0: "non détecté", 2: "Bac+2", 3: "Bac+3", 4: "Bac+4", 5: "Bac+5", 8: "Doctorat" };
 const SAVED_OFFERS_KEY = "jobmatch_saved_offers";
+const APPLIED_OFFERS_KEY = "jobmatch_applied_offers";
 
 function getOfferKey(item) {
   const offer = item?.metadata || item || {};
@@ -143,6 +144,16 @@ export default function RecommandationsView() {
   const [letterElapsedSeconds, setLetterElapsedSeconds] = useState(0);
   const [cvTipIndex, setCvTipIndex] = useState(0);
 
+  const [appliedOfferKeys, setAppliedOfferKeys] = useState(() => {
+    try {
+      const raw = localStorage.getItem(APPLIED_OFFERS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -153,7 +164,28 @@ export default function RecommandationsView() {
     }
   }, [savedOffers]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(APPLIED_OFFERS_KEY, JSON.stringify(appliedOfferKeys));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [appliedOfferKeys]);
+
   const savedOfferKeys = new Set(savedOffers.map((o) => getOfferKey(o)));
+  const appliedOfferSet = new Set(appliedOfferKeys);
+
+  const toggleAppliedOffer = (item) => {
+    const key = getOfferKey(item);
+    setAppliedOfferKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [key, ...prev]
+    );
+  };
+
+  const markOfferApplied = (item) => {
+    const key = getOfferKey(item);
+    setAppliedOfferKeys((prev) => (prev.includes(key) ? prev : [key, ...prev]));
+  };
 
   const toggleSaveOffer = (item) => {
     const key = getOfferKey(item);
@@ -987,7 +1019,31 @@ export default function RecommandationsView() {
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-3 shrink-0">
+                    <div className="flex flex-wrap items-start justify-end gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleAppliedOffer(item)}
+                        title={
+                          appliedOfferSet.has(getOfferKey(item))
+                            ? "Cliquer pour marquer comme non postulé"
+                            : "Cliquer pour marquer comme déjà postulé"
+                        }
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                          appliedOfferSet.has(getOfferKey(item))
+                            ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] hover:bg-[#DBEAFE]"
+                            : "bg-[#FDF2F4] text-[#881337] border-[#FECDD3] hover:bg-[#FCE7EB]"
+                        }`}
+                      >
+                        {appliedOfferSet.has(getOfferKey(item)) && (
+                          <Check className="w-3 h-3 text-[#1D4ED8]" />
+                        )}
+                        <span>
+                          {appliedOfferSet.has(getOfferKey(item))
+                            ? "Déjà postulé"
+                            : "Pas encore postulé"}
+                        </span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => toggleSaveOffer(item)}
@@ -1100,6 +1156,7 @@ export default function RecommandationsView() {
                         href={offer.source_url}
                         target="_blank"
                         rel="noreferrer"
+                        onClick={() => markOfferApplied(item)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[#E4E4E0] hover:bg-[#F6F6F4] text-[#1A1A1A] transition-colors"
                       >
                         <span>Voir l'offre</span>
