@@ -530,6 +530,12 @@ export default function RecommandationsView() {
                 tooltip:
                   "Découvrez votre score d'affinité, vos compétences validées, les points à renforcer et des conseils pour améliorer votre CV.",
               },
+              {
+                Icon: Mail,
+                label: "4. Générer la lettre de motivation",
+                tooltip:
+                  "Créez en un clic une lettre de motivation personnalisée selon votre CV et l'offre choisie, en choisissant le ton et la langue.",
+              },
             ].map(({ Icon, label, tooltip }) => (
               <div key={label} className="relative group">
                 <span

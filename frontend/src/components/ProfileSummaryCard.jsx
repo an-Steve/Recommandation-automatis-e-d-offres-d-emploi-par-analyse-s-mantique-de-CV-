@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   User,
-  Briefcase,
   GraduationCap,
   MapPin,
   Languages,
@@ -141,16 +140,6 @@ export default function ProfileSummaryCard({
   const educationText = degreeNum > 0
     ? (detailParts.length > 0 ? `${degreeWithStatus} (${detailParts.join(" · ")})` : degreeWithStatus)
     : (detailParts.length > 0 ? detailParts.join(" · ") : "Non précisé");
-
-  const otherExperiences = profile?.other_experiences || [];
-
-  const expYears = profile?.total_experience_years ?? profile?.annees_experience_totale ?? 0;
-  const breakdown = profile?.experience_breakdown || {};
-  const breakdownLabels = [
-    breakdown.alternance ? `Alternance : ${breakdown.alternance} an(s)` : null,
-    breakdown.stages ? `Stages : ${breakdown.stages} an(s)` : null,
-    breakdown.emplois ? `Emplois : ${breakdown.emplois} an(s)` : null
-  ].filter(Boolean);
 
   const locationText = profile?.location || "Non précisé";
   const languagesText = (profile?.spoken_languages || []).length > 0
@@ -323,26 +312,6 @@ export default function ProfileSummaryCard({
                 <span>Études & Formation</span>
               </span>
               <span className="text-xs font-semibold text-[#1A1A1A] block">{educationText}</span>
-            </div>
-
-            <div className="bg-white rounded-lg p-3 border border-[#E4E4E0]">
-              <span className="text-[11px] text-[#777777] flex items-center gap-1 mb-0.5">
-                <Briefcase className="w-3 h-3 text-[#1F6F54]" />
-                <span>Expérience dans la tech</span>
-              </span>
-              <span className="text-xs font-semibold text-[#1A1A1A] block">
-                {expYears > 0 ? `${expYears} an(s)` : "Non précisé"}
-              </span>
-              {breakdownLabels.length > 0 && (
-                <span className="text-[11px] text-[#555555] block mt-0.5">
-                  {breakdownLabels.join(" · ")}
-                </span>
-              )}
-              {otherExperiences.length > 0 && (
-                <span className="text-[11px] text-[#555555] block mt-1 pt-1 border-t border-[#E4E4E0]">
-                  <strong className="text-[#1A1A1A]">Autre expérience :</strong> {otherExperiences.join(" · ")}
-                </span>
-              )}
             </div>
 
             <div className="bg-white rounded-lg p-3 border border-[#E4E4E0] space-y-1">

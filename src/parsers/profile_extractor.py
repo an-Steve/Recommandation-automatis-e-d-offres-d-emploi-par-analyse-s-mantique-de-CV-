@@ -62,7 +62,15 @@ OTHER_EXP_KEYWORDS_RE = re.compile(
     r"pr[eé]parateur\s+de\s+commandes|int[eé]rim(?:aire)?|manutention|caissier|vendeur|livreur|serveur|restauration|magasinier|cariste|h[oô]te(?:sse)?",
     re.IGNORECASE,
 )
-CONTRACT_IN_CV_RE = re.compile(r"\b(CDI|CDD|Alternance|Stage|Freelance)\b", re.IGNORECASE)
+CONTRACT_IN_CV_RE = re.compile(
+    r"\b(CDI|CDD|Alternance|Apprentissage|Contrat\s+(?:de\s+)?professionnalisation|Contrat\s+d['’]apprentissage|Stage|Freelance)\b",
+    re.IGNORECASE,
+)
+CONTRACT_INTENT_RE = re.compile(
+    r"(?:recherche(?:\s+(?:un|une|d['’]))?|souhaite(?:\s+(?:un|une))?|disponible\s+pour\s+(?:un|une)|en\s+quête\s+d['’](?:un|une)|poste\s+(?:en|de)|contrat\s+(?:en|de))\s*"
+    r"(CDI|CDD|Alternance|Apprentissage|Stage|Freelance)\b",
+    re.IGNORECASE,
+)
 LOCATION_LINE_RE = re.compile(
     r"\b(Paris(?:\s*,\s*[ÎI]le-de-France)?|Lyon|Marseille|Toulouse|Bordeaux|Lille|Nantes|Nice|Strasbourg|Montpellier|Rennes|Grenoble|Nanterre|[ÎI]le-de-France)\b",
     re.IGNORECASE,
@@ -113,7 +121,24 @@ CERTIFICATION_RE = re.compile(
 )
 STUDENT_JOB_RE = re.compile(r"[eé]tudiant|job d'[eé]t[eé]|saisonnier", re.IGNORECASE)
 AVAILABILITY_EXT_RE = re.compile(
-    r"(?:d[eè]s\s+(?:janvier|f[eé]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[eé]cembre)\s+\d{4}|disponible\s+[^\n,|;]{2,35}|[aà]\s+partir\s+d[e']\s*[^\n,|;]{3,35})",
+    r"(?:"
+    r"disponibilit[eé]\s*[:\-–]?\s*[^\n,|;]{2,40}"
+    r"|dispo(?:nible)?\s*[:\-–]?\s*[^\n,|;]{2,40}"
+    r"|d[eè]s\s+(?:maintenant|que\s+possible|imm[eé]diatement|(?:janvier|f[eé]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[eé]cembre)(?:\s+\d{4})?)"
+    r"|[aà]\s+partir\s+d[e'u]\s*[^\n,|;]{3,40}"
+    r"|(?:pour|rentr[eé]e)\s+(?:janvier|f[eé]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[eé]cembre)\s+\d{4}"
+    r")",
+    re.IGNORECASE,
+)
+ROLE_LABEL_RE = re.compile(
+    r"^(?:poste\s+(?:vis[eé]|recherch[eé])|titre\s+du\s+poste|objectif(?:\s+professionnel)?|profil)\s*[:\-–]\s*(.+)$",
+    re.IGNORECASE,
+)
+ROLE_KEYWORD_RE = re.compile(
+    r"\b(?:d[eé]veloppeur|ing[eé]nieur|data\s+(?:scientist|analyst|engineer)|alternant|stagiaire|"
+    r"consultant|chef\s+de\s+projet|product\s+(?:owner|manager)|architecte|technicien|"
+    r"developer|engineer|scientist|analyst|devops|full[\s-]?stack|back[\s-]?end|front[\s-]?end|"
+    r"administrateur|designer|scrum\s+master)\b",
     re.IGNORECASE,
 )
 
@@ -423,25 +448,51 @@ def _extract_location(text: str) -> Optional[str]:
     return None
 
 
+def _normalize_contract_label(raw: str) -> str:
+    low = raw.lower()
+    if "alternance" in low or "apprentissage" in low or "professionnalisation" in low:
+        return "Alternance"
+    if "stage" in low:
+        return "Stage"
+    if "freelance" in low:
+        return "Freelance"
+    return raw.upper()
+
+
 def _extract_availability_and_contract(text: str) -> Tuple[Optional[str], Optional[str]]:
-    header = "\n".join(text.splitlines()[:20])
+    header = "\n".join(text.splitlines()[:40])
     avail_m = AVAILABILITY_EXT_RE.search(header) or AVAILABILITY_EXT_RE.search(text)
-    avail = avail_m.group(0).strip(" .:-") if avail_m else None
-    contract_m = CONTRACT_IN_CV_RE.search(header)
-    contract = contract_m.group(1).upper() if contract_m else None
+    avail = avail_m.group(0).strip(" .:-|") if avail_m else None
+    contract_m = CONTRACT_IN_CV_RE.search(header) or CONTRACT_INTENT_RE.search(text)
+    contract = _normalize_contract_label(contract_m.group(1)) if contract_m else None
     return avail, contract
 
 
 def _infer_domain(target_role: str, competences: List[str], text: str) -> Optional[str]:
-    combined = f"{target_role} {' '.join(competences)}".lower()
-    if any(k in combined for k in ("intelligence artificielle", "machine learning", "deep learning", "data scientist", "data analyst", "nlp", "llm", "ia")):
+    combined = f"{target_role} {' '.join(competences)} {text[:3000]}".lower()
+    if re.search(
+        r"\b(?:ia|ml|nlp|llm|rag|data\s+scienc\w*|data\s+analyst\w*|data\s+engineer\w*)\b"
+        r"|intelligence\s+artificielle|machine\s+learning|deep\s+learning",
+        combined,
+    ):
         return "Data & Intelligence Artificielle"
-    if any(k in combined for k in ("développeur", "software", "full stack", "fullstack", "backend", "frontend", "react", "python", "java")):
+    if re.search(
+        r"\b(?:d[eé]veloppeu\w*|software|full[\s-]?stack|back[\s-]?end|front[\s-]?end|web|react|angular|vue|python|java|typescript|javascript)\b"
+        r"|d[eé]veloppement\s+logiciel|informatique",
+        combined,
+    ):
         return "Développement logiciel & Web"
-    if any(k in combined for k in ("cybersécurité", "cybersecurite", "réseau", "reseau", "devops", "cloud", "système")):
+    if re.search(
+        r"cybers[eé]curit[eé]|\b(?:devops|cloud|docker|kubernetes|aws|azure|gcp|r[eé]seaux?|syst[eè]mes?)\b",
+        combined,
+    ):
         return "Systèmes, Réseaux & Cloud"
-    if any(k in text.lower() for k in ("finance", "comptabilité", "audit", "contrôle de gestion")):
+    if re.search(r"\b(?:finance|comptabilit[eé]|audit|contr[oô]le\s+de\s+gestion|banque)\b", combined):
         return "Finance & Gestion"
+    if re.search(r"\b(?:marketing|communication|seo|sea|growth|community\s+manager)\b", combined):
+        return "Marketing & Communication"
+    if re.search(r"\b(?:rh|ressources\s+humaines|recrutement|talent\s+acquisition)\b", combined):
+        return "Ressources Humaines"
     return None
 
 
@@ -507,21 +558,38 @@ class ProfileExtractor:
         lines = [line.strip("#* \t\r") for line in text.split("\n") if line.strip()]
         name, role = "", ""
         section_noise = (
-            "curriculum", "resume", "profil", "coordonnées", "coordonnees", "contact",
+            "curriculum", "resume", "coordonnées", "coordonnees", "contact",
             "email", "@", "expérience", "experience", "formation", "compétence",
             "competence", "éducation", "education", "langue", "loisir", "intérêt",
             "interet", "projet", "certification", "linkedin", "github", "http",
         )
-        for line in lines[:14]:
+        for line in lines[:25]:
             lower = line.lower()
+            label_match = ROLE_LABEL_RE.match(line)
+            if label_match:
+                candidate_role = label_match.group(1).split("|")[0].strip(" -–:")
+                if 4 <= len(candidate_role) < 85 and not _is_non_role_line(candidate_role):
+                    role = role or candidate_role
+                    continue
             if _is_section_title(line) or any(k in lower for k in section_noise):
                 continue
             if not name and len(line.split()) in (2, 3, 4) and len(line) < 40 and not any(c in line for c in ":;/|"):
                 name = line
                 continue
-            if not role and line and 4 <= len(line) < 75 and not _is_non_role_line(line):
-                role = line
-                break
+            if not role:
+                candidate = line.split("|")[0].strip()
+                if 4 <= len(candidate) < 85 and not _is_non_role_line(candidate):
+                    role = candidate
+                    if name:
+                        break
+        if not role:
+            for line in lines[:35]:
+                if _is_section_title(line) or PERIOD_RE.search(line):
+                    continue
+                candidate = line.split("|")[0].strip(" -–:")
+                if 4 <= len(candidate) < 85 and ROLE_KEYWORD_RE.search(candidate) and not _is_non_role_line(candidate):
+                    role = candidate
+                    break
         return name, role
 
     def extract(self, markdown: str) -> CandidateProfile:
