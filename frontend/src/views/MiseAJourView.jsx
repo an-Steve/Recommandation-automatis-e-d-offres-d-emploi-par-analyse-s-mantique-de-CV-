@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { RefreshCw, AlertTriangle, Lightbulb, ArrowRight, ListFilter } from "lucide-react";
+import { RefreshCw, AlertTriangle, Lightbulb, ArrowRight, ListFilter, Clock } from "lucide-react";
 import { api, adminToken } from "../services/api";
 import SiteLogo from "../components/SiteLogo";
 import CustomSelect from "../components/CustomSelect";
@@ -298,9 +298,12 @@ export default function MiseAJourView({ onNavigateToOffres }) {
             />
           </div>
 
-          <div className="flex items-center justify-between text-xs text-[#555555]">
+          <div className="flex items-center justify-between gap-3 text-xs text-[#555555]">
             <span>{currentStageText}…</span>
-            <span>{formatClock(elapsed)} écoulées</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1F6F54]/10 border border-[#1F6F54]/20 px-2.5 py-1 font-medium text-[#1F6F54] tabular-nums shrink-0">
+              <Clock className="w-3.5 h-3.5 text-[#1F6F54]" />
+              <span>{formatClock(elapsed)} écoulées</span>
+            </span>
           </div>
 
           <div className="text-[11px] text-[#777777]">

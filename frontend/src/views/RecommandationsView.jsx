@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { 
   Upload, Search, ChevronDown, ChevronUp, ExternalLink, 
   Lightbulb, Check, AlertCircle, FileText, Mail, Copy, Download, X, Loader2,
-  Eye, EyeOff, Trash2, Bookmark
+  Eye, EyeOff, Trash2, Bookmark, Clock
 } from "lucide-react";
 import { api } from "../services/api";
 import { buildLetterPdf } from "../utils/letterPdf";
@@ -16,6 +16,7 @@ const CONTRACTS = ["CDI", "CDD", "Stage", "Alternance", "Freelance"];
 const TOP_K_CHOICES = [3, 5, 10];
 const DEGREE_LABEL = { 0: "non détecté", 2: "Bac+2", 3: "Bac+3", 4: "Bac+4", 5: "Bac+5", 8: "Doctorat" };
 const SAVED_OFFERS_KEY = "jobmatch_saved_offers";
+const APPLIED_OFFERS_KEY = "jobmatch_applied_offers";
 
 function getOfferKey(item) {
   const offer = item?.metadata || item || {};
@@ -33,6 +34,34 @@ const TIPS = [
   "Les compétences « à renforcer » sont celles de l'offre que votre CV ne mentionne pas.",
   "Vous pourrez trier les résultats par pertinence ou par date de publication."
 ];
+
+const CV_GENERAL_TIPS = [
+  "Quantifiez vos réalisations avec des chiffres concrets (ex. : +25 % de performance, 3 projets livrés, équipe de 5 personnes).",
+  "Adaptez le titre de votre CV et vos mots-clés à l'intitulé exact du poste visé pour passer les filtres ATS.",
+  "Commencez chaque point d'expérience par un verbe d'action fort (Conçu, Déployé, Optimisé, Piloté).",
+  "Privilégiez un CV clair et aéré sur 1 page (ou 2 maximum pour les profils seniors) avec des sections bien hiérarchisées.",
+  "Mettez en avant vos projets concrets et résultats mesurables plutôt qu'une simple liste de tâches.",
+  "Relisez attentivement l'orthographe et vérifiez la cohérence des dates avant chaque envoi."
+];
+
+function getCvImprovementTip(offer, evalData) {
+  const missing = evalData?.missing_skills || [];
+  const matched = evalData?.matched_skills || [];
+  const poste = offer?.poste || "ce poste";
+
+  if (missing.length > 0) {
+    const topMissing = missing.slice(0, 4).join(", ");
+    const suffix = missing.length > 4 ? ` (+${missing.length - 4} autres)` : "";
+    return `Intégrez si vous les maîtrisez les mots-clés suivants dans vos expériences ou compétences : ${topMissing}${suffix}. Reprenez aussi les termes clés de « ${poste} » dans votre accroche.`;
+  }
+
+  if (matched.length > 0) {
+    const topMatched = matched.slice(0, 3).join(", ");
+    return `Votre CV couvre déjà les compétences clés (${topMatched}). Renforcez votre impact en chiffrant vos réalisations liées à ces compétences pour le poste de « ${poste} ».`;
+  }
+
+  return `Personnalisez votre titre de CV et ajoutez 2 à 3 réalisations chiffrées en lien direct avec les missions de « ${poste} ».`;
+}
 
 function getAffinityMeta(rawScore) {
   const value = Math.max(0, Math.min(100, Number(rawScore) || 0));
@@ -113,6 +142,18 @@ export default function RecommandationsView() {
   const [letterError, setLetterError] = useState(null);
   const [letterText, setLetterText] = useState("");
   const [letterCopied, setLetterCopied] = useState(false);
+  const [letterElapsedSeconds, setLetterElapsedSeconds] = useState(0);
+  const [cvTipIndex, setCvTipIndex] = useState(0);
+
+  const [appliedOfferKeys, setAppliedOfferKeys] = useState(() => {
+    try {
+      const raw = localStorage.getItem(APPLIED_OFFERS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
 
   const fileInputRef = useRef(null);
   const [deletingData, setDeletingData] = useState(false);
@@ -149,7 +190,28 @@ export default function RecommandationsView() {
     }
   }, [savedOffers]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(APPLIED_OFFERS_KEY, JSON.stringify(appliedOfferKeys));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [appliedOfferKeys]);
+
   const savedOfferKeys = new Set(savedOffers.map((o) => getOfferKey(o)));
+  const appliedOfferSet = new Set(appliedOfferKeys);
+
+  const toggleAppliedOffer = (item) => {
+    const key = getOfferKey(item);
+    setAppliedOfferKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [key, ...prev]
+    );
+  };
+
+  const markOfferApplied = (item) => {
+    const key = getOfferKey(item);
+    setAppliedOfferKeys((prev) => (prev.includes(key) ? prev : [key, ...prev]));
+  };
 
   const toggleSaveOffer = (item) => {
     const key = getOfferKey(item);
@@ -389,12 +451,31 @@ export default function RecommandationsView() {
 
   const profile = result?.profile;
 
+  useEffect(() => {
+    if (!letterLoading) return;
+    setLetterElapsedSeconds(0);
+    const id = setInterval(() => {
+      setLetterElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [letterLoading]);
+
+  useEffect(() => {
+    if (!isLoading) return;
+    setCvTipIndex(0);
+    const id = setInterval(() => {
+      setCvTipIndex((idx) => (idx + 1) % CV_GENERAL_TIPS.length);
+    }, 10000);
+    return () => clearInterval(id);
+  }, [isLoading]);
+
   const openLetterModal = (offer, evalData) => {
     setLetterModalOffer({ offer, evalData });
     setLetterError(null);
     setLetterText("");
     setLetterCopied(false);
     setLetterExtra("");
+    setLetterElapsedSeconds(0);
   };
 
   const handleGenerateLetter = async () => {
@@ -496,12 +577,58 @@ export default function RecommandationsView() {
     <div className="max-w-3xl mx-auto px-4 text-[#1A1A1A]">
       {/* Titre & Description principale */}
       <div className="mb-6">
-        <h1 className="inline-block text-2xl font-bold tracking-tight text-[#1A1A1A] mb-2 font-serif border-b-2 border-[#1F6F54] pb-1">
+        <h1 className="inline-block text-2xl font-bold tracking-tight text-[#1A1A1A] mb-3 font-serif border-b-2 border-[#1F6F54] pb-1">
           Trouvez les offres qui vous ressemblent
         </h1>
-        <p className="text-[#555555] text-sm leading-relaxed">
-          Déposez votre CV. Nous le comparons au sens des offres collectées, et nous vous disons pourquoi chacune vous correspond, ou non.
-        </p>
+        <div className="rounded-xl bg-gradient-to-r from-[#1F6F54]/8 via-[#F6F9F7] to-white border border-[#1F6F54]/20 p-4 shadow-sm space-y-3">
+          <p className="text-[#2D3531] text-sm leading-relaxed">
+            Importez votre CV : notre <span className="font-semibold text-[#1F6F54]">analyse sémantique</span> le compare en profondeur aux offres collectées et vous explique clairement vos atouts, vos écarts et votre affinité pour chaque poste.
+          </p>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#1F6F54]">
+            {[
+              {
+                Icon: Upload,
+                label: "1. Déposez votre CV",
+                tooltip:
+                  "Importez votre CV au format PDF (ou texte). Seul votre profil structuré est extrait, le document complet n'est pas conservé.",
+              },
+              {
+                Icon: Search,
+                label: "2. Analyse sémantique",
+                tooltip:
+                  "L'IA compare le sens réel de vos expériences et compétences avec chaque offre collectée, au-delà des simples mots-clés.",
+              },
+              {
+                Icon: Check,
+                label: "3. Pourquoi ça matche",
+                tooltip:
+                  "Découvrez votre score d'affinité, vos compétences validées, les points à renforcer et des conseils pour améliorer votre CV.",
+              },
+              {
+                Icon: Mail,
+                label: "4. Générer la lettre de motivation",
+                tooltip:
+                  "Créez en un clic une lettre de motivation personnalisée selon votre CV et l'offre choisie, en choisissant le ton et la langue.",
+              },
+            ].map(({ Icon, label, tooltip }) => (
+              <div key={label} className="relative group">
+                <span
+                  tabIndex={0}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#1F6F54]/20 px-2.5 py-1 shadow-2xs cursor-help hover:border-[#1F6F54]/50 hover:bg-[#1F6F54]/5 transition-colors focus:outline-none focus:ring-2 focus:ring-[#1F6F54]/25"
+                >
+                  <Icon className="w-3 h-3" />
+                  <span>{label}</span>
+                </span>
+                <div
+                  role="tooltip"
+                  className="pointer-events-none absolute left-0 sm:left-1/2 sm:-translate-x-1/2 top-full mt-2 w-64 z-30 rounded-lg bg-[#1A2E26] text-white text-[11px] font-normal leading-relaxed p-2.5 shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-150"
+                >
+                  {tooltip}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
         <p className="text-[#777777] text-xs mt-2">
           Votre CV est analysé sur notre serveur, sans service d'IA externe, et ses données sont effacées sous 30 jours
           (ou immédiatement, à votre demande). Détails : « Confidentialité » en bas de page.
@@ -630,7 +757,7 @@ export default function RecommandationsView() {
 
         {/* Contrats souhaités */}
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-baseline gap-2 mb-1.5">
             <label className="text-xs font-semibold text-[#1A1A1A]">Contrats souhaités</label>
             <span className="text-[11px] text-[#777777]">Laissez vide pour ne pas filtrer.</span>
           </div>
@@ -693,7 +820,7 @@ export default function RecommandationsView() {
 
         {/* Sites */}
         <div>
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-baseline gap-2 mb-1.5">
             <label className="text-xs font-semibold text-[#1A1A1A]">Sites</label>
             <span className="text-[11px] text-[#777777]">Laissez vide pour tous les sites.</span>
           </div>
@@ -842,9 +969,12 @@ export default function RecommandationsView() {
             />
           </div>
 
-          <div className="flex items-center justify-between text-xs text-[#555555]">
+          <div className="flex items-center justify-between gap-3 text-xs text-[#555555]">
             <span>{jobStageLabel}…</span>
-            <span>{formatClock(elapsedSeconds)} écoulées</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1F6F54]/10 border border-[#1F6F54]/20 px-2.5 py-1 font-medium text-[#1F6F54] tabular-nums shrink-0">
+              <Clock className="w-3.5 h-3.5 text-[#1F6F54]" />
+              <span>{formatClock(elapsedSeconds)} écoulées</span>
+            </span>
           </div>
 
           <div className="text-[11px] text-[#777777]">Ne quittez pas cette page.</div>
@@ -852,6 +982,13 @@ export default function RecommandationsView() {
           <div className="pt-2 border-t border-[#E4E4E0] flex items-start gap-1.5 text-xs text-[#555555]">
             <Lightbulb className="w-4 h-4 text-[#B5651D] shrink-0 mt-0.5" />
             <span>{TIPS[tipIndex]}</span>
+          </div>
+
+          <div className="flex items-start gap-2 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-2.5 text-xs text-[#1E3A8A]">
+            <Lightbulb className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              <strong>Conseil CV :</strong> {CV_GENERAL_TIPS[cvTipIndex]}
+            </p>
           </div>
         </div>
       )}
@@ -946,7 +1083,31 @@ export default function RecommandationsView() {
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-3 shrink-0">
+                    <div className="flex flex-wrap items-start justify-end gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleAppliedOffer(item)}
+                        title={
+                          appliedOfferSet.has(getOfferKey(item))
+                            ? "Cliquer pour marquer comme non postulé"
+                            : "Cliquer pour marquer comme déjà postulé"
+                        }
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                          appliedOfferSet.has(getOfferKey(item))
+                            ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] hover:bg-[#DBEAFE]"
+                            : "bg-[#FDF2F4] text-[#881337] border-[#FECDD3] hover:bg-[#FCE7EB]"
+                        }`}
+                      >
+                        {appliedOfferSet.has(getOfferKey(item)) && (
+                          <Check className="w-3 h-3 text-[#1D4ED8]" />
+                        )}
+                        <span>
+                          {appliedOfferSet.has(getOfferKey(item))
+                            ? "Déjà postulé"
+                            : "Pas encore postulé"}
+                        </span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => toggleSaveOffer(item)}
@@ -1026,7 +1187,7 @@ export default function RecommandationsView() {
                     </button>
 
                     {isExpanded && (
-                      <div className="mt-2.5 p-3 rounded-lg bg-[#F6F6F4] text-xs space-y-2 border border-[#E4E4E0]">
+                      <div className="mt-2.5 p-3 rounded-lg bg-[#F6F6F4] text-xs space-y-2.5 border border-[#E4E4E0]">
                         {evalData.justification && (
                           <p className="text-[#333333] leading-relaxed">{evalData.justification}</p>
                         )}
@@ -1036,6 +1197,13 @@ export default function RecommandationsView() {
                             <p><strong>Conseil.</strong> {evalData.conseils_candidature}</p>
                           </div>
                         )}
+                        <div className="flex items-start gap-2 p-2.5 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A]">
+                          <Lightbulb className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                          <p className="leading-relaxed">
+                            <strong>Améliorer votre CV pour cette offre :</strong>{" "}
+                            {getCvImprovementTip(offer, evalData)}
+                          </p>
+                        </div>
                         {evalData.scores && (
                           <div className="text-[11px] text-[#777777] pt-1 border-t border-[#E4E4E0]">
                             Sémantique {evalData.scores.dense?.toFixed(2) ?? "—"} · Mots-clés {evalData.scores.bm25?.toFixed(2) ?? "—"} · Reranker {evalData.scores.reranker?.toFixed(2) ?? "—"}
@@ -1052,6 +1220,7 @@ export default function RecommandationsView() {
                         href={offer.source_url}
                         target="_blank"
                         rel="noreferrer"
+                        onClick={() => markOfferApplied(item)}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-[#E4E4E0] hover:bg-[#F6F6F4] text-[#1A1A1A] transition-colors"
                       >
                         <span>Voir l'offre</span>
@@ -1076,21 +1245,32 @@ export default function RecommandationsView() {
 
       {/* Modale de rédaction de lettre de motivation */}
       {letterModalOffer && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E4E4E0] rounded-lg max-w-2xl w-full max-h-[90vh] flex flex-col shadow-lg">
-            <div className="flex items-start justify-between gap-4 p-5 border-b border-[#E4E4E0]">
-              <div>
-                <h3 className="text-base font-bold text-[#1A1A1A] font-serif">
-                  Lettre de motivation
-                </h3>
-                <p className="text-xs text-[#777777] mt-0.5">
-                  {letterModalOffer.offer.poste || "Poste"} · {letterModalOffer.offer.company || "Entreprise"}
-                </p>
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white border border-[#1F6F54]/20 rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div className="flex items-start justify-between gap-4 px-5 py-4 bg-gradient-to-r from-[#1F6F54]/10 via-[#1F6F54]/5 to-white border-b border-[#1F6F54]/15">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-[#1F6F54] text-white flex items-center justify-center shrink-0 shadow-sm shadow-[#1F6F54]/25 mt-0.5">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#1A1A1A] font-serif">
+                    Lettre de motivation
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#1F6F54]/10 text-[#1F6F54] border border-[#1F6F54]/20">
+                      {letterModalOffer.offer.poste || "Poste"}
+                    </span>
+                    <span className="text-xs font-medium text-[#555555]">
+                      {letterModalOffer.offer.company || "Entreprise"}
+                    </span>
+                  </div>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setLetterModalOffer(null)}
-                className="p-1 rounded hover:bg-[#F6F6F4] text-[#555555]"
+                className="p-1.5 rounded-lg text-[#555555] hover:bg-[#1F6F54]/10 hover:text-[#1F6F54] transition-colors cursor-pointer"
+                aria-label="Fermer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1098,10 +1278,10 @@ export default function RecommandationsView() {
 
             <div className="p-5 overflow-y-auto space-y-4">
               {/* Options Ton & Langue */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Ton</label>
-                  <div className="flex bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg p-0.5">
+                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1.5">Ton</label>
+                  <div className="flex gap-1 bg-[#F4F7F5] border border-[#1F6F54]/15 rounded-lg p-1">
                     {[
                       { value: "formel", label: "Formel" },
                       { value: "dynamique", label: "Dynamique" },
@@ -1111,10 +1291,10 @@ export default function RecommandationsView() {
                         type="button"
                         key={t.value}
                         onClick={() => setLetterTone(t.value)}
-                        className={`flex-1 py-1 text-xs rounded-md font-medium transition-all ${
+                        className={`flex-1 py-1.5 text-xs rounded-md font-medium transition-all cursor-pointer ${
                           letterTone === t.value
-                            ? "bg-white text-[#1A1A1A] shadow-sm font-semibold"
-                            : "text-[#555555] hover:text-[#1A1A1A]"
+                            ? "bg-[#1F6F54] text-white shadow-sm font-semibold"
+                            : "text-[#4A5550] hover:text-[#1F6F54] hover:bg-white/70"
                         }`}
                       >
                         {t.label}
@@ -1124,8 +1304,8 @@ export default function RecommandationsView() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Langue</label>
-                  <div className="flex bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg p-0.5">
+                  <label className="block text-xs font-semibold text-[#1A1A1A] mb-1.5">Langue</label>
+                  <div className="flex gap-1 bg-[#F4F7F5] border border-[#1F6F54]/15 rounded-lg p-1">
                     {[
                       { value: "fr", label: "Français" },
                       { value: "en", label: "Anglais" },
@@ -1134,10 +1314,10 @@ export default function RecommandationsView() {
                         type="button"
                         key={l.value}
                         onClick={() => setLetterLang(l.value)}
-                        className={`flex-1 py-1 text-xs rounded-md font-medium transition-all ${
+                        className={`flex-1 py-1.5 text-xs rounded-md font-medium transition-all cursor-pointer ${
                           letterLang === l.value
-                            ? "bg-white text-[#1A1A1A] shadow-sm font-semibold"
-                            : "text-[#555555] hover:text-[#1A1A1A]"
+                            ? "bg-[#1F6F54] text-white shadow-sm font-semibold"
+                            : "text-[#4A5550] hover:text-[#1F6F54] hover:bg-white/70"
                         }`}
                       >
                         {l.label}
@@ -1148,7 +1328,7 @@ export default function RecommandationsView() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
+                <label className="block text-xs font-semibold text-[#1A1A1A] mb-1.5">
                   Précisions souhaitées <span className="font-normal text-[#777777]">(optionnel)</span>
                 </label>
                 <input
@@ -1156,19 +1336,27 @@ export default function RecommandationsView() {
                   value={letterExtra}
                   onChange={(e) => setLetterExtra(e.target.value)}
                   placeholder="Ex. : disponible dès septembre, insister sur mon stage en NLP…"
-                  className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
+                  className="w-full bg-[#F9FBFA] border border-[#E4E4E0] rounded-lg px-3 py-2 text-xs text-[#1A1A1A] placeholder:text-[#888888] focus:outline-none focus:border-[#1F6F54] focus:ring-2 focus:ring-[#1F6F54]/15 transition-all"
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={handleGenerateLetter}
-                disabled={letterLoading}
-                className="px-4 py-2 rounded-lg text-xs font-medium bg-[#1F6F54] hover:bg-[#185943] text-white transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
-              >
-                {letterLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
-                <span>{letterLoading ? "Rédaction en cours…" : letterText ? "Régénérer la lettre" : "Rédiger la lettre"}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleGenerateLetter}
+                  disabled={letterLoading}
+                  className="px-4 py-2.5 rounded-lg text-xs font-semibold bg-[#1F6F54] hover:bg-[#185943] text-white shadow-sm shadow-[#1F6F54]/20 transition-all inline-flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                >
+                  {letterLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                  <span>{letterLoading ? "Rédaction en cours…" : letterText ? "Régénérer la lettre" : "Rédiger la lettre"}</span>
+                </button>
+                {letterLoading && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1F6F54]/10 border border-[#1F6F54]/20 px-2.5 py-1 text-xs font-medium text-[#1F6F54] tabular-nums shrink-0">
+                    <Clock className="w-3.5 h-3.5 text-[#1F6F54]" />
+                    <span>{formatClock(letterElapsedSeconds)} écoulées</span>
+                  </span>
+                )}
+              </div>
 
               {letterError && (
                 <div className="p-3 rounded-lg bg-[#FDF4ED] border border-[#F4D6BF] text-xs text-[#B5651D] flex items-start gap-2">
@@ -1178,16 +1366,19 @@ export default function RecommandationsView() {
               )}
 
               {letterText && (
-                <div className="space-y-2 pt-2 border-t border-[#E4E4E0]">
+                <div className="space-y-2.5 pt-3 border-t border-[#1F6F54]/15">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#1A1A1A]">Votre lettre (modifiable)</span>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1A1A1A]">
+                      <span className="w-2 h-2 rounded-full bg-[#1F6F54]" />
+                      Votre lettre (modifiable)
+                    </span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={handleCopyLetter}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border border-[#E4E4E0] hover:bg-[#F6F6F4] text-[#1A1A1A]"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border border-[#E4E4E0] hover:border-[#1F6F54]/40 hover:bg-[#1F6F54]/5 hover:text-[#1F6F54] text-[#1A1A1A] transition-colors cursor-pointer"
                       >
-                        {letterCopied ? <Check className="w-3 h-3 text-[#1F6F54]" /> : <Copy className="w-3 h-3 text-[#555555]" />}
+                        {letterCopied ? <Check className="w-3 h-3 text-[#1F6F54]" /> : <Copy className="w-3 h-3" />}
                         <span>{letterCopied ? "Copié" : "Copier"}</span>
                       </button>
                       <button
@@ -1201,10 +1392,10 @@ export default function RecommandationsView() {
                       <button
                         type="button"
                         onClick={handleDownloadLetter}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border border-[#E4E4E0] hover:bg-[#F6F6F4] text-[#1A1A1A]"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border border-[#E4E4E0] hover:border-[#1F6F54]/40 hover:bg-[#1F6F54]/5 hover:text-[#1F6F54] text-[#1A1A1A] transition-colors cursor-pointer"
                       >
-                        <Download className="w-3 h-3 text-[#555555]" />
-                        <span>.txt</span>
+                        <Download className="w-3 h-3" />
+                        <span>Télécharger (.txt)</span>
                       </button>
                     </div>
                   </div>
@@ -1212,7 +1403,7 @@ export default function RecommandationsView() {
                     rows={14}
                     value={letterText}
                     onChange={(e) => setLetterText(e.target.value)}
-                    className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg p-3 text-xs text-[#1A1A1A] leading-relaxed focus:outline-none focus:border-[#1F6F54]"
+                    className="w-full bg-[#F9FBFA] border border-[#E4E4E0] rounded-lg p-3.5 text-xs text-[#1A1A1A] leading-relaxed focus:outline-none focus:border-[#1F6F54] focus:ring-2 focus:ring-[#1F6F54]/15 transition-all"
                   />
                 </div>
               )}
