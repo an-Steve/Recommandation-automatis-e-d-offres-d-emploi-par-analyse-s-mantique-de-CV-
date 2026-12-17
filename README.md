@@ -264,6 +264,15 @@ docker compose -f docker-compose.yml -f docker-compose.gpu.yml exec -T backend p
 ```
 *(En mode CPU seul, omettez `-f docker-compose.gpu.yml`.)*
 
+### Option : Lancer uniquement le Frontend en mode développement
+Pour accéder **uniquement au frontend** du projet en mode développement (sans lancer toute la stack Docker), exécutez ces 3 commandes depuis la racine du projet :
+```bash
+cd frontend
+npm install
+npm run dev
+```
+*(Les requêtes `/api` sont alors redirigées par Vite vers le backend configuré dans `frontend/vite.config.js`.)*
+
 ---
 
 ## 4. Commandes de Scraping (`scripts/scrape_all_sectors.py`)
