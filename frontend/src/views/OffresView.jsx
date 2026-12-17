@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
-import { Filter, ExternalLink, ChevronLeft, ChevronRight } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Filter, ExternalLink, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { api } from "../services/api";
+import CustomSelect from "../components/CustomSelect";
 
 const SOURCE_LABEL = {
   wttj: "Welcome to the Jungle",
@@ -25,6 +26,18 @@ export default function OffresView() {
   const [sourceChoice, setSourceChoice] = useState([]);
   const [contractChoice, setContractChoice] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [keywordFilter, setKeywordFilter] = useState("");
+
+  const filteredJobs = React.useMemo(() => {
+    const q = keywordFilter.trim().toLowerCase();
+    if (!q) return jobs;
+    return jobs.filter(
+      (j) =>
+        (j.poste || "").toLowerCase().includes(q) ||
+        (j.company || "").toLowerCase().includes(q) ||
+        (j.location || "").toLowerCase().includes(q)
+    );
+  }, [jobs, keywordFilter]);
 
   const [page, setPage] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -161,7 +174,7 @@ export default function OffresView() {
     <div className="max-w-6xl mx-auto px-4 text-[#1A1A1A]">
       {/* En-tête */}
       <div className="mb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-[#1A1A1A] mb-1 font-serif">
+        <h1 className="inline-block text-2xl font-bold tracking-tight text-[#1A1A1A] mb-1 font-serif border-b-2 border-[#1F6F54] pb-1">
           Les offres de la base
         </h1>
         <p className="text-[#555555] text-sm">
@@ -180,32 +193,28 @@ export default function OffresView() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Domaine</label>
-            <select
+            <CustomSelect
               value={sectorChoice}
-              onChange={(e) => setSectorChoice(e.target.value)}
-              className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-md px-2.5 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
-            >
-              <option value={ALL}>Tous</option>
-              {Object.entries(sectors).map(([k, label]) => (
-                <option key={k} value={k}>{label}</option>
-              ))}
-            </select>
+              onChange={setSectorChoice}
+              buttonClassName="rounded-md px-2.5"
+              options={[
+                { value: ALL, label: "Tous" },
+                ...Object.entries(sectors).map(([k, label]) => ({ value: k, label }))
+              ]}
+            />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Lieu</label>
-            <select
+            <CustomSelect
               value={placeChoice[0] || ""}
-              onChange={(e) => setPlaceChoice(e.target.value ? [e.target.value] : [])}
-              className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-md px-2.5 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
-            >
-              <option value="">Toute la France et l'étranger</option>
-              {filterOptions.regions.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label} ({r.count ?? 0})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setPlaceChoice(val ? [val] : [])}
+              buttonClassName="rounded-md px-2.5"
+              options={[
+                { value: "", label: "Toute la France et l'étranger" },
+                ...filterOptions.regions
+              ]}
+            />
           </div>
         </div>
 
@@ -293,8 +302,33 @@ export default function OffresView() {
 
       {/* Tableau des offres (Streamlit dataframe style) */}
       <div className="border border-[#E4E4E0] rounded-lg overflow-hidden bg-white shadow-sm mb-4">
-        <div className="p-3 border-b border-[#E4E4E0] text-xs font-semibold text-[#1A1A1A]">
-          {totalJobs} offre{totalJobs > 1 ? "s" : ""}
+        <div className="p-3 border-b border-[#E4E4E0] flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs font-semibold text-[#1A1A1A]">
+            {keywordFilter.trim()
+              ? `${filteredJobs.length} sur ${jobs.length} affichées (${totalJobs} au total)`
+              : `${totalJobs} offre${totalJobs > 1 ? "s" : ""}`}
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="w-3.5 h-3.5 text-[#777777] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={keywordFilter}
+              onChange={(e) => setKeywordFilter(e.target.value)}
+              placeholder="Filtrer par poste, entreprise ou lieu..."
+              className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-md pl-8 pr-7 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
+            />
+            {keywordFilter && (
+              <button
+                type="button"
+                onClick={() => setKeywordFilter("")}
+                title="Effacer la recherche"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#777777] hover:text-[#1A1A1A] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -320,14 +354,14 @@ export default function OffresView() {
                     Chargement…
                   </td>
                 </tr>
-              ) : jobs.length === 0 ? (
+              ) : filteredJobs.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="py-8 text-center text-xs text-[#777777]">
                     Aucune offre ne correspond à ces filtres.
                   </td>
                 </tr>
               ) : (
-                jobs.map((j, i) => (
+                filteredJobs.map((j, i) => (
                   <tr key={j.id || i} className="hover:bg-[#F6F6F4]/60 transition-colors">
                     <td className="py-2.5 px-3 font-medium text-[#1A1A1A] max-w-[200px] truncate" title={j.poste}>
                       {j.poste || "—"}

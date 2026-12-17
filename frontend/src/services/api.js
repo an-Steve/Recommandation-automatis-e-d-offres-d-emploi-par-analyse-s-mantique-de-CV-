@@ -55,7 +55,7 @@ export const api = {
     return res.data;
   },
 
-  async recommendAsync({ file, contracts = [], top_k = 5, sources = [], regions = [] }) {
+  async recommendAsync({ file, contracts = [], top_k = 5, sources = [], regions = [], overrides = null }) {
     const formData = new FormData();
     formData.append("cv", file);
     formData.append("desired_contract_types", contracts.join(","));
@@ -63,6 +63,11 @@ export const api = {
     formData.append("async", "true");
     if (sources && sources.length > 0) formData.append("sources", sources.join(","));
     if (regions && regions.length > 0) formData.append("regions", regions.join(","));
+    if (overrides?.domain) formData.append("override_domain", overrides.domain);
+    if (overrides?.target_role) formData.append("override_target_role", overrides.target_role);
+    if (Array.isArray(overrides?.competences) && overrides.competences.length > 0) {
+      formData.append("override_competences", overrides.competences.join(","));
+    }
 
     const res = await apiClient.post("/recommend", formData, {
       headers: { "Content-Type": "multipart/form-data" },
@@ -75,13 +80,18 @@ export const api = {
     return res.data;
   },
 
-  async recommendSync({ file, contracts = [], top_k = 5, sources = [], regions = [] }) {
+  async recommendSync({ file, contracts = [], top_k = 5, sources = [], regions = [], overrides = null }) {
     const formData = new FormData();
     formData.append("cv", file);
     formData.append("desired_contract_types", contracts.join(","));
     formData.append("top_k", top_k.toString());
     if (sources && sources.length > 0) formData.append("sources", sources.join(","));
     if (regions && regions.length > 0) formData.append("regions", regions.join(","));
+    if (overrides?.domain) formData.append("override_domain", overrides.domain);
+    if (overrides?.target_role) formData.append("override_target_role", overrides.target_role);
+    if (Array.isArray(overrides?.competences) && overrides.competences.length > 0) {
+      formData.append("override_competences", overrides.competences.join(","));
+    }
 
     const res = await apiClient.post("/recommend", formData, {
       headers: { "Content-Type": "multipart/form-data" },

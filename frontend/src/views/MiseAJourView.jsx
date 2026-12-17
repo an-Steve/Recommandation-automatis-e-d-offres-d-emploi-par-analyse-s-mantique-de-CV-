@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
-import { RefreshCw, AlertTriangle, Lightbulb, ListFilter } from "lucide-react";
+import { RefreshCw, AlertTriangle, Lightbulb, ArrowRight, ListFilter } from "lucide-react";
 import { api, adminToken } from "../services/api";
+import SiteLogo from "../components/SiteLogo";
+import CustomSelect from "../components/CustomSelect";
 
 const ALL = "all";
 // Le nombre d'offres collectées par site est fixé par le serveur (SCRAPE_LIMIT_PER_SOURCE).
@@ -172,7 +174,7 @@ export default function MiseAJourView({ onNavigateToOffres }) {
     <div className="max-w-3xl mx-auto px-4 text-[#1A1A1A]">
       {/* En-tête */}
       <div className="mb-5">
-        <h1 className="text-2xl font-bold tracking-tight text-[#1A1A1A] mb-2 font-serif">
+        <h1 className="inline-block text-2xl font-bold tracking-tight text-[#1A1A1A] mb-2 font-serif border-b-2 border-[#1F6F54] pb-1">
           Mettre à jour la base
         </h1>
         <p className="text-[#555555] text-sm leading-relaxed mb-4">
@@ -199,16 +201,14 @@ export default function MiseAJourView({ onNavigateToOffres }) {
         {/* Domaine */}
         <div>
           <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Domaine</label>
-          <select
+          <CustomSelect
             value={domain}
-            onChange={(e) => setDomain(e.target.value)}
-            className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
-          >
-            <option value={ALL}>Tous les domaines (très long)</option>
-            {Object.entries(sectors).map(([k, label]) => (
-              <option key={k} value={k}>{label}</option>
-            ))}
-          </select>
+            onChange={setDomain}
+            options={[
+              { value: ALL, label: "Tous les domaines (très long)" },
+              ...Object.entries(sectors).map(([k, label]) => ({ value: k, label }))
+            ]}
+          />
         </div>
 
         {/* Précision */}
@@ -257,16 +257,14 @@ export default function MiseAJourView({ onNavigateToOffres }) {
           <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
             Lieux (facultatif)
           </label>
-          <select
+          <CustomSelect
             value={selectedRegions[0] || ""}
-            onChange={(e) => setSelectedRegions(e.target.value ? [e.target.value] : [])}
-            className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
-          >
-            <option value="">France entière</option>
-            {filterOptions.regions.map((r) => (
-              <option key={r.value} value={r.value}>{r.label}</option>
-            ))}
-          </select>
+            onChange={(val) => setSelectedRegions(val ? [val] : [])}
+            options={[
+              { value: "", label: "France entière" },
+              ...filterOptions.regions.map((r) => ({ value: r.value, label: r.label }))
+            ]}
+          />
           <p className="text-[11px] text-[#777777] mt-1">
             Une collecte est lancée par lieu : la durée est multipliée d'autant.
           </p>
@@ -364,7 +362,12 @@ export default function MiseAJourView({ onNavigateToOffres }) {
                 <tbody className="divide-y divide-[#E4E4E0]">
                   {Object.entries(perSource).map(([s, n]) => (
                     <tr key={s}>
-                      <td className="py-2 px-3">{SOURCE_LABEL[s] || s}</td>
+                      <td className="py-2 px-3">
+                        <div className="flex items-center gap-2">
+                          <SiteLogo site={s} />
+                          <span>{SOURCE_LABEL[s] || s}</span>
+                        </div>
+                      </td>
                       <td className="py-2 px-3 text-right font-medium">{n}</td>
                     </tr>
                   ))}

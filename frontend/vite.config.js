@@ -8,4 +8,13 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    proxy: {
+      '/api': {
+        target: 'https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com',
+        changeOrigin: true,
+        secure: true,
+      },
+    },
+  },
 })

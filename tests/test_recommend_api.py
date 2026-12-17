@@ -40,7 +40,7 @@ class FakePipeline:
     def __init__(self, result=None, error=None):
         self.result, self.error, self.calls = result or make_result("job_1"), error, []
 
-    def run(self, path, contracts, top_k, sources=None, regions=None):
+    def run(self, path, contracts, top_k, sources=None, regions=None, overrides=None):
         self.calls.append({"suffix": Path(path).suffix, "exists": Path(path).exists(), "contracts": contracts, "top_k": top_k,
                            "sources": sources, "regions": regions})
         if self.error:
@@ -338,7 +338,7 @@ def test_async_temp_cv_is_removed_after_the_job(client, db):
     paths = []
 
     class PathPipeline(FakePipeline):
-        def run(self, path, contracts, top_k, sources=None, regions=None):
+        def run(self, path, contracts, top_k, sources=None, regions=None, overrides=None):
             paths.append((Path(path), Path(path).exists()))
             return super().run(path, contracts, top_k, sources, regions)
 
@@ -374,7 +374,7 @@ def test_unknown_job_is_404(client):
 
 def test_async_progress_follows_the_graph_nodes(client, db):
     class StreamingRunner:
-        def stream(self, path, contracts, top_k, sources=None, regions=None):
+        def stream(self, path, contracts, top_k, sources=None, regions=None, overrides=None):
             for node in ("parse", "extract", "retrieve", "rerank", "explain", "validate"):
                 yield {"node": node}
             yield {"node": "done", "result": make_result("job_1")}

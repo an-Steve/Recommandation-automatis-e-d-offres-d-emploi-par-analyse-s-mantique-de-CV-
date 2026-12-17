@@ -207,6 +207,16 @@ def recommend():
     # fichier serait recalculable par toute personne qui possède le même CV (lecture ou effacement du dossier).
     cv_id = f"cand_{secrets.token_hex(12)}"
 
+    overrides: Dict[str, Any] = {}
+    # Corrections du profil saisies dans l'interface : texte libre, donc longueur et nombre bornés
+    if request.form.get("override_domain", "").strip():
+        overrides["domain"] = request.form.get("override_domain", "").strip()[:100]
+    if request.form.get("override_target_role", "").strip():
+        overrides["target_role"] = request.form.get("override_target_role", "").strip()[:150]
+    raw_skills = request.form.get("override_competences", "").strip()[:3000]
+    if raw_skills:
+        overrides["competences"] = [s.strip()[:80] for s in raw_skills.split(",") if s.strip()][:60]
+
     if request.form.get("async", "").strip().lower() in TRUE_VALUES:
         # Mode asynchrone : le CV est écrit dans un dossier temporaire que le thread supprimera, réponse immédiate
         try:
@@ -217,7 +227,7 @@ def recommend():
         tmp = tempfile.mkdtemp(prefix="cv_job_")
         cv_path = Path(tmp) / f"cv{suffix}"
         cv_path.write_bytes(content)
-        jobs.executor.submit(_run_job, job, tmp, cv_path, contracts, top_k, sources, regions, cv_id, save_text)
+        jobs.executor.submit(_run_job, job, tmp, cv_path, contracts, top_k, sources, regions, cv_id, save_text, overrides)
         return jsonify({"job_id": job.id, "status": job.status, "status_url": f"/api/recommend/jobs/{job.id}"}), 202
 
     # Nom fixe dans un dossier temporaire : le nom envoyé par le client n'est jamais utilisé comme chemin
@@ -225,7 +235,7 @@ def recommend():
         cv_path = Path(tmp) / f"cv{suffix}"
         cv_path.write_bytes(content)
         try:
-            result = get_runner().run(cv_path, contracts, top_k, sources=sources, regions=regions)
+            result = get_runner().run(cv_path, contracts, top_k, sources=sources, regions=regions, overrides=overrides)
         except UnreadableCVError as e:
             return jsonify({"error": str(e)}), 422
         except Exception:
@@ -269,20 +279,20 @@ def build_payload(result, cv_id: str, save_text: bool) -> Dict[str, Any]:
     }
 
 
-def _run_job(job, tmp: str, cv_path: Path, contracts, top_k, sources, regions, cv_id: str, save_text: bool) -> None:
+def _run_job(job, tmp: str, cv_path: Path, contracts, top_k, sources, regions, cv_id: str, save_text: bool, overrides=None) -> None:
     """Exécuté dans le thread de tâches : traite le CV en publiant l'avancement réel, puis range le résultat."""
     try:
         jobs.update(job, status="running", stage="parse")
         runner = get_runner()
         if hasattr(runner, "stream"):  # graphe LangGraph : un événement par nœud
             result = None
-            for event in runner.stream(cv_path, contracts, top_k, sources=sources, regions=regions):
+            for event in runner.stream(cv_path, contracts, top_k, sources=sources, regions=regions, overrides=overrides):
                 if event["node"] == "done":
                     result = event["result"]
                 else:
                     jobs.advance(job, event["node"])
         else:  # pipeline linéaire ou faux pipeline de test : pas d'étapes intermédiaires
-            result = runner.run(cv_path, contracts, top_k, sources=sources, regions=regions)
+            result = runner.run(cv_path, contracts, top_k, sources=sources, regions=regions, overrides=overrides)
         jobs.update(job, status="done", progress=1.0, result=build_payload(result, cv_id, save_text))
     except UnreadableCVError as e:
         jobs.update(job, status="error", error=str(e), error_status=422)
