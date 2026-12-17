@@ -658,7 +658,7 @@
       <img src="assets_soutenance/chart_sources_repartition.png" alt="Répartition des 829 offres et taux de complétude" style="max-height:42vh;" />
     </div>
     <div class="card white accent" style="margin-top:0.7rem; padding:0.7rem 1.1rem; font-size:0.82rem; line-height:1.45;">
-      <strong>Ce que montre ce graphique :</strong> À gauche, les 829 offres de l'audit viennent surtout d'Indeed (48,4 %) et LinkedIn (34,3 %), complétés par WTTJ et HelloWork. À droite, toutes les colonnes clés (poste, entreprise, compétences, missions) sont remplies à <strong>99,76 %–100 %</strong>. Notre chaîne de nettoyage produit donc un corpus complet et directement exploitable.
+      <strong>Ce que montre ce graphique :</strong> À gauche, les 829 offres de l'audit initial viennent surtout d'Indeed (48,4 %) et LinkedIn (34,3 %), complétés par WTTJ et HelloWork. À droite, toutes les colonnes clés sont remplies à <strong>99,76 %–100 %</strong>. <em>Aujourd'hui, la base dépasse 2 230 offres en ligne grâce au scraping automatique chaque nuit à 1h.</em>
     </div>
   </div>
   <div class="slide-footer">
@@ -1413,7 +1413,7 @@
       <img src="assets_soutenance/chart_audit_scores.png" alt="Score d'audit de robustesse 76.8 / 100" style="max-height:40vh;" />
     </div>
     <div class="card white accent" style="margin-top:0.7rem; padding:0.7rem 1.1rem; font-size:0.82rem; line-height:1.45;">
-      <strong>Ce que montre ce graphique :</strong> L'audit automatique évalue le pipeline sur 4 axes de 25 points pour un total de <strong>76,8 / 100</strong>. La qualité des données (<strong>25/25</strong>) et la recherche vectorielle (<strong>22,2/25</strong>) sont très solides. Le score plus bas sur les URLs (<strong>12,5/25</strong>) vient simplement d'offres expirées ou bloquées par les protections anti-bot des sites sources.
+      <strong>Ce que montre ce graphique :</strong> L'audit initial (sur 829 offres ; <strong>2 234 offres</strong> aujourd'hui via le scraping à 1h) note le pipeline à <strong>76,8 / 100</strong> sur 4 axes de 25 pts. Les données (<strong>25/25</strong>) et ChromaDB (<strong>22,2/25</strong>) sont très solides ; le <strong>12,5/25</strong> sur les URLs vient d'offres expirées ou bloquées par anti-bot.
     </div>
   </div>
   <div class="slide-footer">
@@ -1669,7 +1669,7 @@ g.add_edge(<span class="code-str">"explain"</span>, <span class="code-str">"vali
       <div class="card accent">
         <h3>Ce qui est livré et validé</h3>
         <ul class="clean" style="font-size:0.9rem;">
-          <li>Pipeline complet multi-sources (<strong>829 offres</strong>, 8 secteurs) déployé sur Azure.</li>
+          <li>Pipeline multi-sources (<strong>829 offres</strong> à l'audit initial, <strong>2 234 aujourd'hui</strong> via scraping à 1h, 8 secteurs) sur Azure.</li>
           <li>Extraction <strong>0 hallucination</strong> (GLiNER + garde-fous verbatim + nœud <code>validate</code>).</li>
           <li>Retrieval hybride performant (<strong>MRR 0.812</strong>, <strong>Top-3/5 100%</strong>) &amp; interface JobMatch bilingue.</li>
         </ul>
