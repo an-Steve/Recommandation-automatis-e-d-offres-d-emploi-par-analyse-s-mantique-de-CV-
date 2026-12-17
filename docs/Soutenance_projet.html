@@ -693,6 +693,9 @@
         </ul>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> (1) La déduplication sans date évite de réimporter la même offre chaque nuit. (2) Le nettoyeur supprime le blabla RH/RGPD pour ne garder que les vraies missions.
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Déduplication &amp; Normalisation</span>
@@ -729,6 +732,9 @@
         <div class="kpi-lbl">Score de confiance moyen GLiNER (seuil 0.40)</div>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> Contrairement à un LLM génératif, GLiNER extrait uniquement des mots présents dans l'annonce (<strong>0 hallucination</strong>, 0 coût API) avec un vocabulaire adapté à chaque métier.
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Enrichissement GLiNER &amp; Heuristiques</span>
@@ -747,6 +753,20 @@
     <p style="margin-top:0.8rem; max-width:72%; font-size:1.1rem;">
       De la lecture multimodale du CV à la recommandation classée, calibrée et justifiée sous contrôle d'un graphe LangGraph.
     </p>
+    <div class="grid-3" style="margin-top:1.5rem;">
+      <div style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); border-radius:10px; padding:0.85rem 1rem;">
+        <strong style="color:#fff; font-size:0.95rem;">1. Lire le CV</strong>
+        <p style="font-size:0.82rem; margin-top:0.25rem;">Docling + extraction structurée sans invention.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); border-radius:10px; padding:0.85rem 1rem;">
+        <strong style="color:#fff; font-size:0.95rem;">2. Trouver &amp; Classer</strong>
+        <p style="font-size:0.82rem; margin-top:0.25rem;">Recherche hybride (sens + mots exacts) puis reranking.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); border-radius:10px; padding:0.85rem 1rem;">
+        <strong style="color:#fff; font-size:0.95rem;">3. Expliquer</strong>
+        <p style="font-size:0.82rem; margin-top:0.25rem;">Score calibré 0–100 et contrôle anti-hallucination.</p>
+      </div>
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Cœur IA &amp; Retrieval</span>
@@ -780,6 +800,9 @@
           <li>Cache profil disque (<code>PROFILE_CACHE_ENABLED=true</code>).</li>
         </ul>
       </div>
+    </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> (1) Docling lit les CV multi-colonnes sans mélanger le texte (et passe en OCR si c'est un scan). (2) Le garde-fou verbatim garantit 0 compétence inventée et le cache accélère la ré-analyse.
     </div>
   </div>
   <div class="slide-footer">
@@ -817,6 +840,9 @@
         </p>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> On met le CV et les offres dans le <strong>même gabarit</strong> pour que le modèle d'IA compare ce qui est comparable (poste avec poste, compétences avec compétences).
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Alignement sémantique CV / Offre</span>
@@ -848,6 +874,9 @@
         <h3>3. Voie Lexicale BM25 (0.35)</h3>
         <p class="muted"><code>BM25Okapi</code> avec tokenisation dédiée (préserve <code>c++</code>, <code>c#</code>, supprime accents &amp; pluriels simples). Construit en mémoire depuis ChromaDB.</p>
       </div>
+    </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> Le <strong>Dense</strong> comprend les synonymes (ex. <em>IA</em> ≈ <em>Machine Learning</em>), tandis que <strong>BM25</strong> repère les mots-clés exacts (ex. <em>Docker</em>, <em>C++</em>). La fusion RRF réunit le meilleur des deux.
     </div>
   </div>
   <div class="slide-footer">
@@ -885,6 +914,9 @@
           <li>Écart de diplôme : <strong>−10 % / niveau</strong> (max <strong>−30 %</strong>)</li>
         </ul>
       </div>
+    </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> Le Cross-Encoder relit en détail les 20 meilleures offres. La calibration (<code>T = 3.0</code>) évite les scores bloqués à 99% et les pénalités reflètent les écarts réels.
     </div>
   </div>
   <div class="slide-footer">
