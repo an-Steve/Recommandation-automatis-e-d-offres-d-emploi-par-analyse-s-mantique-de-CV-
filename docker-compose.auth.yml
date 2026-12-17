@@ -1,0 +1,13 @@
+# ==============================================================================
+# Surcharge facultative : protège le site par un mot de passe (Caddy).
+# À ajouter après docker-compose.prod.yml. Voir docs/DEPLOIEMENT_AZURE.md
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.auth.yml up -d --build
+# ==============================================================================
+services:
+  caddy:
+    environment:
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:?Définir BASIC_AUTH_USER dans .env}
+      BASIC_AUTH_HASH: ${BASIC_AUTH_HASH:?Définir BASIC_AUTH_HASH dans .env}
+    volumes:
+      # Remplace le Caddyfile public par la version avec mot de passe
+      - ./deploy/Caddyfile.auth:/etc/caddy/Caddyfile:ro

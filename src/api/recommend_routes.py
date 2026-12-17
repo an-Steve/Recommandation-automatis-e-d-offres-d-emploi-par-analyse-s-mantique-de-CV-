@@ -19,8 +19,8 @@ Exemple :
     curl -X POST http://127.0.0.1:5000/api/recommend -F "cv=@mon_cv.pdf" -F "desired_contract_types=CDI,Stage"
 """
 
-import hashlib
 import logging
+import secrets
 import shutil
 import tempfile
 import threading
@@ -30,7 +30,9 @@ from typing import Any, Dict, List, Optional
 from flask import Blueprint, jsonify, request
 
 from src.config import settings
-from src.api.recommend_jobs import JobStore
+from src.api.recommend_jobs import JobStore, QueueFull
+from src.api.rate_limit import rate_limited
+from src.api.uploads import UploadRejected, check_cv_upload
 from src.database.sql_models import CVUser, Evaluation, Offre
 from src.retrieval.recommender import RecommendationPipeline, UnreadableCVError
 from src.utils.job_filters import CONTRACT_KEYWORDS, normalize, parse_regions, parse_sources
@@ -123,15 +125,18 @@ def save_recommendations(db, cv_id: str, profile, rows: List[Dict[str, Any]], ma
     raw_email = (profile.email or "").strip().lower()
     email = raw_email if raw_email else f"{cv_id}@local.jobmatch"
 
+    # Le dossier est retrouvé par son identifiant (aléatoire, une analyse = un dossier), jamais par l'e-mail lu dans le CV :
+    # sinon un CV portant l'adresse d'une autre personne écraserait ses données.
     cv = db.get(CVUser, cv_id)
     if cv is None:
-        cv = db.query(CVUser).filter(CVUser.email == email).first()
-    if cv is None:
+        if db.query(CVUser.id).filter(CVUser.email == email).first() is not None:
+            email = f"{cv_id}@local.jobmatch"  # e-mail déjà pris par un autre dossier (colonne unique)
         cv = CVUser(id=cv_id, email=email)
         db.add(cv)
     effective_user_id = cv.id
     cv.full_name = profile.full_name or "Candidat"
-    cv.email = email
+    if cv.email != email and db.query(CVUser.id).filter(CVUser.email == email, CVUser.id != cv.id).first() is None:
+        cv.email = email
     cv.desired_contract_types = profile.desired_contract_types or []
     cv.parcours_academique = profile.parcours_academique or 0
     cv.total_experience_years = profile.total_experience_years or 0.0
@@ -173,14 +178,12 @@ def format_offer(row: Dict[str, Any], meta: Dict[str, Any], source_url: str = ""
 
 
 @recommend_bp.route("/recommend", methods=["POST"])
+@rate_limited("RATE_LIMIT_RECOMMEND")
 def recommend():
     """CV (PDF/DOCX) -> Top K d'offres expliquées. Peut prendre plusieurs dizaines de secondes (LLM local)."""
     upload = request.files.get("cv")
     if upload is None or not upload.filename:
         return jsonify({"error": "Le fichier 'cv' est requis (multipart/form-data)"}), 400
-    suffix = Path(upload.filename).suffix.lower()
-    if suffix not in ALLOWED_EXTENSIONS:
-        return jsonify({"error": f"Format non supporté '{suffix}' (attendu : PDF ou DOCX)"}), 400
     try:
         top_k = int(request.form.get("top_k", DEFAULT_TOP_K))
     except ValueError:
@@ -188,8 +191,10 @@ def recommend():
     if not 1 <= top_k <= MAX_TOP_K:
         return jsonify({"error": f"'top_k' doit être compris entre 1 et {MAX_TOP_K}"}), 400
     content = upload.read()
-    if not content:
-        return jsonify({"error": "Le fichier est vide"}), 400
+    try:
+        suffix = check_cv_upload(content, upload.filename, ALLOWED_EXTENSIONS)
+    except UploadRejected as e:
+        return jsonify({"error": str(e)}), e.status
 
     try:
         sources = parse_sources(request.form.getlist("sources"))
@@ -198,14 +203,20 @@ def recommend():
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     save_text = request.form.get("save_cv_text", "").strip().lower() in TRUE_VALUES
-    cv_id = "cand_" + hashlib.sha256(content).hexdigest()[:12]
+    # Identifiant aléatoire (96 bits) : connu seulement de la personne qui a envoyé le CV. Une empreinte du
+    # fichier serait recalculable par toute personne qui possède le même CV (lecture ou effacement du dossier).
+    cv_id = f"cand_{secrets.token_hex(12)}"
 
     if request.form.get("async", "").strip().lower() in TRUE_VALUES:
         # Mode asynchrone : le CV est écrit dans un dossier temporaire que le thread supprimera, réponse immédiate
+        try:
+            job = jobs.create()
+        except QueueFull:
+            return jsonify({"error": "Le serveur traite déjà de nombreux CV. Réessayez dans quelques minutes."}), 503, \
+                {"Retry-After": "120"}
         tmp = tempfile.mkdtemp(prefix="cv_job_")
         cv_path = Path(tmp) / f"cv{suffix}"
         cv_path.write_bytes(content)
-        job = jobs.create()
         jobs.executor.submit(_run_job, job, tmp, cv_path, contracts, top_k, sources, regions, cv_id, save_text)
         return jsonify({"job_id": job.id, "status": job.status, "status_url": f"/api/recommend/jobs/{job.id}"}), 202
 
@@ -316,7 +327,7 @@ def get_recommendations(cv_id: str):
         pairs = (
             db.query(Evaluation, Offre)
             .join(Offre, Evaluation.offre_id == Offre.id)
-            .filter(Evaluation.cv_user_id == cv_id)
+            .filter(Evaluation.user_id == cv_id)
             .order_by(Evaluation.final_score.desc())
             .all()
         )
@@ -346,5 +357,24 @@ def get_recommendations(cv_id: str):
             },
             "recommendations": recommendations,
         }), 200
+    finally:
+        db.close()
+
+
+@recommend_bp.route("/candidates/<cv_id>", methods=["DELETE"])
+@rate_limited("RATE_LIMIT_UPLOAD")
+def delete_candidate_data(cv_id: str):
+    """Droit à l'effacement (RGPD art. 17) : supprime le profil, les recommandations et les lettres de ce CV.
+    L'identifiant n'est connu que de la personne qui a envoyé le CV (il est renvoyé dans la réponse)."""
+    from src.database.retention import delete_candidate
+    db = _session()
+    try:
+        if not delete_candidate(db, cv_id):
+            return jsonify({"error": "Aucune donnée pour cet identifiant (déjà supprimée ou expirée)."}), 404
+        return jsonify({"status": "deleted", "cv_user_id": cv_id}), 200
+    except Exception:
+        db.rollback()
+        logger.exception("Échec de l'effacement des données d'un candidat")
+        return jsonify({"error": "Échec de la suppression. Réessayez plus tard."}), 500
     finally:
         db.close()

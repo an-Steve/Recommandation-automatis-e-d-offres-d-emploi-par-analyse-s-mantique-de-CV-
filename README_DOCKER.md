@@ -12,7 +12,10 @@ Trois conteneurs : **postgres** (PostgreSQL 16), **backend** (Flask, Python 3.11
 
 ```bash
 cp .env.example .env        # si vous avez déjà un .env, ajoutez-y seulement la section « A. Docker Compose »
-# Renseigner POSTGRES_PASSWORD dans .env (lettres et chiffres uniquement)
+chmod 600 .env              # contient des secrets : lisible par vous seul
+# Mot de passe PostgreSQL aléatoire (lettres et chiffres uniquement)
+sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+mkdir -p models && sudo chown -R 1000:1000 models   # uid de l'utilisateur du conteneur
 docker compose up --build
 ```
 
@@ -40,9 +43,13 @@ La base Docker et l'index ChromaDB Docker sont **neufs**. Ils sont indépendants
 
 Commencez avec une petite limite, car la collecte et l'enrichissement GLiNER prennent du temps :
 
+Cette route est réservée à l'administration : définissez `ADMIN_TOKEN` dans `.env`
+(`python -c "import secrets; print(secrets.token_urlsafe(32))"`), puis :
+
 ```bash
 curl -X POST http://localhost:5001/api/jobs/scrape-daily \
   -H "Content-Type: application/json" \
+  -H "X-Admin-Token: $ADMIN_TOKEN" \
   -d '{"secteur": "it_data", "limit_per_source": 5, "sources": ["wttj", "hellowork"]}'
 ```
 

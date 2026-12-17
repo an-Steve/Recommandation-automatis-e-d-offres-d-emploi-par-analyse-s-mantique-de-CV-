@@ -5,12 +5,19 @@ Connecte PostgreSQL, ChromaDB, Ollama, le scraping quotidien multi-secteurs et l
 """
 
 import logging
+import math
+import secrets
 import uuid
+from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from sqlalchemy import func
 
 from werkzeug.security import generate_password_hash, check_password_hash
 from src.config import settings
+# Protections ajoutées (voir docs/SECURITE.md) : jeton d'administration, limitation de débit, contrôle des fichiers
+from src.api.security import admin_check, require_admin, internal_error
+from src.api.rate_limit import rate_limited
+from src.api.uploads import UploadRejected, check_cv_upload
 from src.utils.hardware_profiler import get_hardware_profile
 from src.utils.gpu_manager import GPUModelManager
 from src.database.db_session import SessionLocal
@@ -20,7 +27,7 @@ from src.parsers.job_enricher import JobEnricher
 from src.parsers.docling_parser import CVParsingError, extract_cv_text, extract_basic_profile
 from src.agents.cover_letter import CoverLetterGenerator, JobContext, TONES, LANGUAGES
 from src.utils.ollama_client import OllamaClient
-from src.scrapers.daily_scraper import DailyJobScraper
+# DailyJobScraper : importé à la demande (_daily_scraper), pour ne pas charger jobspy au démarrage
 from src.scrapers.sector_mapping import SECTOR_TAXONOMY, list_supported_sectors
 from src.utils.job_filters import (
     CONTRACT_KEYWORDS, SOURCES, contract_matches, location_matches,
@@ -64,6 +71,21 @@ def healthcheck():
         chroma_status = True
     except Exception as e:
         logger.error(f"Erreur ChromaDB: {e}")
+
+    public = {
+        "status": "ok" if (pg_status and chroma_status) else "degraded",
+        "database": {
+            "postgres": pg_status,
+            "total_offres_sql": total_jobs_sql,
+            "repartition_sources": sources_summary,
+            "repartition_secteurs": secteurs_summary,
+        },
+        "vector_store": {"chroma": chroma_status, "total_vectors": chroma_count},
+    }
+    # Détails techniques (environnement, modèles, URL internes, matériel) : administration seulement,
+    # pour ne pas aider un attaquant à cibler des versions précises (OWASP A02, mauvaise configuration).
+    if admin_check() is not None:
+        return jsonify(public), 200
 
     ollama_client = OllamaClient()
     ollama_status = ollama_client.is_available()
@@ -113,30 +135,65 @@ def get_filter_options():
     """
     Choix proposés dans l'interface pour filtrer les offres (sites, contrats, lieux) avec le nombre d'offres de chacun.
     """
+    # Filtres déjà choisis (facultatifs) : chaque compteur tient compte des autres filtres.
+    secteur = (request.args.get("secteur") or "").strip().lower()
+    secteur = None if secteur in ("", "all", "tous") else secteur
+    def _arg(name):  # valeur du paramètre, ou liste vide s'il est absent / « all »
+        value = (request.args.get(name) or "").strip()
+        return [] if value.lower() in ("", "all", "tous") else [value]
+
+    sources_sel = [s.lower() for s in split_multi(_arg("source"))]
+    contracts_sel = split_multi(_arg("contract"))
+    try:
+        regions_sel = parse_regions(_arg("region"))
+    except ValueError:
+        regions_sel = []
+
     db = SessionLocal()
     try:
-        rows = db.query(Offre.source, Offre.type_de_contrat, Offre.location).all()
+        rows = db.query(Offre.source, Offre.type_de_contrat, Offre.location, Offre.secteur).all()
     finally:
         db.close()
 
-    sources = [{"value": key, "label": label, "count": sum(1 for r in rows if (r[0] or "").lower() == key)}
+    def keep(row, *, source=True, contract=True, region=True):
+        if secteur and (row[3] or "").lower() != secteur:
+            return False
+        if source and sources_sel and (row[0] or "").lower() not in sources_sel:
+            return False
+        if contract and not contract_matches(row[1], contracts_sel):
+            return False
+        if region and not location_matches(row[2], regions_sel):
+            return False
+        return True
+
+    sources = [{"value": key, "label": label,
+                "count": sum(1 for r in rows if keep(r, source=False) and (r[0] or "").lower() == key)}
                for key, label in SOURCES.items()]
-    contracts = [{"value": name, "count": sum(1 for r in rows if contract_matches(r[1], [name]))}
+    contracts = [{"value": name,
+                  "count": sum(1 for r in rows if keep(r, contract=False) and contract_matches(r[1], [name]))}
                  for name in CONTRACT_KEYWORDS]
-    regions = [{**option, "count": sum(1 for r in rows if location_matches(r[2], [option["value"]]))}
+    regions = [{**option,
+                "count": sum(1 for r in rows if keep(r, region=False) and location_matches(r[2], [option["value"]]))}
                for option in region_options()]
     return jsonify({
-        "total_offres": len(rows),
+        "total_offres": sum(1 for r in rows if keep(r)),
+        "total_base": len(rows),
         "sources": [s for s in sources if s["count"] or s["value"] != "adzuna"],
         "contracts": contracts,
         "regions": regions,
-        "non_localisees": sum(1 for r in rows if region_of(r[2]) is None),
+        "non_localisees": sum(1 for r in rows if keep(r, region=False) and region_of(r[2]) is None),
     }), 200
 
 
 # ------------------------------------------------------------------------------
 # 3. Gestion des Offres d'Emploi
 # ------------------------------------------------------------------------------
+def _daily_scraper():
+    """Import tardif : les bibliothèques de scraping (jobspy, jobscraper) ne sont chargées que si on collecte."""
+    from src.scrapers.daily_scraper import DailyJobScraper
+    return DailyJobScraper()
+
+
 @api_bp.route("/jobs", methods=["GET"])
 def list_jobs():
     """
@@ -158,7 +215,6 @@ def list_jobs():
 
     db = SessionLocal()
     try:
-        from sqlalchemy import or_
         query = db.query(Offre)
         if source and source != "all":
             sources_list = [s.strip().lower() for s in source.split(",") if s.strip()]
@@ -170,17 +226,22 @@ def list_jobs():
             query = query.filter(Offre.secteur == secteur.lower())
         if date_posted:
             query = query.filter(Offre.date_posted == date_posted)
-        if contract and contract != "all":
-            contracts_list = [c.strip() for c in contract.split(",") if c.strip()]
-            if contracts_list:
-                query = query.filter(or_(*[Offre.type_de_contrat.ilike(f"%{c}%") for c in contracts_list]))
-        if region and region != "all" and region != "france":
-            regions_list = [r.strip() for r in region.split(",") if r.strip() and r.strip() != "france"]
-            if regions_list:
-                query = query.filter(or_(*[Offre.location.ilike(f"%{r}%") for r in regions_list]))
+        # Contrat et lieu : mêmes règles que /filters (ex. « Paris, France » est en Île-de-France).
+        contracts_sel = [] if not contract or contract == "all" else split_multi([contract])
+        try:
+            regions_sel = [] if not region or region == "all" else parse_regions([region])
+        except ValueError:
+            return jsonify({"error": f"Lieu inconnu : {region}"}), 400
 
-        total_count = query.count()
-        offres = query.order_by(Offre.created_at.desc()).offset(offset).limit(limit).all()
+        ordered = query.order_by(Offre.created_at.desc())
+        if contracts_sel or regions_sel:
+            matching = [o for o in ordered.all()
+                        if contract_matches(o.type_de_contrat, contracts_sel) and location_matches(o.location, regions_sel)]
+            total_count = len(matching)
+            offres = matching[offset:offset + limit]
+        else:
+            total_count = query.count()
+            offres = ordered.offset(offset).limit(limit).all()
 
         results = []
         for o in offres:
@@ -246,6 +307,7 @@ def get_job_detail(job_id: str):
 # 4. Scraping Quotidien par Date & par Secteur (Multi-Platform)
 # ------------------------------------------------------------------------------
 @api_bp.route("/jobs/scrape-daily", methods=["POST"])
+@require_admin
 def scrape_daily_jobs():
     """
     Déclenche le scraping quotidien des offres du jour (ou d'une date spécifique)
@@ -256,21 +318,23 @@ def scrape_daily_jobs():
       "date": "2026-10-13",             (optionnel, défaut: aujourd'hui)
       "secteur": "it_data",             (optionnel: it_data, sante_medical, btp_construction... ou 'all')
       "sources": ["wttj", "hellowork"], (optionnel: wttj, hellowork, indeed, linkedin, adzuna)
-      "limit_per_source": 10,           (optionnel: défaut 20)
+      "limit_per_source": 10,           (optionnel, plafonné par SCRAPE_LIMIT_PER_SOURCE)
       "location": "France"              (optionnel)
     }
+    Sans "date", la collecte est incrémentale : offres publiées depuis la dernière mise à jour du secteur.
     """
     data = request.get_json() or {}
     date_str = data.get("date")
     sector_code = data.get("secteur", "it_data")
     sources = data.get("sources", ["wttj", "hellowork", "indeed", "linkedin"])
-    limit_per_source = data.get("limit_per_source", 20)
+    limit_per_source = _scrape_limit(data.get("limit_per_source"))
     location = data.get("location", "France")
+    since_hours = None if date_str else _hours_since_last_update(sector_code)
     auto_enrich = data.get("auto_enrich", data.get("auto_enrich_adzuna", True))
     enrich_limit = data.get("enrich_limit", 0)  # 0 = enrichissement illimité (100% des offres collectées)
 
     try:
-        daily_scraper = DailyJobScraper()
+        daily_scraper = _daily_scraper()
         result = daily_scraper.run_daily_pipeline(
             target_date_str=date_str,
             sector_code=sector_code,
@@ -279,17 +343,51 @@ def scrape_daily_jobs():
             location=location,
             auto_enrich=auto_enrich,
             enrich_limit=enrich_limit,
+            since_hours=since_hours,
         )
         return jsonify(result), 200
     except Exception as e:
-        logger.error(f"❌ Erreur lors du scraping quotidien : {e}")
-        return jsonify({"status": "error", "error": str(e)}), 500
+        return internal_error(e, "Erreur lors du scraping quotidien")
+
+
+def _scrape_limit(requested) -> int:
+    """Nombre d'offres par site : celui demandé, jamais au-delà du plafond du serveur."""
+    ceiling = settings.SCRAPE_LIMIT_PER_SOURCE
+    try:
+        value = int(requested)
+    except (TypeError, ValueError):
+        return ceiling
+    return max(1, min(value, ceiling))
+
+
+def _hours_since_last_update(sector_code: str) -> int:
+    """Heures écoulées depuis l'ajout de la dernière offre du secteur (tous secteurs pour « all »),
+    bornées entre 24 h et SCRAPE_MAX_DAYS_BACK jours (base vide : on remonte du maximum)."""
+    max_hours = settings.SCRAPE_MAX_DAYS_BACK * 24
+    db = SessionLocal()
+    try:
+        query = db.query(func.max(Offre.created_at))
+        if str(sector_code).strip().lower() not in ("all", "tous", "*"):
+            query = query.filter(Offre.secteur == sector_code)
+        last = query.scalar()
+    except Exception:
+        logger.exception("Date de la dernière mise à jour illisible : fenêtre maximale utilisée")
+        last = None
+    finally:
+        db.close()
+    if last is None:
+        return max_hours
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=timezone.utc)
+    elapsed = (datetime.now(timezone.utc) - last).total_seconds() / 3600
+    return int(min(max_hours, max(24, math.ceil(elapsed))))
 
 
 # ------------------------------------------------------------------------------
 # 5. Recherche Sémantique & Vectorielle avec Routage Sectoriel (ChromaDB)
 # ------------------------------------------------------------------------------
 @api_bp.route("/jobs/search-vector", methods=["POST"])
+@rate_limited("RATE_LIMIT_SEARCH")
 def search_vector():
     """
     Recherche sémantique dense dans ChromaDB avec pré-filtrage sectoriel HNSW.
@@ -364,6 +462,7 @@ def search_vector():
 # 6. Enrichissement IA d'une Offre (Worker LLM Llama 3.2 Few-Shot Compact)
 # ------------------------------------------------------------------------------
 @api_bp.route("/jobs/enrich/<job_id>", methods=["POST"])
+@require_admin
 def enrich_single_job(job_id: str):
     """Déclenche l'enrichissement LLM (Llama 3.2 Few-Shot Compact) sur une offre spécifique."""
     db = SessionLocal()
@@ -387,8 +486,7 @@ def enrich_single_job(job_id: str):
         }), 200
     except Exception as e:
         db.rollback()
-        logger.error(f"Erreur lors de l'enrichissement de l'offre {job_id}: {e}")
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e, f"Erreur lors de l'enrichissement de l'offre {job_id}")
     finally:
         db.close()
 
@@ -397,6 +495,7 @@ def enrich_single_job(job_id: str):
 # 7. Ré-indexation Globale dans ChromaDB (Texte Nettoyé)
 # ------------------------------------------------------------------------------
 @api_bp.route("/jobs/reindex", methods=["POST"])
+@require_admin
 def reindex_vector_store():
     """Ré-indexe toutes les offres de PostgreSQL dans ChromaDB avec les textes assainis."""
     try:
@@ -409,14 +508,14 @@ def reindex_vector_store():
             "total_indexed": total
         }), 200
     except Exception as e:
-        logger.error(f"Erreur ré-indexation ChromaDB: {e}")
-        return jsonify({"status": "error", "error": str(e)}), 500
+        return internal_error(e, "Erreur ré-indexation ChromaDB")
 
 
 # ------------------------------------------------------------------------------
 # 7b. Exportation des Données ChromaDB (Audit Qualité)
 # ------------------------------------------------------------------------------
 @api_bp.route("/jobs/export-chroma", methods=["GET"])
+@require_admin
 def export_chroma_store():
     """Exporte les documents canoniques et métadonnées indexés dans ChromaDB."""
     try:
@@ -448,14 +547,14 @@ def export_chroma_store():
             "items": items
         }), 200
     except Exception as e:
-        logger.error(f"Erreur export ChromaDB: {e}")
-        return jsonify({"status": "error", "error": str(e)}), 500
+        return internal_error(e, "Erreur export ChromaDB")
 
 
 # ------------------------------------------------------------------------------
 # 8. Enrichissement par Lot des Offres en Attente (Indeed, LinkedIn, Adzuna)
 # ------------------------------------------------------------------------------
 @api_bp.route("/jobs/enrich-pending", methods=["POST"])
+@require_admin
 def enrich_pending_jobs():
     """Enrichit par lot les offres dont les compétences ne sont pas encore renseignées avec protection CPU."""
     data = request.get_json() or {}
@@ -528,8 +627,7 @@ def enrich_pending_jobs():
             "jobs": enriched_results
         }), 200
     except Exception as e:
-        logger.error(f"Erreur enrichissement par lot: {e}")
-        return jsonify({"status": "error", "error": str(e)}), 500
+        return internal_error(e, "Erreur enrichissement par lot")
     finally:
         db.close()
 
@@ -556,6 +654,7 @@ def _get_enricher():
 
 
 @api_bp.route("/candidates", methods=["GET"])
+@require_admin
 def list_candidates():
     """
     Retourne la liste des 66 profils candidats pré-parsés du dataset.
@@ -593,6 +692,7 @@ def list_candidates():
 
 
 @api_bp.route("/candidates/<candidate_id>", methods=["GET"])
+@require_admin
 def get_candidate_details(candidate_id):
     """Retourne l'intégralité du profil structuré d'un candidat par son ID (JSON ou PostgreSQL)."""
     import json
@@ -614,6 +714,7 @@ def get_candidate_details(candidate_id):
 
 
 @api_bp.route("/match/candidate/<candidate_id>", methods=["POST"])
+@require_admin
 def match_existing_candidate(candidate_id):
     """
     Exécute le matching hybride pour un candidat déjà parsé dans la base JSON.
@@ -647,6 +748,7 @@ def match_existing_candidate(candidate_id):
 
 
 @api_bp.route("/match/upload", methods=["POST"])
+@require_admin
 def match_uploaded_cv():
     """
     Endpoint principal pour l'UI : Ingestion d'un nouveau CV PDF via Drag & Drop.
@@ -693,6 +795,7 @@ def match_uploaded_cv():
 
 
 @api_bp.route("/cv/parse", methods=["POST"])
+@require_admin
 def parse_uploaded_cv():
     """
     Parse un CV PDF (Docling + GLiNER) et retourne le profil structuré sans lancer le matching.
@@ -732,6 +835,7 @@ def parse_uploaded_cv():
 
 
 @api_bp.route("/match/profile", methods=["POST"])
+@require_admin
 def match_profile_object():
     """
     Exécute le matching hybride pour un profil candidat fourni en JSON (après validation par l'utilisateur).
@@ -759,6 +863,7 @@ def match_profile_object():
 
 
 @api_bp.route("/match/explain", methods=["POST"])
+@require_admin
 def explain_job_match():
     """
     Génère à la demande l'explication conversationnelle détaillée par le SLM local Qwen 2.5.
@@ -793,6 +898,7 @@ def explain_job_match():
 # 8. Authentification & Gestion des Comptes Utilisateurs (Table `users`)
 # ------------------------------------------------------------------------------
 @api_bp.route("/auth/register", methods=["POST"])
+@require_admin
 def auth_register():
     """
     Crée un nouveau compte utilisateur dans la table PostgreSQL `users`.
@@ -851,6 +957,7 @@ def auth_register():
 
 
 @api_bp.route("/auth/login", methods=["POST"])
+@require_admin
 def auth_login():
     """
     Vérifie les identifiants et connecte l'utilisateur depuis la table `users`.
@@ -889,6 +996,7 @@ def auth_login():
 
 
 @api_bp.route("/auth/demo-users", methods=["GET"])
+@require_admin
 def auth_demo_users():
     """
     Retourne la liste des comptes de test initialisés dans PostgreSQL.
@@ -953,7 +1061,11 @@ def _serialize_candidate(cv: CVUser, preview_chars: int = 600) -> dict:
     }
 
 
+UPLOAD_EXTENSIONS = {".pdf", ".docx", ".txt", ".md"}
+
+
 @api_bp.route("/candidates/upload", methods=["POST"])
+@rate_limited("RATE_LIMIT_UPLOAD")
 def upload_candidate_cv():
     """
     Insère un CV candidat (multipart/form-data) et le stocke dans 'users'.
@@ -964,8 +1076,10 @@ def upload_candidate_cv():
         return jsonify({"error": "Aucun fichier CV fourni (champ 'file')."}), 400
 
     content = file.read()
-    if len(content) > settings.CV_UPLOAD_MAX_MB * 1024 * 1024:
-        return jsonify({"error": f"Fichier trop volumineux (max {settings.CV_UPLOAD_MAX_MB} Mo)."}), 413
+    try:
+        check_cv_upload(content, file.filename, UPLOAD_EXTENSIONS)
+    except UploadRejected as e:
+        return jsonify({"error": str(e)}), e.status
 
     try:
         try:
@@ -977,41 +1091,36 @@ def upload_candidate_cv():
 
     profile = extract_basic_profile(cv_text)
     full_name = (request.form.get("full_name") or "").strip() or profile.full_name
-    cand_id = f"cand_{uuid.uuid4().hex[:12]}"
+    # Identifiant aléatoire et imprévisible : il donne accès aux lettres de ce CV et permet de l'effacer
+    cand_id = f"cand_{secrets.token_hex(12)}"
     raw_email = (request.form.get("email") or "").strip() or profile.email
     email = raw_email.lower() if raw_email else f"{cand_id}@local.jobmatch"
 
     db = SessionLocal()
     try:
-        existing = db.query(CVUser).filter(CVUser.email == email).first()
-        if existing:
-            existing.full_name = full_name[:255]
-            existing.parcours_academique = profile.parcours_academique or existing.parcours_academique
-            existing.raw_markdown = cv_text
-            db.commit()
-            db.refresh(existing)
-            cv = existing
-        else:
-            cv = CVUser(
-                id=cand_id,
-                full_name=full_name[:255],
-                email=email,
-                desired_contract_types=[],
-                parcours_academique=profile.parcours_academique,
-                competences=[],
-                raw_markdown=cv_text,
-            )
-            db.add(cv)
-            db.commit()
-            db.refresh(cv)
+        # Jamais de fusion avec un dossier existant d'après l'e-mail : un CV portant l'adresse d'une autre personne
+        # écraserait son dossier et donnerait accès à son identifiant. Chaque dépôt crée un dossier distinct.
+        if db.query(CVUser.id).filter(CVUser.email == email).first() is not None:
+            email = f"{cand_id}@local.jobmatch"  # colonne unique ; la lettre relit l'e-mail dans le CV
+        cv = CVUser(
+            id=cand_id,
+            full_name=full_name[:255],
+            email=email,
+            desired_contract_types=[],
+            parcours_academique=profile.parcours_academique,
+            competences=[],
+            raw_markdown=cv_text,
+        )
+        db.add(cv)
+        db.commit()
+        db.refresh(cv)
 
         payload = _serialize_candidate(cv)
         payload["phone"] = profile.phone
         return jsonify(payload), 201
     except Exception as e:
         db.rollback()
-        logger.error(f"Erreur enregistrement CV : {e}")
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e, "Erreur enregistrement CV")
     finally:
         db.close()
 
@@ -1033,6 +1142,7 @@ def _serialize_letter(lettre: LettreMotivation) -> dict:
 
 
 @api_bp.route("/cover-letters/generate", methods=["POST"])
+@rate_limited("RATE_LIMIT_COVER_LETTER")
 def generate_cover_letter():
     """
     Génère une lettre de motivation personnalisée via le SLM local Qwen 2.5 (sans Ollama).
@@ -1112,10 +1222,9 @@ def generate_cover_letter():
                 extra_instructions=data.get("extra_instructions"),
             )
         except RuntimeError as e:
-            logger.error(f"Erreur génération lettre de motivation ({settings.COVER_LETTER_MODEL_NAME}) : {e}")
+            logger.exception(f"Erreur génération lettre de motivation ({settings.COVER_LETTER_MODEL_NAME}) : {e}")
             return jsonify({
                 "error": "La génération locale de la lettre de motivation a échoué.",
-                "details": str(e),
                 "model": settings.COVER_LETTER_MODEL_NAME,
             }), 503
 
@@ -1146,13 +1255,13 @@ def generate_cover_letter():
         return jsonify(response), 200
     except Exception as e:
         db.rollback()
-        logger.error(f"Erreur génération lettre de motivation : {e}")
-        return jsonify({"error": str(e)}), 500
+        return internal_error(e, "Erreur génération lettre de motivation")
     finally:
         db.close()
 
 
 @api_bp.route("/candidates/<cv_id>/cover-letters", methods=["GET"])
+@require_admin
 def list_candidate_cover_letters(cv_id: str):
     """Historique des lettres de motivation générées pour un candidat."""
     db = SessionLocal()
@@ -1169,6 +1278,7 @@ def list_candidate_cover_letters(cv_id: str):
 
 
 @api_bp.route("/cover-letters/<int:letter_id>", methods=["GET"])
+@require_admin
 def get_cover_letter(letter_id: int):
     """Retourne une lettre de motivation sauvegardée."""
     db = SessionLocal()

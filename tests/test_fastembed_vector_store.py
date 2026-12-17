@@ -10,6 +10,8 @@ Validation unitaire et fonctionnelle du moteur FastEmbed ONNX pour ChromaDB :
 import sys
 import time
 import logging
+
+import pytest
 from pathlib import Path
 
 # Encodage Windows UTF-8
@@ -23,7 +25,9 @@ if str(project_root) not in sys.path:
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
+@pytest.mark.integration
 def test_fastembed_integration():
+    pytest.importorskip("fastembed")
     from src.config import settings
     from src.database.vector_store import (
         get_embedding_function,

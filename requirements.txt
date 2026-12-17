@@ -1,53 +1,48 @@
-# --- Document AI & Parsing ---
-docling>=2.0.0
-pypdf>=4.0.0
-python-docx>=1.1.0
+# Dépendances du backend. Les bornes hautes évitent qu'une version majeure future casse l'installation.
+# Pour une installation strictement reproductible : pip install -r requirements.txt, puis pip freeze > requirements.lock
 
-# --- NLP & Extraction Syntaxique Déterministe (Cascade & NER Zero-Shot) ---
-spacy>=3.7.0
-gliner>=0.2.13
+# --- Lecture des CV (PDF / DOCX) ---
+docling>=2.0.0,<3
+pypdf>=4.0.0,<7
+python-docx>=1.1.0,<2
 
-# --- LLM Orchestration & Structuration ---
-langchain>=0.3.0
-langchain-community>=0.3.0
-langchain-core>=0.3.0
-langgraph>=0.2.0
-ollama>=0.6.0
-pydantic>=2.7.0
-pydantic-settings>=2.2.0
+# --- NLP : découpage des offres et extraction des compétences (NER zero-shot) ---
+spacy>=3.7.0,<4
+gliner>=0.2.13,<1
 
-# --- Vector Store & Retrieval ---
-chromadb>=0.5.0
-fastembed>=0.3.4
-onnxruntime>=1.17.0
-bm25s>=0.3.0
-flashrank>=0.2.0
-sentence-transformers>=3.0.0
-torch>=2.2.0
+# --- Orchestration du pipeline de recommandation ---
+langgraph>=0.2.0,<2
+ollama>=0.6.0,<1
+pydantic>=2.7.0,<3
+pydantic-settings>=2.2.0,<3
 
-# --- Base de données Relationnelle ---
-sqlalchemy>=2.0.0
-psycopg2-binary>=2.9.9
+# --- Recherche hybride et reranking ---
+chromadb>=0.5.0,<2
+fastembed>=0.3.4,<1
+onnxruntime>=1.17.0,<2
+rank-bm25>=0.2.2,<1
+bm25s>=0.3.0,<1                   # index BM25 de l'ancien moteur (src/matching), routes /api/match/*
+flashrank>=0.2.0,<1             # reranker léger, optionnel (Reranker(use_flashrank=True))
+sentence-transformers>=3.0.0,<6  # cross-encoder BAAI/bge-reranker-v2-m3
+torch>=2.2.0,<3
 
-# --- Scraping & Ingestion d'offres ---
-requests>=2.31.0
-python-jobspy>=1.1.50
+# --- Base de données relationnelle ---
+sqlalchemy>=2.0.0,<3
+psycopg2-binary>=2.9.9,<3
 
-# --- API & UI ---
-flask>=3.0.0
-flask-cors>=4.0.0
-fastapi>=0.110.0
-uvicorn>=0.29.0
-streamlit>=1.35.0
-python-multipart>=0.0.9
+# --- Collecte des offres ---
+requests>=2.31.0,<3
+beautifulsoup4>=4.12.0,<5
+python-jobspy>=1.1.50,<2
+jobscraper @ git+https://github.com/zeffut/jobscraper.git@0bb9fa3c863c77e85d58f63c961c401d9aef54b1
 
-# --- Utilitaires & Visualisation ---
-pandas>=2.2.0
-numpy>=1.26.0
-python-dotenv>=1.0.1
-tqdm>=4.66.0
-rich>=13.7.0
+# --- API et interface ---
+flask>=3.0.0,<4
+flask-cors>=4.0.0,<7
+streamlit>=1.35.0,<2
 
-rank-bm25>=0.2.2
-beautifulsoup4>=4.12.0
-jobscraper @ git+https://github.com/zeffut/jobscraper.git
+# --- Utilitaires (scripts d'audit et de migration) ---
+pandas>=2.2.0,<3
+numpy>=1.26.0,<3
+tqdm>=4.66.0,<5
+rich>=13.7.0,<15

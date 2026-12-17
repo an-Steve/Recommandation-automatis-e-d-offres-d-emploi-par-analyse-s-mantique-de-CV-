@@ -1,0 +1,38 @@
+# Caddy avec mot de passe (surcharge facultative de deploy/Caddyfile).
+# Utilisateur et hash viennent du fichier .env (BASIC_AUTH_USER / BASIC_AUTH_HASH).
+{$DOMAIN_NAME::80} {
+    encode zstd gzip
+
+    # HTTPS obligatoire pendant 1 an pour ce domaine (ignoré par les navigateurs tant que le site est en HTTP)
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+        -Via
+    }
+
+    basic_auth {
+        {$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+    }
+
+    # La réponse 401 (demande de mot de passe) passe par la gestion d'erreurs de Caddy, qui n'applique pas le bloc
+    # « header » ci-dessus : sans ceci, la première page vue par un visiteur n'aurait ni HSTS ni version masquée.
+    handle_errors {
+        header {
+            Strict-Transport-Security "max-age=31536000"
+            -Server
+        }
+    }
+
+    # Taille maximale d'un CV envoyé
+    request_body {
+        max_size 10MB
+    }
+
+    # L'analyse d'un CV peut durer plusieurs minutes : timeouts larges
+    reverse_proxy frontend:8080 {
+        transport http {
+            read_timeout 600s
+            write_timeout 600s
+        }
+    }
+}

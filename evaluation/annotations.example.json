@@ -1,0 +1,23 @@
+{
+  "description": "Exemple de format. Copier en annotations.json (non versionné si les CV sont réels) et compléter : 10 à 20 CV de secteurs et niveaux variés, notes 0-3 par au moins deux annotateurs.",
+  "cases": [
+    {
+      "id": "data_junior_2ans",
+      "profile": {
+        "target_role": "Data Scientist",
+        "total_experience_years": 2,
+        "parcours_academique": 5,
+        "competences": ["Python", "SQL", "PyTorch", "NLP", "Docker"]
+      },
+      "judgments": {
+        "remplacer_par_un_job_id_reel": 3,
+        "autre_job_id": 0
+      }
+    },
+    {
+      "id": "infirmier_cv_reel",
+      "cv_path": "data/raw_cvs/exemple.pdf",
+      "judgments": {}
+    }
+  ]
+}

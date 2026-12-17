@@ -63,6 +63,7 @@ class DailyJobScraper:
         auto_enrich: bool = True,
         enrich_limit: int = 0,  # 0 = enrichissement illimité (100% des nouvelles offres)
         auto_enrich_adzuna: Optional[bool] = None,
+        since_hours: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         Exécute la collecte pour une date cible et un secteur donné.
@@ -72,6 +73,8 @@ class DailyJobScraper:
         :param sources: Liste des sources ["wttj", "hellowork", "indeed", "linkedin"]
         :param limit_per_source: Plafond par plateforme (10-15 conseillé)
         :param location: Ville ou pays
+        :param since_hours: Ancienneté maximale des offres Indeed/LinkedIn, en heures (collecte incrémentale :
+            depuis la dernière mise à jour). Par défaut, déduite de la date cible.
         :return: Rapport statistique complet
         """
         target_date = parse_target_date(target_date_str)
@@ -98,6 +101,7 @@ class DailyJobScraper:
                     auto_enrich=auto_enrich,
                     enrich_limit=enrich_limit,
                     auto_enrich_adzuna=auto_enrich_adzuna,
+                    since_hours=since_hours,
                 )
                 sector_reports.append(rep)
                 stats = rep.get("statistiques", {})
@@ -130,6 +134,8 @@ class DailyJobScraper:
         delta_days = max(0, (today - target_date).days)
         max_days_old = delta_days + 1
         hours_old = max(24, (delta_days + 1) * 24)
+        if since_hours:
+            hours_old = max(24, int(since_hours))
 
         logger.info(
             f"📅 Lancement scraping journalier | Date: {target_iso} (delta: {delta_days}j) | "

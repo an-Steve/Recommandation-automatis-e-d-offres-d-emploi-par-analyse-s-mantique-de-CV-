@@ -5,10 +5,32 @@
 # ==============================================================================
 name: cv-reco
 
+# Journaux Docker : 3 fichiers de 10 Mo au plus par conteneur (sans cela, ils grossissent jusqu'à remplir le disque)
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Durcissement : aucun processus ne peut gagner de privilèges (setuid, sudo...) et toutes les capacités
+# Linux sont retirées ; on ne rend à un conteneur que celles dont il a besoin (cap_add).
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+# Limites mémoire : si un conteneur dépasse la sienne, seul lui est arrêté puis relancé (restart),
+# au lieu de saturer toute la machine (SSH, PostgreSQL...). Réglables dans .env, voir docs/DEPLOIEMENT_AZURE.md.
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    <<: *hardening
+    # Démarre en root pour préparer le dossier des données, puis passe à l'utilisateur « postgres »
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    logging: *default-logging
+    mem_limit: ${POSTGRES_MEM_LIMIT:-1g}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-cv_app}
       POSTGRES_DB: ${POSTGRES_DB:-projet_cv_db}
@@ -30,6 +52,10 @@ services:
       dockerfile: Dockerfile.backend
     image: cv-reco-backend:latest
     restart: unless-stopped
+    <<: *hardening   # utilisateur non-root « app » : aucune capacité nécessaire
+    logging: *default-logging
+    # Docling, GLiNER, embeddings, reranker et Qwen chargés ensemble : le service le plus gourmand
+    mem_limit: ${BACKEND_MEM_LIMIT:-6g}
     depends_on:
       postgres:
         condition: service_healthy
@@ -37,18 +63,27 @@ services:
       APP_ENV: docker
       DATABASE_URL: postgresql://${POSTGRES_USER:-cv_app}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-projet_cv_db}
       CHROMA_PERSIST_DIR: /app/data/chromadb
-      BM25_INDEX_DIR: /app/data/indices/bm25_offres
       MODELS_DIR: /app/models
       HF_HOME: /app/models/huggingface
       # Ollama tourne sur la machine hôte (facultatif : sans lui, l'API démarre quand même)
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      # Clés facultatives des sources d'offres / LLM (vides par défaut)
+      # Clés facultatives des sources d'offres (vides par défaut)
       ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
       ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
       FRANCE_TRAVAIL_CLIENT_ID: ${FRANCE_TRAVAIL_CLIENT_ID:-}
       FRANCE_TRAVAIL_CLIENT_SECRET: ${FRANCE_TRAVAIL_CLIENT_SECRET:-}
-      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # Jeton des routes d'administration (scraping, ré-indexation) : obligatoire pour les utiliser hors développement
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      # Un proxy de confiance devant Flask : Nginx (adresse IP réelle du client pour la limitation de débit)
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+      DATA_RETENTION_DAYS: ${DATA_RETENTION_DAYS:-30}
+      # RGPD : pas de copie du profil extrait sur disque (voir docs/SECURITE.md)
+      PROFILE_CACHE_ENABLED: ${PROFILE_CACHE_ENABLED:-false}
+      # Lettre de motivation sur CPU : threads de génération bornés (voir docs/DEPLOIEMENT_AZURE.md)
+      COVER_LETTER_CPU_THREADS: ${COVER_LETTER_CPU_THREADS:-4}
+      # Collecte d'offres : plafond par site et fenêtre maximale (en jours) de la collecte incrémentale
+      SCRAPE_LIMIT_PER_SOURCE: ${SCRAPE_LIMIT_PER_SOURCE:-20}
+      SCRAPE_MAX_DAYS_BACK: ${SCRAPE_MAX_DAYS_BACK:-7}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -66,6 +101,9 @@ services:
         VITE_API_BASE_URL: /api
     image: cv-reco-frontend:latest
     restart: unless-stopped
+    <<: *hardening   # Nginx non-root sur le port 8080 : aucune capacité nécessaire
+    logging: *default-logging
+    mem_limit: ${FRONTEND_MEM_LIMIT:-256m}
     depends_on:
       backend:
         condition: service_healthy

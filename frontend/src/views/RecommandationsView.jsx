@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
   Upload, Search, ChevronDown, ChevronUp, ExternalLink, 
-  Lightbulb, Check, AlertCircle, FileText, Mail, Copy, Download, X, Loader2
+  Lightbulb, Check, AlertCircle, Mail, Copy, Download, X, Loader2
 } from "lucide-react";
 import { api } from "../services/api";
+import { buildLetterPdf } from "../utils/letterPdf";
 
 const CONTRACTS = ["CDI", "CDD", "Stage", "Alternance", "Freelance"];
 const TOP_K_CHOICES = [3, 5, 10];
@@ -57,27 +58,60 @@ export default function RecommandationsView() {
   const [letterCopied, setLetterCopied] = useState(false);
 
   const fileInputRef = useRef(null);
+  const [deletingData, setDeletingData] = useState(false);
+  const [dataDeleted, setDataDeleted] = useState(false);
+
+  // Droit à l'effacement : supprime le dossier créé par l'analyse et, s'il existe, celui de la lettre
+  const handleDeleteMyData = async () => {
+    const ids = [result?.cv_user_id, uploadedCvId].filter(Boolean);
+    if (ids.length === 0) return;
+    if (!window.confirm("Supprimer définitivement votre profil, vos recommandations et vos lettres de nos serveurs ?")) return;
+    setDeletingData(true);
+    try {
+      for (const id of [...new Set(ids)]) {
+        try {
+          await api.deleteMyData(id);
+        } catch (err) {
+          if (err?.response?.status !== 404) throw err; // 404 : déjà supprimé ou jamais enregistré
+        }
+      }
+      setDataDeleted(true);
+      setUploadedCvId(null);
+    } catch {
+      setErrorMessage("La suppression a échoué. Réessayez dans quelques instants.");
+    } finally {
+      setDeletingData(false);
+    }
+  };
 
   useEffect(() => {
     setUploadedCvId(null);
+    setDataDeleted(false);
   }, [file]);
 
+  // Les nombres d'offres à côté des lieux et des sites sont recalculés à chaque changement de contrat, de lieu ou de site
   useEffect(() => {
+    let cancelled = false;
     async function loadFilters() {
       try {
-        const res = await api.getFilterOptions();
-        if (res) {
+        const res = await api.getFilterOptions({
+          source: selectedSites.join(","),
+          contract: contracts.join(","),
+          region: selectedRegions.join(",")
+        });
+        if (res && !cancelled) {
           setFilterOptions({
             sources: res.sources || [],
             regions: res.regions || [{ value: "france", label: "France" }]
           });
         }
-      } catch (err) {
+      } catch {
         // fallback silencieux
       }
     }
     loadFilters();
-  }, []);
+    return () => { cancelled = true; };
+  }, [contracts, selectedRegions, selectedSites]);
 
   // Chronomètre et rotation des astuces
   useEffect(() => {
@@ -170,7 +204,7 @@ export default function RecommandationsView() {
           sources: selectedSites,
           regions: selectedRegions
         });
-      } catch (asyncErr) {
+      } catch {
         // Repli synchrone direct
         const syncRes = await api.recommendSync({
           file,
@@ -202,14 +236,14 @@ export default function RecommandationsView() {
               setIsLoading(false);
               setErrorMessage(job.error || "Échec du traitement du CV.");
             }
-          } catch (err) {
+          } catch {
             clearInterval(interval);
             setIsLoading(false);
             setErrorMessage("Erreur de communication avec le serveur.");
           }
         }, 800);
       }
-    } catch (err) {
+    } catch {
       setIsLoading(false);
       setErrorMessage("Échec du traitement du CV.");
     }
@@ -328,19 +362,27 @@ export default function RecommandationsView() {
     }
   };
 
-  const handleDownloadLetter = () => {
-    if (!letterText || !letterModalOffer) return;
+  const saveLetterFile = (blob, extension) => {
     const poste = (letterModalOffer.offer.poste || "candidature")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
       .slice(0, 40);
-    const blob = new Blob([letterText], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `lettre_motivation_${poste}.txt`;
+    a.download = `lettre_motivation_${poste}.${extension}`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadLetter = () => {
+    if (!letterText || !letterModalOffer) return;
+    saveLetterFile(new Blob([letterText], { type: "text/plain;charset=utf-8" }), "txt");
+  };
+
+  const handleDownloadLetterPdf = () => {
+    if (!letterText || !letterModalOffer) return;
+    saveLetterFile(buildLetterPdf(letterText), "pdf");
   };
 
   return (
@@ -352,6 +394,10 @@ export default function RecommandationsView() {
         </h1>
         <p className="text-[#555555] text-sm leading-relaxed">
           Déposez votre CV. Nous le comparons au sens des offres collectées, et nous vous disons pourquoi chacune vous correspond, ou non.
+        </p>
+        <p className="text-[#777777] text-xs mt-2">
+          Votre CV est analysé sur notre serveur, sans service d'IA externe, et ses données sont effacées sous 30 jours
+          (ou immédiatement, à votre demande). Détails : « Confidentialité » en bas de page.
         </p>
       </div>
 
@@ -448,7 +494,7 @@ export default function RecommandationsView() {
               <option value="">Partout</option>
               {filterOptions.regions.map((r) => (
                 <option key={r.value} value={r.value}>
-                  {r.label} {r.count ? `(${r.count})` : ""}
+                  {r.label} ({r.count ?? 0})
                 </option>
               ))}
             </select>
@@ -495,7 +541,7 @@ export default function RecommandationsView() {
                       : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#CCCCCC]"
                   }`}
                 >
-                  {s.label}
+                  {s.label}{typeof s.count === "number" ? ` · ${s.count}` : ""}
                 </button>
               );
             })}
@@ -544,6 +590,24 @@ export default function RecommandationsView() {
       {/* Résultats */}
       {result && (
         <div className="space-y-6">
+          {/* Effacement des données (RGPD) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#555555] border border-[#E4E4E0] rounded-lg px-4 py-2">
+            {dataDeleted ? (
+              <span>Vos données ont été supprimées de nos serveurs. Les résultats restent affichés sur cette page seulement.</span>
+            ) : (
+              <>
+                <span>Votre profil et vos recommandations sont conservés 30 jours au plus.</span>
+                <button
+                  type="button"
+                  onClick={handleDeleteMyData}
+                  disabled={deletingData}
+                  className="underline text-[#B42318] hover:text-[#7A1A12] disabled:opacity-50"
+                >
+                  {deletingData ? "Suppression…" : "Supprimer mes données"}
+                </button>
+              </>
+            )}
+          </div>
           {/* Bloc Votre Profil */}
           {profile && (
             <div className="border border-[#E4E4E0] rounded-lg p-5 bg-[#F6F6F4]">
@@ -862,11 +926,19 @@ export default function RecommandationsView() {
                       </button>
                       <button
                         type="button"
+                        onClick={handleDownloadLetterPdf}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border border-[#1F6F54] bg-[#1F6F54] hover:bg-[#185943] text-white"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>Télécharger (.pdf)</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={handleDownloadLetter}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border border-[#E4E4E0] hover:bg-[#F6F6F4] text-[#1A1A1A]"
                       >
                         <Download className="w-3 h-3 text-[#555555]" />
-                        <span>Télécharger (.txt)</span>
+                        <span>.txt</span>
                       </button>
                     </div>
                   </div>

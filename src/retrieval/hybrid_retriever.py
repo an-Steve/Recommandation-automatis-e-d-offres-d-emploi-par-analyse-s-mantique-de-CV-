@@ -3,7 +3,7 @@ src/retrieval/hybrid_retriever.py
 Recherche hybride CV -> offres : pré-filtre sur métadonnées, puis recherche dense (ChromaDB)
 et lexicale (BM25), fusionnées par Reciprocal Rank Fusion (RRF). Retourne le Top K pour le reranker.
 
-    RRF(d) = alpha / (k + rang_dense(d)) + (1 - alpha) / (k + rang_bm25(d))     k = 60, alpha = 0,65
+    RRF(d) = alpha / (k + rang_dense(d)) + (1 - alpha) / (k + rang_bm25(d))     k = 60, alpha = 0,50 (RRF_ALPHA)
 
 - Dense : la requête reprend le gabarit canonique des offres (job_indexer.build_canonical_job_document)
   pour que la similarité cosinus compare des textes de même forme.

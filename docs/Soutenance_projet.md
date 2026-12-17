@@ -4,7 +4,7 @@
 > **Durée cible :** 20 minutes (31 diapositives — ~35 à 40 secondes par diapositive)  
 > **Public :** Jury académique — Master 2 IA, Université Paris 8  
 > **Membres de l'équipe :** ANTON NELCON Steve · LIMACHE Adrien · MOULAI HACENE Rania · ZAID Ibtissam · ZHENG Caroline  
-> **Site déployé :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)  
+> **Site déployé :** [https://cv-reco.spaincentral.cloudapp.azure.com/](https://cv-reco.spaincentral.cloudapp.azure.com/)  
 > **Version visuelle interactive (16:9, couleurs exactes de l'interface) :** [`Soutenance_projet.html`](./Soutenance_projet.html)
 
 ---
@@ -28,7 +28,7 @@
 - **Sous-titre :** Plateforme **JobMatch** — Pipeline hybride de TAL, Recherche d'Information, Orchestration LangGraph & Explicabilité anti-hallucination
 - **Cadre :** Master 2 Intelligence Artificielle — Université Paris 8
 - **Équipe :** ANTON NELCON Steve | LIMACHE Adrien | MOULAI HACENE Rania | ZAID Ibtissam | ZHENG Caroline
-- **URL :** `https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/`
+- **URL :** `https://cv-reco.spaincentral.cloudapp.azure.com/`
 
 > *Note orateur :* Présenter brièvement le sujet, le nom de la plateforme (JobMatch) et l'objectif central : un moteur sémantique, explicable et exécutable localement sur CPU.
 
@@ -131,7 +131,7 @@
 1. **Collecte & Ingestion :** JobSpy (Indeed/LinkedIn), WTTJ (Algolia), HelloWork (JSON-LD) → MD5 + `JobTextSanitizer` + GLiNER.
 2. **Stockage & Embedding :** PostgreSQL 16 (`offres`, `cv_users`, `evaluations`) + FastEmbed ONNX C++ (`nomic-embed-text-v1.5`) + ChromaDB HNSW + BM25.
 3. **Backend Flask & IA (`main.py :5000`) :** API REST sync/async (`JobStore`), LangGraph, Ollama (`localhost:11434`, `llama3.2:1b`).
-4. **Interface & Déploiement :** Streamlit (`src/ui/`) + VM Azure (`https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/`).
+4. **Interface & Déploiement :** Streamlit (`src/ui/`) + VM Azure (`https://cv-reco.spaincentral.cloudapp.azure.com/`).
 
 ## Slide 20 — Persistance Hybride : PostgreSQL 16 + ChromaDB (11:45 – 12:30)
 - **`offres` :** PK `id` (hash MD5), `ARRAY(Text)` pour `competences_necessaires`, suivi ELT (`is_indexed`, `indexed_at`).

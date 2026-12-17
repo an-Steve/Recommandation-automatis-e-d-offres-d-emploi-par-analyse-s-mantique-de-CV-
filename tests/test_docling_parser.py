@@ -7,6 +7,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -14,11 +16,13 @@ if str(ROOT) not in sys.path:
 from src.parsers.docling_parser import CvDocumentParser
 
 
+@pytest.mark.integration
 def test_docling_parser_sample():
     parser = CvDocumentParser()
     raw_cvs_dir = ROOT / "data" / "raw_cvs"
     pdf_files = list(raw_cvs_dir.glob("*.pdf"))
-    assert len(pdf_files) > 0, f"Aucun fichier PDF trouvé dans {raw_cvs_dir}"
+    if not pdf_files:
+        pytest.skip(f"Aucun CV PDF dans {raw_cvs_dir} (données personnelles, non versionnées)")
 
     # Test sur les 3 premiers CVs
     samples = pdf_files[:3]

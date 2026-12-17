@@ -4,7 +4,7 @@
 
 **Projet Master 2 Intelligence Artificielle — Université Paris 8**
 
-[![Site Web](https://img.shields.io/badge/Démo%20en%20ligne-Accéder%20au%20site%20web-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white)](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
+[![Site Web](https://img.shields.io/badge/Démo%20en%20ligne-Accéder%20au%20site%20web-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white)](https://cv-reco.spaincentral.cloudapp.azure.com/)
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose%20v2-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -56,7 +56,8 @@ La solution propose également une explication des recommandations et la génér
 
 **L'ambition est de transformer une recherche d'emploi traditionnellement manuelle en un processus automatisé, intelligent, explicable et adapté à chaque candidat.**
 
-> **ACCÈS AU SITE WEB :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
+> **ACCÈS AU SITE WEB :** [https://cv-reco.spaincentral.cloudapp.azure.com/](https://cv-reco.spaincentral.cloudapp.azure.com/)
+> — accès protégé par un mot de passe (données personnelles), communiqué sur demande à l'équipe.
 
 ---
 
@@ -68,21 +69,21 @@ L'interface web déployée sur Azure (**React + Nginx**) propose trois espaces p
   <tr valign="top">
     <td align="center" width="33%">
       <h4>1. Recommandations</h4>
-      <a href="https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/">
+      <a href="https://cv-reco.spaincentral.cloudapp.azure.com/">
         <img src="./docs/images/site_accueil.png" alt="Onglet Recommandations - Dépôt de CV" width="100%" />
       </a>
       <p align="justify">Dépôt de CV (PDF/DOCX), filtres par contrat, lieu, sites et nombre d'offres.</p>
     </td>
     <td align="center" width="33%">
       <h4>2. Offres</h4>
-      <a href="https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/">
+      <a href="https://cv-reco.spaincentral.cloudapp.azure.com/">
         <img src="./docs/images/site_offres.png" alt="Onglet Offres - Base de 1 284 offres" width="100%" />
       </a>
       <p align="justify">Exploration des 1 284 offres indexées avec filtres domaine, lieu, contrat et recherche sémantique.</p>
     </td>
     <td align="center" width="33%">
       <h4>3. Mise à jour</h4>
-      <a href="https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/">
+      <a href="https://cv-reco.spaincentral.cloudapp.azure.com/">
         <img src="./docs/images/site_mise_a_jour.png" alt="Onglet Mise à jour - Collecte multi-sources" width="100%" />
       </a>
       <p align="justify">Lancement de la collecte multi-sources à la demande par secteur, source et lieu.</p>
@@ -117,24 +118,60 @@ Pour vérifier que le moteur atteint bien son objectif (classer en tête les off
 | **v1 (Avant)** — `RRF 40% + TinyBERT EN` | `0.7103` | `0.5000` | **#1** *(faux positif)* |
 | **v2 (Après)** — `BGE-Reranker-v2-m3 + IDF + Séniorité` | **`1.0000`** | **`1.0000`** | **#5** *(correctement rétrogradée)* |
 
+> **Portée de ce résultat.** Il porte sur **un seul profil** et une poignée d'offres annotées à la main : il montre
+> que la correction de séniorité fonctionne sur le cas qui l'a motivée, pas que le système est parfait.
+> Le protocole d'évaluation complet (10 à 20 CV annotés à l'aveugle, ablation dense / BM25 / hybride / reranker /
+> score final) est fourni dans [`evaluation/`](./evaluation/README.md) avec `scripts/evaluate_ranking.py`.
+
 ---
 
 ## Déploiement sur Azure (Production)
 
-L'application est déployée et accessible publiquement sur **Microsoft Azure** (région `belgiumcentral`) via la stack Docker Compose (`Frontend React + Nginx` + `Backend Flask/Gunicorn` + `PostgreSQL 16` + `ChromaDB`).
+> Guide pas à pas (local et Azure) : [docs/DEPLOIEMENT_AZURE.md](docs/DEPLOIEMENT_AZURE.md)
 
-- **URL du site web :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
-- **Endpoint de santé en direct :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/api/health](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/api/health)
+L'application est déployée sur **Microsoft Azure** (région `spaincentral`), accès protégé par mot de passe, via la stack Docker Compose (`Frontend React + Nginx` + `Backend Flask/Gunicorn` + `PostgreSQL 16` + `ChromaDB`).
 
-### État vérifié de l'instance Azure (`/api/health`)
+- **URL du site web :** [https://cv-reco.spaincentral.cloudapp.azure.com/](https://cv-reco.spaincentral.cloudapp.azure.com/)
+- **Endpoint de santé en direct :** [https://cv-reco.spaincentral.cloudapp.azure.com/api/health](https://cv-reco.spaincentral.cloudapp.azure.com/api/health)
+
+### Se connecter au site en ligne
+
+| Élément | Valeur |
+| :--- | :--- |
+| **Adresse** | [https://cv-reco.spaincentral.cloudapp.azure.com/](https://cv-reco.spaincentral.cloudapp.azure.com/) |
+| **Nom d'utilisateur** | `cvreco` |
+| **Mot de passe** | communiqué en privé par l'équipe (jamais publié dans ce dépôt) |
+| **Jeton d'administration** | communiqué en privé : seulement pour l'onglet *Mise à jour* (collecte des offres) |
+
+Le navigateur demande l'identifiant et le mot de passe à la première visite (protection Caddy, en HTTPS).
+Le mot de passe et le jeton sont rangés dans le fichier `.env` de la VM, qui n'est pas versionné : le serveur
+ne garde du mot de passe que son empreinte (bcrypt). Un membre de l'équipe ayant la clé SSH de la VM peut lire le
+jeton avec `ssh -i <clé> azureuser@cv-reco.spaincentral.cloudapp.azure.com "grep ^ADMIN_TOKEN= ~/projet_cv/.env"`.
+
+### Utiliser le site
+
+1. **Recommandations** : déposer un CV (PDF ou DOCX, 10 Mo maximum), choisir les filtres (contrat, lieu, sites,
+   nombre d'offres) puis lancer l'analyse. Compter 1 à 3 minutes sur la VM : la page affiche l'avancement.
+2. Dans les résultats, chaque offre a un score et une explication ; le bouton **Rédiger une lettre** génère une
+   lettre de motivation adaptée à l'offre (environ 1 à 2 minutes), modifiable puis téléchargeable en PDF.
+3. **Offres** : parcourir et filtrer toutes les offres collectées.
+4. **Mise à jour** : lancer une nouvelle collecte d'offres. Le site demande alors le jeton d'administration
+   (gardé seulement jusqu'à la fermeture de l'onglet).
+5. Le CV et les résultats sont effacés automatiquement après 30 jours ; le bouton **Supprimer mes données** les
+   efface tout de suite.
+
+### État vérifié de l'instance Azure (`/api/health`, 17 décembre 2026)
 
 | Composant | Configuration / État mesuré |
 | :--- | :--- |
 | **Statut global** | `ok` (`environment: docker`) |
-| **Profil matériel auto-détecté** | `cpu_low` — 2 vCPU (`x86_64`), `7.75 Go` RAM (`HardwareProfiler`) |
-| **Moteurs IA actifs** | `FastEmbed ONNX CPU` (`nomic-ai/nomic-embed-text-v1.5`, 768d) + `Qwen/Qwen2.5-0.5B-Instruct` |
-| **PostgreSQL & ChromaDB** | Synchronisés — **1 284 offres** en base SQL et **1 284 vecteurs** indexés |
-| **Sources actives en production** | `Indeed` (562) • `HelloWork` (538) • `Welcome to the Jungle` (184) |
+| **Profil matériel auto-détecté** | `cpu_low` — 2 vCPU (`x86_64`), `7,7 Go` RAM, sans GPU (`HardwareProfiler`) |
+| **Moteurs IA actifs** | `FastEmbed ONNX CPU` (`nomic-ai/nomic-embed-text-v1.5`, 768d) + `Qwen/Qwen2.5-0.5B-Instruct` (lettres) ; Ollama non utilisé sur la VM |
+| **PostgreSQL & ChromaDB** | **235 offres** en base SQL (secteur `it_data`), dont **111 vecteurs** indexés dans ChromaDB |
+| **Sources en production** | `Welcome to the Jungle` (88) • `Indeed` (78) • `HelloWork` (66) • `LinkedIn` (3) |
+
+> Pour un visiteur, `/api/health` ne renvoie que l'état de la base et des offres : le profil matériel, les modèles
+> et les adresses internes ne s'affichent qu'avec l'en-tête `X-Admin-Token` (voir [docs/SECURITE.md](docs/SECURITE.md)).
 
 ---
 
@@ -181,7 +218,7 @@ flowchart TD
 
         subgraph GRAPH["Pipeline de Recommandation LangGraph (src/agents/recommend_graph.py)"]
             DOC["1. Parsing CV PDF (Docling IBM Layout, CUDA/CPU)"]
-            PROF["2. Extraction Profil CV (GLiNER chunké + Cache disque)"]
+            PROF["2. Extraction Profil CV (GLiNER chunké, cache disque facultatif)"]
             RET["3. Recherche Hybride (ChromaDB FastEmbed + BM25Okapi, RRF 50/50)"]
             RER["4. Reranker Auto-Adaptatif (BGE-Reranker-v2-m3 GPU / FlashRank CPU)"]
             SCR["5. Scoring Calibré & Sélection Top-K (scoring.py : T=1.4, Compétences, XP, Diplôme)"]
@@ -240,10 +277,11 @@ flowchart TD
 git clone https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-.git projet_cv
 cd projet_cv
 
-cp .env.example .env
-# Renseigner un mot de passe alphanumérique pour PostgreSQL Docker
-sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ProjetCV2026/' .env
-mkdir -p models && chmod -R 777 models
+cp .env.example .env && chmod 600 .env
+# Mot de passe PostgreSQL aléatoire, propre à votre machine (lettres et chiffres uniquement)
+sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+# Dossier des modèles appartenant à l'utilisateur du conteneur (uid 1000), sans chmod 777
+mkdir -p models && sudo chown -R 1000:1000 models
 ```
 
 ### Étape 2 : Construire et démarrer le projet (1 seule commande)
@@ -324,15 +362,26 @@ docker compose -f docker-compose.yml -f docker-compose.gpu.yml down -v
 | `GET` | `/api/filters` | Contrats, régions et sources disponibles pour le frontend |
 | `POST` | `/api/recommend` | Upload CV PDF (`cv`) → profil extrait + Top-K offres scorées et expliquées (sync ou `async=true`) |
 | `GET` | `/api/recommend/jobs/<job_id>` | Suivi temps réel et résultat d'une analyse asynchrone |
-| `POST` | `/api/recommend/cover-letter` | Génération d'une lettre de motivation ciblée via `Qwen2.5` local |
-| `POST` | `/api/jobs/scrape-daily` | Déclenchement du scraping multi-sources / multi-secteurs |
+| `POST` | `/api/candidates/upload` | Dépôt d'un CV (pour la lettre de motivation) |
+| `POST` | `/api/cover-letters/generate` | Génération d'une lettre de motivation ciblée via `Qwen2.5` local |
+| `GET` | `/api/jobs` · `/api/jobs/<id>` | Liste filtrée et détail des offres |
 | `POST` | `/api/jobs/search-vector` | Recherche sémantique directe dans ChromaDB |
+| `POST` | `/api/jobs/scrape-daily` | 🔒 Scraping multi-sources / multi-secteurs |
+| `POST` | `/api/jobs/reindex` · `/api/jobs/enrich-pending` · `/api/jobs/enrich/<id>` | 🔒 Ré-indexation et enrichissement |
+| — | `/api/candidates` · `/api/match/*` · `/api/cv/parse` · `/api/auth/*` · `/api/cover-letters/<numéro>` | 🔒 Ancien moteur et comptes (non utilisés par l'interface actuelle) |
+
+🔒 Routes d'administration : en-tête `X-Admin-Token` égal à `ADMIN_TOKEN` (fichier `.env`). Sans `ADMIN_TOKEN`,
+elles ne sont ouvertes qu'en développement (`APP_ENV=development`). Dans l'interface, l'onglet *Mise à jour*
+demande le jeton au premier refus. Détails : [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md#3-api-flask).
 
 ---
 
 ## 7. Benchmarks & Documentation Technique
 
-- **Architecture auto-adaptative CPU/GPU & sources GitHub** : [`docs/PLAN_IMPLEMENTATION_OPTIMISATION_CUDA_RTX4060.md`](./docs/PLAN_IMPLEMENTATION_OPTIMISATION_CUDA_RTX4060.md)
+- **Architecture de la version finale** : [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)
+- **Évaluation & ablation** : [`evaluation/README.md`](./evaluation/README.md)
+- **Architecture auto-adaptative CPU/GPU** : [`docs/archive/PLAN_IMPLEMENTATION_OPTIMISATION_CUDA_RTX4060.md`](./docs/archive/PLAN_IMPLEMENTATION_OPTIMISATION_CUDA_RTX4060.md)
+- **Tests** : `python -m pytest -m "not integration"` (lancés aussi par GitHub Actions, voir `.github/workflows/ci.yml`)
 - **Notebook de benchmark Soutenance M2** *(CPU Ryzen 7 5800X vs RTX 4060 CUDA, budget VRAM 8 Go, métriques `nDCG@5` & `MRR` Avant/Après)* : [`notebooks/benchmark_cuda_et_scoring_avant_apres.ipynb`](./notebooks/benchmark_cuda_et_scoring_avant_apres.ipynb)
 - **Guide Docker détaillé** : [`README_DOCKER.md`](./README_DOCKER.md)
 
@@ -356,14 +405,17 @@ projet_cv/
 │   ├── start.sh                              # Lanceur universel auto-adaptatif CPU/GPU
 │   ├── scrape_all_sectors.py                 # Orchestrateur CLI multi-secteurs + LinkedIn protégé
 │   ├── sync_models_local.py                  # Pré-téléchargement des poids dans ./models/
-│   └── audit_pipeline_robustness.py          # Audit qualité & métriques NLP/vectorielles
+│   ├── audit_pipeline_robustness.py          # Audit qualité & métriques NLP/vectorielles
+│   ├── evaluate_ranking.py                   # Évaluation nDCG/MRR & ablation sur CV annotés
+│   └── manual_checks/                        # Vérifications manuelles contre de vrais services
 ├── src/
 │   ├── config.py                             # Configuration Pydantic Settings
 │   ├── agents/
 │   │   ├── recommend_graph.py                # Graphe LangGraph de recommandation CV
 │   │   └── cover_letter.py                   # Génération locale de lettres de motivation (Qwen2.5)
 │   ├── api/
-│   │   ├── routes.py                         # Endpoints REST (/api/health, /api/jobs/*)
+│   │   ├── security.py                       # Jeton d'administration, erreurs sans fuite d'information
+│   │   ├── routes.py                         # /api/health, /api/jobs/*, CV & lettres ; administration 🔒
 │   │   └── recommend_routes.py               # Endpoints recommandation (/api/recommend*)
 │   ├── database/
 │   │   ├── db_session.py / sql_models.py     # PostgreSQL 16 (SQLAlchemy 2.0)
@@ -383,8 +435,8 @@ projet_cv/
 │   │   ├── reranker.py                       # BGE-Reranker-v2-m3 (GPU) / FlashRank (CPU)
 │   │   ├── scoring.py                        # Calibration scores (T=1.4) & sélection Top-K
 │   │   ├── explainer.py                      # Explicabilité factuelle & Qwen2.5
-│   │   └── recommender.py                    # Pipeline unifié de recommandation
-│   ├── matching/                             # Moteur alternatif (IDF + Soft Skill Matching)
+│   │   ├── metrics.py                        # nDCG@k, MRR, P@k (évaluation hors ligne)
+│   │   └── recommender.py                    # Pipeline unique de recommandation
 │   ├── scrapers/
 │   │   ├── daily_scraper.py                  # Collecte multi-sources & multi-keywords
 │   │   ├── jobscraper_connector.py           # WTTJ (Algolia) & HelloWork (JSON-LD)
@@ -393,7 +445,9 @@ projet_cv/
 │   └── utils/
 │       ├── hardware_profiler.py              # Détection auto 6 profils (CPU/MPS/CUDA)
 │       └── gpu_manager.py                    # Verrou VRAM thread-safe, swapping & anti-OOM
-├── docs/                                     # Spécifications techniques & plan CUDA
+├── evaluation/                               # Protocole et format d'annotation pour l'évaluation
+├── tests/                                    # pytest (unitaires ; -m integration pour modèles/données)
+├── docs/                                     # Architecture à jour ; docs/archive : historique du projet
 └── models/                                   # Poids locaux ONNX / HuggingFace (ignorés par Git)
 ```
 
@@ -551,7 +605,7 @@ xychart-beta
 
 ## Contact & Liens Utiles
 
-- **Application en ligne :** [https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/](https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/)
+- **Application en ligne :** [https://cv-reco.spaincentral.cloudapp.azure.com/](https://cv-reco.spaincentral.cloudapp.azure.com/)
 - **Dépôt GitHub :** [Recommandation-automatisée-d-offres-d-emploi-par-analyse-sémantique-de-CV](https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-)
 - **Signaler un bug ou poser une question :** [Ouvrir une Issue GitHub](https://github.com/an-Steve/Recommandation-automatis-e-d-offres-d-emploi-par-analyse-s-mantique-de-CV-/issues)
 - **Formation :** Master 2 Intelligence Artificielle — **Université Paris 8**

@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from "react";
-import { RefreshCw, AlertTriangle, Lightbulb, ArrowRight, ListFilter } from "lucide-react";
-import { api } from "../services/api";
+import { useState, useEffect } from "react";
+import { RefreshCw, AlertTriangle, Lightbulb, ListFilter } from "lucide-react";
+import { api, adminToken } from "../services/api";
 
 const ALL = "all";
-const LIMIT_CHOICES = [10, 20, 30, 50];
+// Le nombre d'offres collectées par site est fixé par le serveur (SCRAPE_LIMIT_PER_SOURCE).
+// Cette valeur sert seulement à estimer la durée affichée pendant la collecte.
+const TYPICAL_OFFERS_PER_SOURCE = 20;
+const SECONDS_PER_OFFER = 48;
 const SOURCES = ["wttj", "hellowork", "indeed", "linkedin"];
 const SOURCE_LABEL = {
   wttj: "Welcome to the Jungle",
@@ -33,8 +36,6 @@ export default function MiseAJourView({ onNavigateToOffres }) {
   const [query, setQuery] = useState("");
   const [sources, setSources] = useState(SOURCES);
   const [selectedRegions, setSelectedRegions] = useState([]);
-  const [limit, setLimit] = useState(20);
-  const [day, setDay] = useState("");
 
   const [isLoading, setIsLoading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -62,7 +63,7 @@ export default function MiseAJourView({ onNavigateToOffres }) {
         if (filRes.status === "fulfilled" && filRes.value?.regions) {
           setFilterOptions({ regions: filRes.value.regions });
         }
-      } catch (e) {
+      } catch {
         // fallback
       }
     }
@@ -108,7 +109,7 @@ export default function MiseAJourView({ onNavigateToOffres }) {
     setCurrentStageText(STAGES[0].text);
     setReport(null);
 
-    const typical_s = 48 * limit;
+    const typical_s = SECONDS_PER_OFFER * TYPICAL_OFFERS_PER_SOURCE;
     const progressInterval = setInterval(() => {
       setElapsed((el) => {
         const p = Math.min(0.95, 1 - Math.exp(-el / typical_s));
@@ -119,22 +120,40 @@ export default function MiseAJourView({ onNavigateToOffres }) {
       });
     }, 1000);
 
+    const params = {
+      secteur: domain,
+      sources: sources,
+      // Ni nombre d'offres ni date : le serveur collecte les offres parues depuis la dernière mise à jour
+      query: query.trim() || undefined,
+      regions: selectedRegions.length > 0 ? selectedRegions : undefined
+    };
+
     try {
-      const data = await api.scrapeDaily({
-        secteur: domain,
-        sources: sources,
-        limit_per_source: limit,
-        query: query.trim() || undefined,
-        date: day || undefined,
-        regions: selectedRegions.length > 0 ? selectedRegions : undefined
-      });
+      let data;
+      try {
+        data = await api.scrapeDaily(params);
+      } catch (err) {
+        // Route réservée à l'administration : on demande le jeton puis on relance une fois
+        const status = err?.response?.status;
+        if (status !== 401 && status !== 403) throw err;
+        const token = window.prompt("Jeton d'administration (ADMIN_TOKEN du serveur) :");
+        if (!token) throw err;
+        adminToken.set(token.trim());
+        data = await api.scrapeDaily(params);
+      }
 
       clearInterval(progressInterval);
       setProgressVal(1.0);
       setReport(data);
     } catch (err) {
       clearInterval(progressInterval);
-      setErrorMessage("Erreur lors de la collecte. Veuillez vérifier le serveur.");
+      const status = err?.response?.status;
+      if (status === 401 || status === 403) {
+        adminToken.clear();
+        setErrorMessage(err.response.data?.error || "Accès refusé : jeton d'administration requis.");
+      } else {
+        setErrorMessage("Erreur lors de la collecte. Veuillez vérifier le serveur.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -253,44 +272,6 @@ export default function MiseAJourView({ onNavigateToOffres }) {
           </p>
         </div>
 
-        {/* Offres par site & Date visée */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-[#1A1A1A] mb-1.5">
-              Offres par site
-            </label>
-            <div className="flex bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg p-0.5">
-              {LIMIT_CHOICES.map((lim) => (
-                <button
-                  type="button"
-                  key={lim}
-                  onClick={() => setLimit(lim)}
-                  className={`flex-1 py-1 text-xs rounded-md font-medium transition-all ${
-                    limit === lim ? "bg-white text-[#1A1A1A] shadow-sm font-semibold" : "text-[#555555] hover:text-[#1A1A1A]"
-                  }`}
-                >
-                  {lim}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
-              Date visée (facultatif)
-            </label>
-            <input
-              type="date"
-              value={day}
-              onChange={(e) => setDay(e.target.value)}
-              className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
-            />
-            <p className="text-[11px] text-[#777777] mt-1">
-              Laissez vide pour les offres du jour.
-            </p>
-          </div>
-        </div>
-
         {/* Bouton de soumission */}
         <div className="pt-2">
           <button
@@ -299,8 +280,11 @@ export default function MiseAJourView({ onNavigateToOffres }) {
             className="w-full sm:w-auto px-5 py-2 rounded-lg text-xs font-medium bg-[#1F6F54] hover:bg-[#185943] text-white transition-colors flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Lancer la collecte</span>
+            <span>Récupérer les nouvelles offres</span>
           </button>
+          <p className="text-[11px] text-[#777777] mt-2">
+            Seules les offres parues depuis la dernière mise à jour sont collectées ; les offres déjà connues sont ignorées.
+          </p>
         </div>
       </form>
 
@@ -322,7 +306,7 @@ export default function MiseAJourView({ onNavigateToOffres }) {
           </div>
 
           <div className="text-[11px] text-[#777777]">
-            Durée habituelle : environ {Math.round(48 * limit / 60)} min. Ne quittez pas cette page.
+            Durée habituelle : environ {Math.round(SECONDS_PER_OFFER * TYPICAL_OFFERS_PER_SOURCE / 60)} min. Ne quittez pas cette page.
           </div>
 
           <div className="pt-2 border-t border-[#E4E4E0] flex items-start gap-1.5 text-xs text-[#555555]">

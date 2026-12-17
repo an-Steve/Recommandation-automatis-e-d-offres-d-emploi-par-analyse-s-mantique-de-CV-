@@ -1,13 +1,15 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { UserCheck, ListFilter, RefreshCw, Briefcase } from "lucide-react";
 import RecommandationsView from "./views/RecommandationsView";
 import OffresView from "./views/OffresView";
 import MiseAJourView from "./views/MiseAJourView";
 import { Toaster } from "sonner";
+import PrivacyNotice from "./components/PrivacyNotice";
 
 export default function App() {
   // Navigation entre les 3 pages Streamlit : 'recommandations' (défaut) | 'offres' | 'mise_a_jour'
   const [activeTab, setActiveTab] = useState("recommandations");
+  const [showPrivacy, setShowPrivacy] = useState(false);
 
   return (
     <div className="min-h-screen bg-white text-[#1A1A1A] font-sans antialiased flex flex-col selection:bg-[#1F6F54]/15 selection:text-[#1F6F54]">
@@ -87,8 +89,14 @@ export default function App() {
           <p>
             ANTON NELCON Steve • LIMACHE Adrien • MOULAI HACENE Rania • ZAID Ibtissam • ZHENG Caroline
           </p>
+          <p>
+            <button type="button" onClick={() => setShowPrivacy(true)} className="underline hover:text-[#1A1A1A]">
+              Confidentialité et données personnelles
+            </button>
+          </p>
         </div>
       </footer>
+      {showPrivacy && <PrivacyNotice onClose={() => setShowPrivacy(false)} />}
     </div>
   );
 }

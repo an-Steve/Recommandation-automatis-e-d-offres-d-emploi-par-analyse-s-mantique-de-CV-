@@ -4,13 +4,31 @@
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
 # Variables optionnelles dans .env :
-#   DOMAIN_NAME=cv-reco-paris8.francecentral.cloudapp.azure.com   (défaut : ":80")
-#   ACME_EMAIL=adrien.limache@etud.univ-paris8.fr
+#   DOMAIN_NAME=mon-projet.<region>.cloudapp.azure.com   (défaut : ":80", HTTP simple)
 # ==============================================================================
 services:
+  backend:
+    environment:
+      # Deux proxys de confiance en production : Caddy puis Nginx
+      TRUSTED_PROXY_HOPS: 2
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    # Mêmes réglages que dans docker-compose.yml (les ancres YAML ne passent pas d'un fichier à l'autre)
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: ${CADDY_MEM_LIMIT:-256m}
+    # Durcissement (voir docker-compose.yml) : seule capacité rendue, écouter sur les ports 80 et 443
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
     depends_on:
       frontend:
         condition: service_healthy

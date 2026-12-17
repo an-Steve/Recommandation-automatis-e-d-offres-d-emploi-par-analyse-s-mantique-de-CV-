@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Filter, ExternalLink, ChevronLeft, ChevronRight } from "lucide-react";
 import { api } from "../services/api";
 
@@ -15,7 +15,7 @@ const ALL = "Tous";
 export default function OffresView() {
   const [jobs, setJobs] = useState([]);
   const [totalJobs, setTotalJobs] = useState(0);
-  const [sourcesSummary, setSourcesSummary] = useState({});
+  const [totalBase, setTotalBase] = useState(0);
   const [sectors, setSectors] = useState({});
   const [filterOptions, setFilterOptions] = useState({ sources: [], contracts: [], regions: [] });
 
@@ -40,7 +40,7 @@ export default function OffresView() {
 
         if (healthRes.status === "fulfilled" && healthRes.value?.database) {
           setTotalJobs(healthRes.value.database.total_offres_sql || 0);
-          setSourcesSummary(healthRes.value.database.repartition_sources || {});
+          setTotalBase(healthRes.value.database.total_offres_sql || 0);
         }
         if (secRes.status === "fulfilled" && secRes.value?.sectors) {
           const dict = {};
@@ -56,7 +56,7 @@ export default function OffresView() {
             regions: filRes.value.regions || []
           });
         }
-      } catch (e) {
+      } catch {
         // fallback
       }
     }
@@ -93,7 +93,7 @@ export default function OffresView() {
           setPage(targetPage);
         }
       }
-    } catch (e) {
+    } catch {
       // fallback
     } finally {
       setIsLoading(false);
@@ -102,6 +102,28 @@ export default function OffresView() {
 
   useEffect(() => {
     fetchJobs(0);
+  }, [sectorChoice, placeChoice, sourceChoice, contractChoice]);
+
+  // Les nombres affichés à côté des lieux, sites et contrats sont recalculés à chaque changement de filtre
+  useEffect(() => {
+    let cancelled = false;
+    api.getFilterOptions({
+      secteur: sectorChoice !== ALL ? sectorChoice : undefined,
+      source: sourceChoice.join(","),
+      contract: contractChoice.join(","),
+      region: placeChoice.join(",")
+    })
+      .then((res) => {
+        if (cancelled || !res) return;
+        setFilterOptions({
+          sources: res.sources || [],
+          contracts: res.contracts || [],
+          regions: res.regions || []
+        });
+        if (typeof res.total_base === "number") setTotalBase(res.total_base);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
   }, [sectorChoice, placeChoice, sourceChoice, contractChoice]);
 
   const handleSubmit = (e) => {
@@ -148,13 +170,8 @@ export default function OffresView() {
 
         {/* Compteur global */}
         <p className="text-xs text-[#777777] mt-1">
-          {totalJobs} offres au total · {" "}
-          {Object.entries(sourcesSummary).map(([s, n], i) => (
-            <span key={s}>
-              {SOURCE_LABEL[s] || s} {n}
-              {i < Object.entries(sourcesSummary).length - 1 && " · "}
-            </span>
-          ))}
+          {totalJobs} offre{totalJobs > 1 ? "s" : ""} correspondent aux filtres
+          {totalBase ? ` sur ${totalBase} dans la base` : ""}
         </p>
       </div>
 
@@ -185,7 +202,7 @@ export default function OffresView() {
               <option value="">Toute la France et l'étranger</option>
               {filterOptions.regions.map((r) => (
                 <option key={r.value} value={r.value}>
-                  {r.label} {r.count ? `(${r.count})` : ""}
+                  {r.label} ({r.count ?? 0})
                 </option>
               ))}
             </select>
@@ -212,7 +229,7 @@ export default function OffresView() {
                       : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#CCCCCC]"
                   }`}
                 >
-                  {s.label} {s.count ? `· ${s.count}` : ""}
+                  {s.label} · {s.count ?? 0}
                 </button>
               );
             })}
@@ -239,7 +256,7 @@ export default function OffresView() {
                       : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#CCCCCC]"
                   }`}
                 >
-                  {c.value} {c.count ? `· ${c.count}` : ""}
+                  {c.value} · {c.count ?? 0}
                 </button>
               );
             })}

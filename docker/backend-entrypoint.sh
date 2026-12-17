@@ -11,4 +11,9 @@ if [ "${SKIP_DB_INIT:-0}" != "1" ]; then
     || echo "[entrypoint] Avertissement : création des tables impossible (voir les logs ci-dessus)."
 fi
 
+# Purge RGPD au démarrage (en plus de la tâche quotidienne) : rien ne dépasse DATA_RETENTION_DAYS
+if [ "${SKIP_DB_INIT:-0}" != "1" ]; then
+  python -m src.database.retention || echo "[entrypoint] Avertissement : purge RGPD impossible (voir les logs ci-dessus)."
+fi
+
 exec "$@"

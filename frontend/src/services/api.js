@@ -11,94 +11,27 @@ const apiClient = axios.create({
   timeout: 120000,
 });
 
+// Jeton d'administration (routes de scraping) : saisi une fois par l'utilisateur, gardé le temps de l'onglet.
+const ADMIN_TOKEN_KEY = "jobmatch_admin_token";
+export const adminToken = {
+  get: () => sessionStorage.getItem(ADMIN_TOKEN_KEY) || "",
+  set: (value) => sessionStorage.setItem(ADMIN_TOKEN_KEY, value || ""),
+  clear: () => sessionStorage.removeItem(ADMIN_TOKEN_KEY),
+};
+
 export const api = {
-  // --- Authentification & Comptes Utilisateurs (Table `users` PostgreSQL) ---
-  async register({ email, password, full_name, target_contract }) {
-    const res = await apiClient.post("/auth/register", {
-      email,
-      password,
-      full_name,
-      target_contract,
-    });
-    return res.data;
-  },
-
-  async login({ email, password }) {
-    const res = await apiClient.post("/auth/login", {
-      email,
-      password,
-    });
-    return res.data;
-  },
-
-  async getDemoUsers() {
-    const res = await apiClient.get("/auth/demo-users");
-    return res.data;
-  },
-
-  // --- Candidats & Profils ---
-  async getCandidates() {
-    const res = await apiClient.get("/candidates");
-    return res.data;
-  },
-
-  async getCandidate(candidateId) {
-    const res = await apiClient.get(`/candidates/${candidateId}`);
-    return res.data;
-  },
-
-  async matchCandidate(candidateId, topK = 8) {
-    const res = await apiClient.post(`/match/candidate/${candidateId}?top_k=${topK}`);
-    return res.data;
-  },
-
-  async parseCv(file) {
-    const formData = new FormData();
-    formData.append("file", file);
-
-    const res = await apiClient.post("/cv/parse", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-    return res.data;
-  },
-
-  async matchProfile(candidate, topK = 8) {
-    const res = await apiClient.post(`/match/profile?top_k=${topK}`, {
-      candidate,
-    });
-    return res.data;
-  },
-
-  async uploadAndMatch(file, topK = 8) {
-    const formData = new FormData();
-    formData.append("file", file);
-
-    const res = await apiClient.post(`/match/upload?top_k=${topK}`, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-    return res.data;
-  },
-
-  async explainMatch(candidate, recommendation) {
-    const res = await apiClient.post("/match/explain", {
-      candidate,
-      recommendation,
-    });
-    return res.data;
-  },
-
-  // --- Endpoints Streamlit & LangGraph StateGraph ---
   async getHealth() {
     const res = await apiClient.get("/health");
     return res.data;
   },
 
-  async getFilterOptions() {
-    const res = await apiClient.get("/filters");
+  // `selection` (facultatif) : { secteur, source, contract, region } -> les compteurs tiennent compte des autres filtres choisis.
+  async getFilterOptions(selection = {}) {
+    const params = {};
+    Object.entries(selection).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== "") params[k] = v;
+    });
+    const res = await apiClient.get("/filters", { params });
     return res.data;
   },
 
@@ -157,16 +90,18 @@ export const api = {
     return res.data;
   },
 
-  async scrapeDaily({ secteur, sources, limit_per_source = 20, query, date, regions }) {
+  // Sans limit_per_source ni date : plafond du serveur et collecte depuis la dernière mise à jour
+  async scrapeDaily({ secteur, sources, limit_per_source, query, date, regions }) {
     const res = await apiClient.post("/jobs/scrape-daily", {
       secteur,
       sources,
-      limit_per_source,
+      limit_per_source: limit_per_source || undefined,
       query: query || undefined,
       date: date || undefined,
       regions: regions || undefined,
     }, {
       timeout: 360000,
+      headers: adminToken.get() ? { "X-Admin-Token": adminToken.get() } : {},
     });
     return res.data;
   },
@@ -189,8 +124,9 @@ export const api = {
     return res.data;
   },
 
-  async listCoverLetters(cvId) {
-    const res = await apiClient.get(`/candidates/${cvId}/cover-letters`);
+  // Droit à l'effacement (RGPD) : supprime profil, recommandations et lettres liés à ce CV
+  async deleteMyData(cvId) {
+    const res = await apiClient.delete(`/candidates/${encodeURIComponent(cvId)}`);
     return res.data;
   },
 };

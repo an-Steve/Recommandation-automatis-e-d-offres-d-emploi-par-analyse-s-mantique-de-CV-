@@ -1,0 +1,14 @@
+[project]
+name = "jobmatch"
+version = "2.0.0"
+description = "Recommandation automatisée d'offres d'emploi par analyse sémantique de CV (Master 2 IA, Université Paris 8)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "integration: nécessite des modèles téléchargés, des données locales ou des services (PostgreSQL, Ollama)",
+]
+addopts = "-p no:cacheprovider"
+filterwarnings = ["ignore::DeprecationWarning"]

@@ -2,7 +2,8 @@
 src/ui/api_client.py
 Client HTTP de l'interface Streamlit pour l'API Flask. Aucune logique métier ici.
 
-Variable d'environnement facultative : JOBMATCH_API_URL (défaut http://127.0.0.1:5000/api)
+Variables d'environnement facultatives : JOBMATCH_API_URL (défaut http://127.0.0.1:5000/api),
+JOBMATCH_ADMIN_TOKEN (jeton des routes de scraping, voir ADMIN_TOKEN du backend)
 """
 
 import os
@@ -13,6 +14,8 @@ import requests
 import streamlit as st
 
 API_URL = os.environ.get("JOBMATCH_API_URL", "http://127.0.0.1:5000/api").rstrip("/")
+# Jeton des routes d'administration (scraping) : même valeur que ADMIN_TOKEN côté backend
+ADMIN_TOKEN = os.environ.get("JOBMATCH_ADMIN_TOKEN") or os.environ.get("ADMIN_TOKEN", "")
 
 DEFAULT_TIMEOUT_S = 30
 RECOMMEND_TIMEOUT_S = 600   # le LLM local peut être lent
@@ -170,7 +173,8 @@ def scrape_daily(secteur: str, sources: List[str], limit_per_source: int,
         body["date"] = date
     if regions:  # une collecte par lieu : la durée est multipliée d'autant
         body["regions"] = regions
-    return _call("POST", "/jobs/scrape-daily", SCRAPE_TIMEOUT_S, json=body)
+    headers = {"X-Admin-Token": ADMIN_TOKEN} if ADMIN_TOKEN else {}
+    return _call("POST", "/jobs/scrape-daily", SCRAPE_TIMEOUT_S, json=body, headers=headers)
 
 
 def clear_read_caches() -> None:

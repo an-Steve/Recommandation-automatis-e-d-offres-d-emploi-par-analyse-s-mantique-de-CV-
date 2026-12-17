@@ -14,12 +14,19 @@ db_url = settings.DATABASE_URL
 if db_url.startswith("postgresql://"):
     db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
 
+if not db_url:
+    raise RuntimeError(
+        "DATABASE_URL est vide : copiez .env.example en .env et renseignez la connexion PostgreSQL "
+        "(en Docker, docker-compose.yml la fournit)."
+    )
+
+# Les options de pool ne s'appliquent pas à SQLite (utilisé seulement par les tests)
+pool_options = {} if db_url.startswith("sqlite") else {"pool_size": 10, "max_overflow": 20}
 engine = create_engine(
     db_url,
     pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20,
-    echo=False  # Mettre à True si vous souhaitez afficher toutes les requêtes SQL dans la console
+    echo=False,  # Mettre à True pour afficher toutes les requêtes SQL dans la console
+    **pool_options,
 )
 
 # Fabrique de sessions

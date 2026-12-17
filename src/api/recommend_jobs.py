@@ -9,11 +9,13 @@ LangGraph en cours). Les tâches vivent en mémoire (une heure) : un redémarrag
 
 import threading
 import time
-import uuid
+import secrets
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
+
+from src.config import settings
 
 MAX_JOBS = 50
 JOB_TTL_S = 3600
@@ -57,20 +59,29 @@ class RecommendJob:
         }
 
 
+class QueueFull(RuntimeError):
+    """Trop d'analyses en attente : on refuse plutôt que d'accumuler sans fin (déni de service)."""
+
+
 class JobStore:
     """Tâches en mémoire, bornées en nombre et en durée de vie."""
 
-    def __init__(self, max_jobs: int = MAX_JOBS, ttl_s: float = JOB_TTL_S):
+    def __init__(self, max_jobs: int = MAX_JOBS, ttl_s: float = JOB_TTL_S, max_pending: Optional[int] = None):
         self._jobs: "OrderedDict[str, RecommendJob]" = OrderedDict()
         self._lock = threading.Lock()
         self.max_jobs, self.ttl_s = max_jobs, ttl_s
+        self.max_pending = max_pending
         # Un seul traitement à la fois : le pipeline sérialise déjà les appels, les autres tâches restent « queued »
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="recommend-job")
 
     def create(self) -> RecommendJob:
-        job = RecommendJob(id=uuid.uuid4().hex[:16])
+        # Identifiant imprévisible : il suffit à lire le résultat (qui contient le profil du candidat)
+        job = RecommendJob(id=secrets.token_urlsafe(18))
         with self._lock:
             self._purge()
+            limit = self.max_pending if self.max_pending is not None else settings.MAX_PENDING_RECOMMENDATIONS
+            if sum(1 for j in self._jobs.values() if j.status not in ("done", "error")) >= limit:
+                raise QueueFull()
             self._jobs[job.id] = job
         return job
 

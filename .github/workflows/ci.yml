@@ -1,0 +1,52 @@
+# Intégration continue : tests unitaires du backend et build du frontend à chaque push / pull request.
+# Les tests marqués « integration » (modèles téléchargés, CV réels, PostgreSQL, Ollama) sont exclus.
+name: CI
+
+on:
+  push:
+    branches: [main, develop, version-finale]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Installer les dépendances (torch CPU)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -r requirements.txt pytest
+      - name: Tests unitaires
+        env:
+          DATABASE_URL: "sqlite://"
+          APP_ENV: "test"
+        run: python -m pytest -m "not integration" -q
+      # Dépendances Python ayant une faille connue (OWASP A03, chaîne d'approvisionnement).
+      # Signalé sans bloquer : une faille sans correctif publié ne doit pas empêcher de livrer.
+      - name: Audit des dépendances Python
+        continue-on-error: true
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt --progress-spinner off
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Audit des dépendances npm (production uniquement)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high

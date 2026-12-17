@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -95,7 +96,8 @@ def _post_scrape(
     req = urllib.request.Request(
         endpoint,
         data=payload,
-        headers={"Content-Type": "application/json"},
+        # Route d'administration : jeton lu dans l'environnement (ADMIN_TOKEN, déjà présent dans le conteneur)
+        headers={"Content-Type": "application/json", "X-Admin-Token": os.environ.get("ADMIN_TOKEN", "")},
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:

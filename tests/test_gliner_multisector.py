@@ -10,6 +10,8 @@ Vérifie le respect du principe 0 hallucination (termes présents verbatim dans 
 
 import sys
 import logging
+
+import pytest
 from pathlib import Path
 
 # Encodage console Windows UTF-8
@@ -23,7 +25,9 @@ if str(project_root) not in sys.path:
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
+@pytest.mark.integration
 def test_gliner_multisector():
+    pytest.importorskip("gliner")
     from src.parsers.gliner_extractor import GlinerSkillExtractor, JobRequirementsHeuristic
     
     print("\n" + "="*70)

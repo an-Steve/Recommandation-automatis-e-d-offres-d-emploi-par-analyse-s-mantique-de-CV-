@@ -14,6 +14,7 @@ Principe (RAG "CV + Offre" ancré, anti-hallucination, 100 % local sans Ollama) 
 import logging
 import os
 import re
+import threading
 import time
 from datetime import date
 from typing import Any, Dict, List, Optional
@@ -26,6 +27,9 @@ logger = logging.getLogger(__name__)
 
 MAX_CV_CHARS = 2800
 MAX_OFFER_CHARS = 1400
+# Taille de la fenêtre d'entrée et de la réponse (250-350 mots ≈ 450-600 tokens, sinon la lettre est coupée).
+LLM_NUM_CTX = 4096
+LLM_NUM_PREDICT = 700
 MISSING_INFO_MARKERS = ("non spécifié dans l'annonce", "non spécifié")
 
 TONES = {
@@ -77,22 +81,32 @@ class LocalQwenClient:
     """
 
     _PIPELINES: Dict[str, Any] = {}
+    # Une seule lettre générée à la fois : deux générations simultanées se partageraient les mêmes cœurs
+    # et seraient chacune deux fois plus lentes (et la mémoire doublerait pendant le chargement).
+    _GENERATION_LOCK = threading.Lock()
+    _LOAD_LOCK = threading.Lock()
 
     def __init__(self, default_model: Optional[str] = None):
         self.default_model = default_model or settings.COVER_LETTER_MODEL_NAME
 
     @classmethod
     def _get_pipeline(cls, model_name: str):
-        if model_name in cls._PIPELINES:
+        with cls._LOAD_LOCK:  # deux premières requêtes simultanées ne chargent pas le modèle deux fois
+            if model_name not in cls._PIPELINES:
+                cls._PIPELINES[model_name] = cls._load_pipeline(model_name)
             return cls._PIPELINES[model_name]
 
+    @staticmethod
+    def _cpu_threads() -> int:
+        return max(1, min(settings.COVER_LETTER_CPU_THREADS, os.cpu_count() or 1))
+
+    @classmethod
+    def _load_pipeline(cls, model_name: str):
         # Réutilisation directe du pipeline déjà chargé par MatchExplainer si même modèle
         try:
             from src.matching.explainer import MatchExplainer
             if model_name == MatchExplainer._MODEL_NAME:
-                pipe = MatchExplainer._get_pipeline()
-                cls._PIPELINES[model_name] = pipe
-                return pipe
+                return MatchExplainer._get_pipeline()
         except Exception:
             pass
 
@@ -101,8 +115,6 @@ class LocalQwenClient:
         from src.utils.hardware_profiler import get_hardware_profile
 
         hw = get_hardware_profile()
-        if hw.device == "cpu":
-            torch.set_num_threads(max(1, hw.cpu_cores))
 
         logger.info(f"⏳ Chargement du SLM local pour lettres ({model_name}) | tier={hw.tier}, dtype={hw.torch_dtype_name}...")
         t0 = time.time()
@@ -124,6 +136,8 @@ class LocalQwenClient:
         initial_device = "cpu" if hw.offload_heavy_models else hw.device
         if initial_device != "cpu":
             model = model.to(initial_device)
+        # Pas de quantification int8 : essayée (2 fois plus rapide), elle rendait le modèle de 0,5B incapable de
+        # suivre la consigne (texte répétitif ou hors sujet), même en gardant la dernière couche en float32.
         pipe = pipeline(
             "text-generation",
             model=model,
@@ -131,7 +145,6 @@ class LocalQwenClient:
             device=initial_device,
         )
         logger.info(f"✅ SLM local prêt en {(time.time() - t0):.2f} s (device initial={initial_device}).")
-        cls._PIPELINES[model_name] = pipe
         return pipe
 
     def chat(
@@ -190,16 +203,26 @@ class LocalQwenClient:
                     if dev == "cpu":
                         hf_model.to("cpu")
                     dev_inputs = {k: v.to(dev) for k, v in inputs.items()}
-                    with torch.inference_mode():
-                        output_ids = hf_model.generate(**dev_inputs, **gen_kwargs)
+                    # Sur CPU, la génération (un token à la fois) est plus rapide avec peu de threads : avec
+                    # tous les cœurs logiques (réglage laissé par le reranker), elle était 2 fois plus lente.
+                    # Réglage global de PyTorch : on remet la valeur précédente après la génération.
+                    previous_threads = torch.get_num_threads()
+                    if dev == "cpu":
+                        torch.set_num_threads(self._cpu_threads())
+                    try:
+                        with torch.inference_mode():
+                            output_ids = hf_model.generate(**dev_inputs, **gen_kwargs)
+                    finally:
+                        torch.set_num_threads(previous_threads)
                     new_tokens = output_ids[0][input_len:]
                     return tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
 
-                return GPUModelManager.run_with_cuda_fallback(
-                    lambda: _run_on(target_device),
-                    lambda: _run_on("cpu"),
-                    task_name="llm_cover_letter",
-                )
+                with self._GENERATION_LOCK:
+                    return GPUModelManager.run_with_cuda_fallback(
+                        lambda: _run_on(target_device),
+                        lambda: _run_on("cpu"),
+                        task_name="llm_cover_letter",
+                    )
         except Exception as e:
             logger.error(f"❌ Erreur lors de l'inférence locale {target_model} : {e}")
             raise RuntimeError(f"Échec de la génération locale ({target_model}) : {e}") from e
@@ -393,7 +416,26 @@ def clean_llm_body(raw: str) -> str:
     if salutation and salutation.start() < 400:
         text = text[salutation.start():]
     text = re.sub(r"\n{3,}", "\n\n", text)
-    return text.strip()
+    return _drop_unfinished_sentence(text.strip())
+
+
+CLOSING_LINE_MAX_CHARS = 40  # « Cordialement, », « Bien à vous, », « Best regards, »...
+
+
+def _drop_unfinished_sentence(text: str) -> str:
+    """Si la réponse du modèle s'arrête en pleine phrase (limite de tokens), retire cette dernière phrase incomplète.
+    Une formule de politesse finale (ligne courte terminée par une virgule), éventuellement suivie de la signature,
+    est une fin normale : on la garde."""
+    if not text or not text.strip():
+        return text
+    stripped = text.rstrip()
+    # La première ligne (« Madame, Monsieur, ») n'est pas une formule de fin
+    last_lines = [l.strip() for l in stripped.split("\n") if l.strip()][1:][-2:]
+    has_closing = any(l.endswith(",") and len(l) <= CLOSING_LINE_MAX_CHARS for l in last_lines)
+    if stripped[-1] in ".!?…»\")" or has_closing:
+        return text
+    cut = max(text.rfind(c) for c in (".", "!", "?", "…"))
+    return text[:cut + 1].rstrip() if cut > len(text) // 2 else text
 
 
 def assemble_letter(
@@ -468,8 +510,8 @@ class CoverLetterGenerator:
             messages=messages,
             model=self.model,
             temperature=temperature,
-            num_ctx=2048,
-            num_predict=260,
+            num_ctx=LLM_NUM_CTX,
+            num_predict=LLM_NUM_PREDICT,
             repeat_penalty=1.1,
         )
         elapsed = round(time.perf_counter() - start, 2)

@@ -147,9 +147,40 @@ class TestCoverLetter(unittest.TestCase):
         self.assertTrue(result.letter.endswith("Cordialement,\n\nIbtissam Zaid"))
         self.assertEqual(result.model, "Qwen/Qwen2.5-0.5B-Instruct")
 
+    def test_closing_formula_is_not_treated_as_truncated_sentence(self):
+        body = "Madame, Monsieur,\n\nMon stage chez DataLab m'a formée au NLP...\n\nCordialement,"
+        self.assertTrue(clean_llm_body(body).endswith("Cordialement,"))
+
+    def test_truncated_last_sentence_is_dropped(self):
+        body = ("Madame, Monsieur,\n\nJe souhaite rejoindre votre équipe Data. J'ai mené trois projets NLP. "
+                "Je serais ravie de")
+        self.assertTrue(clean_llm_body(body).endswith("trois projets NLP."))
+
     def test_generate_rejects_empty_cv(self):
         with self.assertRaises(ValueError):
             CoverLetterGenerator(client=FakeSLM("x"), model="m").generate("  ", self.job)
+
+
+class TestLocalQwenPerformance(unittest.TestCase):
+    """Réglages de vitesse sur CPU (sans charger le modèle)."""
+
+    def test_cpu_threads_are_bounded(self):
+        from unittest import mock
+        with mock.patch.object(settings, "COVER_LETTER_CPU_THREADS", 4), \
+                mock.patch("src.agents.cover_letter.os.cpu_count", return_value=16):
+            self.assertEqual(LocalQwenClient._cpu_threads(), 4)   # pas les 16 cœurs logiques
+        with mock.patch.object(settings, "COVER_LETTER_CPU_THREADS", 4), \
+                mock.patch("src.agents.cover_letter.os.cpu_count", return_value=2):
+            self.assertEqual(LocalQwenClient._cpu_threads(), 2)   # VM Azure à 2 vCPU
+
+    def test_model_is_loaded_once_and_shared(self):
+        from unittest import mock
+        LocalQwenClient._PIPELINES.pop("modele-test", None)
+        with mock.patch.object(LocalQwenClient, "_load_pipeline", return_value="pipe") as load:
+            self.assertEqual(LocalQwenClient._get_pipeline("modele-test"), "pipe")
+            self.assertEqual(LocalQwenClient._get_pipeline("modele-test"), "pipe")
+        self.assertEqual(load.call_count, 1)
+        LocalQwenClient._PIPELINES.pop("modele-test", None)
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ models
 caro-project-details
 uploads
 cv_uploads
+backups
 **/*.pdf
 **/*.csv
 **/*.log

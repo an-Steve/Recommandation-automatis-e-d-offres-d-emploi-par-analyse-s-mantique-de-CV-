@@ -1,8 +1,15 @@
 {$DOMAIN_NAME::80} {
     encode zstd gzip
 
+    # HTTPS obligatoire pendant 1 an pour ce domaine (ignoré par les navigateurs tant que le site est en HTTP)
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+        -Via
+    }
+
     request_body {
-        max_size 20MB
+        max_size 10MB
     }
 
     reverse_proxy frontend:8080 {
