@@ -24,7 +24,7 @@ if str(ROOT_DIR) not in sys.path:
 import re
 import logging
 from datetime import date
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -56,11 +56,64 @@ EXPERIENCE_END_RE = re.compile(
     r"|^(?:master|licence|bts|dut|doctorat|mba|dipl[oô]me)\b",
     re.IGNORECASE,
 )
-STUDENT_JOB_RE = re.compile(r"[eé]tudiant|job d'[eé]t[eé]|saisonnier", re.IGNORECASE)
-# « 2021 - 2023 », « 2013-17 », « 03/2021 – mars 2023 », « 2024 - Présent »
+LANG_HEADING_RE = re.compile(r"^langues?", re.IGNORECASE)
+CERT_HEADING_RE = re.compile(r"^certifications?", re.IGNORECASE)
+OTHER_EXP_KEYWORDS_RE = re.compile(
+    r"pr[eé]parateur\s+de\s+commandes|int[eé]rim(?:aire)?|manutention|caissier|vendeur|livreur|serveur|restauration|magasinier|cariste|h[oô]te(?:sse)?",
+    re.IGNORECASE,
+)
+CONTRACT_IN_CV_RE = re.compile(r"\b(CDI|CDD|Alternance|Stage|Freelance)\b", re.IGNORECASE)
+LOCATION_LINE_RE = re.compile(
+    r"\b(Paris(?:\s*,\s*[ÎI]le-de-France)?|Lyon|Marseille|Toulouse|Bordeaux|Lille|Nantes|Nice|Strasbourg|Montpellier|Rennes|Grenoble|Nanterre|[ÎI]le-de-France)\b",
+    re.IGNORECASE,
+)
+LANG_LEVEL_RE = re.compile(
+    r"(Français|Fran[çc]ais|Anglais|Espagnol|Allemand|Italien|Portugais|Arabe|Tamoul|Chinois|Mandarin|Japonais|Russe)"
+    r"\s*(?:[:\-–(]\s*([A-C][12]|Natif|Langue\s+maternelle|Courant|Bilingue|Interm[eé]diaire|Notions|Scolaire)\s*\)?)?",
+    re.IGNORECASE,
+)
+VOLUNTEER_RE = re.compile(r"b[eé]n[eé]vol|associatif|association|volontariat|humanitaire", re.IGNORECASE)
+EDUCATION_LINE_RE = re.compile(
+    r"\b(?:bac\s*\+?\s*\d|sti2d|baccalaur[eé]at|licence|master|but\b|dut\b|bts\b|doctorat|mba|dipl[oô]me|[eé]cole d'ing[eé]nieur|universit[eé]|lyc[eé]e)\b",
+    re.IGNORECASE,
+)
+ALTERNANCE_RE = re.compile(r"alternance|apprenti(?:ssage)?|contrat\s+pro", re.IGNORECASE)
+STAGE_RE = re.compile(r"\bstage\b|stagiaire|\bintern(?:ship)?\b", re.IGNORECASE)
+
+MONTH_MAP = {
+    "janv": 1, "janvier": 1, "jan": 1,
+    "fev": 2, "fevr": 2, "fév": 2, "févr": 2, "fevrier": 2, "février": 2, "feb": 2,
+    "mar": 3, "mars": 3,
+    "avr": 4, "avril": 4, "apr": 4,
+    "mai": 5, "may": 5,
+    "juin": 6, "jun": 6,
+    "juil": 7, "juillet": 7, "jul": 7,
+    "aout": 8, "août": 8, "aug": 8,
+    "sept": 9, "septembre": 9, "sep": 9,
+    "oct": 10, "octobre": 10,
+    "nov": 11, "novembre": 11,
+    "dec": 12, "déc": 12, "decembre": 12, "décembre": 12,
+}
+
+# « 2021 - 2023 », « 2013-17 », « 03/2021 – mars 2023 », « Oct. 2026 - Sept. 2027 », « 2024 - Présent »
 PERIOD_RE = re.compile(
-    r"(?<!\d)(?:\d{1,2}/)?((?:19|20)\d{2})\s*[-–—]\s*(?:\d{1,2}/|[A-Za-zéûÉ]+\.?\s+)?"
-    r"((?:19|20)\d{2}|\d{2}(?!\d)|pr[eé]sent|aujourd|actuel|ce jour|en cours)",
+    r"(?<!\d)(?:(?P<sm>\d{1,2})/|(?P<sm_name>[A-Za-zéûÉÛ]+)\.?\s+)?(?P<sy>(?:19|20)\d{2})"
+    r"\s*[-–—]\s*"
+    r"(?:(?P<em>\d{1,2})/|(?P<em_name>[A-Za-zéûÉÛ]+)\.?\s+)?(?P<ey>(?:19|20)\d{2}|\d{2}(?!\d)|pr[eé]sent|aujourd(?:'hui)?|actuel(?:le)?|ce\s+jour|en\s+cours)",
+    re.IGNORECASE,
+)
+
+DIPLOMA_OR_CERT_IN_SKILLS_RE = re.compile(
+    r"^(?:sti2d|bac(?:\s*\+?\s*\d)?|baccalaur[eé]at|brevet|toeic|toefl|ielts|ket|pet|fce|cae|voltaire|pix)$",
+    re.IGNORECASE,
+)
+CERTIFICATION_RE = re.compile(
+    r"\b(?:TOEIC|TOEFL|IELTS|KET|PET|FCE|CAE|Projet\s+Voltaire|Voltaire|PIX|AWS\s+Certified[^,\n;]*|Azure\s+Fundamentals|AZ-\d{3}|CCNA)\b(?:\s*\([^)]+\)|\s+\d{3,4})?",
+    re.IGNORECASE,
+)
+STUDENT_JOB_RE = re.compile(r"[eé]tudiant|job d'[eé]t[eé]|saisonnier", re.IGNORECASE)
+AVAILABILITY_EXT_RE = re.compile(
+    r"(?:d[eè]s\s+(?:janvier|f[eé]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[eé]cembre)\s+\d{4}|disponible\s+[^\n,|;]{2,35}|[aà]\s+partir\s+d[e']\s*[^\n,|;]{3,35})",
     re.IGNORECASE,
 )
 
@@ -72,12 +125,20 @@ class CandidateProfile(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     location: Optional[str] = None
+    domain: Optional[str] = None
     target_role: str = Field("", description="Intitulé du poste visé ou titre principal du CV")
+    cv_contract_type: Optional[str] = None
+    availability_date: Optional[str] = None
+    education_detail: Optional[str] = None
+    education_in_progress: bool = False
+    experience_breakdown: Dict[str, float] = Field(default_factory=dict)
+    other_experiences: List[str] = Field(default_factory=list)
     total_experience_years: float = Field(0.0, description="Années d'expérience professionnelle cumulées")
     parcours_academique: int = Field(0, description="Niveau d'études : 0 inconnu, 2 à 5 = Bac+2 à Bac+5, 8 = doctorat")
     competences: List[str] = Field(default_factory=list, description="Compétences techniques et métiers")
     soft_skills: List[str] = Field(default_factory=list, description="Compétences comportementales")
     spoken_languages: List[str] = Field(default_factory=list)
+    certifications: List[str] = Field(default_factory=list)
     desired_contract_types: List[str] = Field(default_factory=list, description="Renseigné par l'utilisateur (filtre), pas lu dans le CV")
 
     @model_validator(mode="before")
@@ -172,37 +233,216 @@ SKILLS_SYSTEM_PROMPT = (
 )
 
 
-def _experience_years(markdown: str) -> Optional[float]:
-    """Années d'expérience calculées sur les périodes datées de la section expérience.
-    Règles : les périodes qui se chevauchent ne sont comptées qu'une fois ; les jobs étudiants ou saisonniers
-    sont ignorés ; une année seule (« 2021 ») n'a pas de durée et n'est pas comptée.
-    Retourne None s'il n'y a pas de période exploitable (on garde alors l'estimation du LLM)."""
-    section = _section(markdown, EXPERIENCE_HEADING_RE, EXPERIENCE_END_RE)
-    this_year = date.today().year
-    spans = []
-    for line in section.splitlines():
-        if STUDENT_JOB_RE.search(line):
-            continue
-        for m in PERIOD_RE.finditer(line):
-            start, end = int(m.group(1)), m.group(2).lower()
-            if end[0].isdigit():
-                end = int(end)
-                if end < 100:  # « 2013-17 »
-                    end += start // 100 * 100
-            else:  # « présent », « actuel »...
-                end = this_year
-            if 1970 <= start <= end <= this_year:
-                spans.append((start, max(end, start + 1)))  # « 2017-2018 » compte au moins 1 an
+def _parse_month(num_str: Optional[str], name_str: Optional[str], default_month: int) -> int:
+    if num_str and num_str.isdigit():
+        m = int(num_str)
+        if 1 <= m <= 12:
+            return m
+    if name_str:
+        key = name_str.strip().lower().rstrip(".")
+        for prefix, m in MONTH_MAP.items():
+            if key.startswith(prefix):
+                return m
+    return default_month
 
-    total, covered_until = 0, None  # union des périodes
-    for start, end in sorted(spans):
-        if covered_until is None or start > covered_until:
-            total += end - start
-            covered_until = end
-        elif end > covered_until:
-            total += end - covered_until
-            covered_until = end
-    return float(total) if spans else None
+
+def _experience_details(markdown: str) -> Tuple[Optional[float], Dict[str, float], List[str]]:
+    """Calcule les années d'expérience tech réelles (en mois) et la répartition alternance / stages / emplois.
+    Sépare les autres expériences non-tech (intérim, préparateur de commandes...).
+    Ignore les études, le bénévolat, les jobs étudiants et les mois futurs non commencés."""
+    section = _section(markdown, EXPERIENCE_HEADING_RE, EXPERIENCE_END_RE)
+    if not section:
+        return None, {}, []
+
+    today = date.today()
+    today_ym = today.year * 12 + today.month
+
+    all_spans: List[Tuple[int, int]] = []
+    buckets: Dict[str, List[Tuple[int, int]]] = {"alternance": [], "stages": [], "emplois": []}
+    other_exps: List[str] = []
+
+    current_bucket = "emplois"
+    current_ignore = False
+    current_is_other = False
+
+    for line in section.splitlines():
+        stripped = line.strip("#*•- \t\r")
+        if not stripped:
+            continue
+
+        # Détecter si cette ligne ouvre un nouveau poste / contexte
+        has_period = bool(PERIOD_RE.search(stripped))
+        if VOLUNTEER_RE.search(stripped) or STUDENT_JOB_RE.search(stripped) or EDUCATION_LINE_RE.search(stripped):
+            current_ignore = True
+            current_is_other = False
+            if not has_period:
+                continue
+        elif OTHER_EXP_KEYWORDS_RE.search(stripped):
+            current_ignore = False
+            current_is_other = True
+            if stripped not in other_exps:
+                other_exps.append(stripped)
+        elif not has_period and len(stripped) <= 100 and not stripped.startswith(("-", "•")):
+            # Nouveau titre de poste sans date sur la même ligne
+            current_ignore = False
+            current_is_other = False
+            if ALTERNANCE_RE.search(stripped):
+                current_bucket = "alternance"
+            elif STAGE_RE.search(stripped):
+                current_bucket = "stages"
+            else:
+                current_bucket = "emplois"
+            continue
+
+        if current_ignore or current_is_other:
+            continue
+
+        if ALTERNANCE_RE.search(stripped):
+            bucket = "alternance"
+        elif STAGE_RE.search(stripped):
+            bucket = "stages"
+        else:
+            bucket = current_bucket
+
+        matches = list(PERIOD_RE.finditer(stripped))
+        for m in matches:
+            sy = int(m.group("sy"))
+            sm = _parse_month(m.group("sm"), m.group("sm_name"), 1)
+            ey_raw = m.group("ey").lower()
+            if ey_raw[0].isdigit():
+                ey = int(ey_raw)
+                if ey < 100:
+                    ey += (sy // 100) * 100
+                em = _parse_month(m.group("em"), m.group("em_name"), 12)
+            else:
+                ey, em = today.year, today.month
+
+            start_ym = sy * 12 + sm
+            end_ym = min(ey * 12 + em, today_ym)
+            if sy < 1970 or start_ym > today_ym or end_ym < start_ym:
+                continue
+
+            span = (start_ym, end_ym + 1)
+            all_spans.append(span)
+            buckets[bucket].append(span)
+
+    if not all_spans:
+        return None, {}, other_exps
+
+    def _union_months(spans: List[Tuple[int, int]]) -> int:
+        total_m, covered = 0, None
+        for s, e in sorted(spans):
+            if covered is None or s > covered:
+                total_m += e - s
+                covered = e
+            elif e > covered:
+                total_m += e - covered
+                covered = e
+        return total_m
+
+    total_years = round(_union_months(all_spans) / 12.0, 1)
+    breakdown = {
+        k: round(_union_months(v) / 12.0, 1)
+        for k, v in buckets.items()
+        if v
+    }
+    return total_years, breakdown, other_exps
+
+
+def _experience_years(markdown: str) -> Optional[float]:
+    years, _, _ = _experience_details(markdown)
+    return years
+
+
+def _is_non_role_line(line: str) -> bool:
+    """Rejette les lignes qui ne sont pas un intitulé de métier (dates, disponibilité, téléphone, URL...)."""
+    if not line:
+        return True
+    if PERIOD_RE.search(line) or EMAIL_RE.search(line) or PHONE_RE.search(line):
+        return True
+    lower = line.lower()
+    if any(k in lower for k in ("http", "www.", "disponib", "à partir d", "a partir d", "mobilité", "permis ")):
+        return True
+    if sum(c.isalpha() for c in line) < 4:
+        return True
+    return False
+
+
+def _extract_education_info(education_text: str) -> Tuple[Optional[str], bool]:
+    today_year = date.today().year
+    in_progress = False
+    best_line = None
+    for line in education_text.splitlines():
+        clean = line.strip("#*•- \t\r")
+        if 6 <= len(clean) <= 140 and EDUCATION_LINE_RE.search(clean):
+            if best_line is None:
+                best_line = clean
+            if "en cours" in clean.lower() or re.search(rf"\b(?:{today_year}|{today_year + 1})\b", clean):
+                in_progress = True
+    return best_line, in_progress
+
+
+def _extract_certifications(text: str) -> List[str]:
+    seen, found = set(), []
+    cert_section = _section(text, CERT_HEADING_RE, OTHER_HEADING_RE)
+    if cert_section:
+        for line in cert_section.splitlines():
+            clean = line.strip("#*•- \t\r")
+            if 2 <= len(clean) <= 100:
+                key = clean.lower()
+                if key not in seen:
+                    seen.add(key)
+                    found.append(clean)
+    for m in CERTIFICATION_RE.finditer(text):
+        val = m.group(0).strip()
+        key = val.lower()
+        if key not in seen and not any(key in existing for existing in seen):
+            seen.add(key)
+            found.append(val)
+    return found
+
+
+def _extract_languages(text: str) -> List[str]:
+    lang_section = _section(text, LANG_HEADING_RE, OTHER_HEADING_RE) or text
+    seen, found = set(), []
+    for m in LANG_LEVEL_RE.finditer(lang_section):
+        lang = m.group(1).strip().capitalize()
+        level = m.group(2).strip() if m.group(2) else None
+        key = lang.lower()
+        if key not in seen:
+            seen.add(key)
+            found.append(f"{lang} ({level})" if level else lang)
+    return found
+
+
+def _extract_location(text: str) -> Optional[str]:
+    header = "\n".join(text.splitlines()[:18])
+    m = LOCATION_LINE_RE.search(header)
+    if m:
+        return m.group(0).strip()
+    return None
+
+
+def _extract_availability_and_contract(text: str) -> Tuple[Optional[str], Optional[str]]:
+    header = "\n".join(text.splitlines()[:20])
+    avail_m = AVAILABILITY_EXT_RE.search(header) or AVAILABILITY_EXT_RE.search(text)
+    avail = avail_m.group(0).strip(" .:-") if avail_m else None
+    contract_m = CONTRACT_IN_CV_RE.search(header)
+    contract = contract_m.group(1).upper() if contract_m else None
+    return avail, contract
+
+
+def _infer_domain(target_role: str, competences: List[str], text: str) -> Optional[str]:
+    combined = f"{target_role} {' '.join(competences)}".lower()
+    if any(k in combined for k in ("intelligence artificielle", "machine learning", "deep learning", "data scientist", "data analyst", "nlp", "llm", "ia")):
+        return "Data & Intelligence Artificielle"
+    if any(k in combined for k in ("développeur", "software", "full stack", "fullstack", "backend", "frontend", "react", "python", "java")):
+        return "Développement logiciel & Web"
+    if any(k in combined for k in ("cybersécurité", "cybersecurite", "réseau", "reseau", "devops", "cloud", "système")):
+        return "Systèmes, Réseaux & Cloud"
+    if any(k in text.lower() for k in ("finance", "comptabilité", "audit", "contrôle de gestion")):
+        return "Finance & Gestion"
+    return None
 
 
 def _split_items(items: List[str]) -> List[str]:
@@ -279,7 +519,7 @@ class ProfileExtractor:
             if not name and len(line.split()) in (2, 3, 4) and len(line) < 40 and not any(c in line for c in ":;/|"):
                 name = line
                 continue
-            if not role and line and 4 <= len(line) < 75 and not any(c in line for c in "@"):
+            if not role and line and 4 <= len(line) < 75 and not _is_non_role_line(line):
                 role = line
                 break
         return name, role
@@ -330,9 +570,14 @@ class ProfileExtractor:
                 logger.warning("⚠️ LLM indisponible : utilisation de l'extraction heuristique pure.")
 
         # 3. Garde-fou anti-hallucination : uniquement du texte présent dans le CV
-        profile.competences = _keep_verbatim(_split_items(profile.competences), text_lower)
+        profile.competences = [
+            s for s in _keep_verbatim(_split_items(profile.competences), text_lower)
+            if not DIPLOMA_OR_CERT_IN_SKILLS_RE.match(s)
+        ]
         profile.soft_skills = _keep_verbatim(_split_items(profile.soft_skills), text_lower)
         profile.spoken_languages = _keep_verbatim(profile.spoken_languages, text_lower)
+        if _is_non_role_line(profile.target_role):
+            profile.target_role = ""
         if profile.full_name and profile.full_name.lower() not in text_lower:
             profile.full_name = ""
         if profile.location and profile.location.lower() not in text_lower:
@@ -347,9 +592,23 @@ class ProfileExtractor:
         if not education:
             education = text.replace(_section(text, EXPERIENCE_HEADING_RE, EXPERIENCE_END_RE), "")
         profile.parcours_academique = JobRequirementsHeuristic.extract_diploma(education)
-        years = _experience_years(text)
+        edu_detail, edu_in_progress = _extract_education_info(education)
+        profile.education_detail = edu_detail
+        profile.education_in_progress = edu_in_progress
+        profile.certifications = _extract_certifications(text)
+        if not profile.spoken_languages:
+            profile.spoken_languages = _extract_languages(text)
+        if not profile.location:
+            profile.location = _extract_location(text)
+        avail, cv_contract = _extract_availability_and_contract(text)
+        profile.availability_date = avail
+        profile.cv_contract_type = cv_contract
+        profile.domain = _infer_domain(profile.target_role, profile.competences, text)
+        years, breakdown, other_exps = _experience_details(text)
         if years is not None:
             profile.total_experience_years = years
+            profile.experience_breakdown = breakdown
+        profile.other_experiences = other_exps
         profile.desired_contract_types = []  # choix du candidat dans l'interface, jamais déduit du CV
 
         return profile

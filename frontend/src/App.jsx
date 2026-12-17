@@ -3,14 +3,23 @@ import { UserCheck, ListFilter, RefreshCw, Briefcase } from "lucide-react";
 import RecommandationsView from "./views/RecommandationsView";
 import OffresView from "./views/OffresView";
 import MiseAJourView from "./views/MiseAJourView";
+import OpeningScreen from "./components/OpeningScreen";
 import { Toaster } from "sonner";
 
+const NAV_TABS = [
+  { id: "recommandations", label: "Recommandations", Icon: UserCheck },
+  { id: "offres", label: "Offres", Icon: ListFilter },
+  { id: "mise_a_jour", label: "Mise à jour", Icon: RefreshCw }
+];
+
 export default function App() {
+  const [showOpening, setShowOpening] = useState(true);
   // Navigation entre les 3 pages Streamlit : 'recommandations' (défaut) | 'offres' | 'mise_a_jour'
   const [activeTab, setActiveTab] = useState("recommandations");
 
   return (
     <div className="min-h-screen bg-white text-[#1A1A1A] font-sans antialiased flex flex-col selection:bg-[#1F6F54]/15 selection:text-[#1F6F54]">
+      {showOpening && <OpeningScreen onComplete={() => setShowOpening(false)} />}
       <Toaster position="top-right" richColors />
 
       {/* Barre de Navigation Supérieure (Fidèle à st.navigation de Streamlit) */}
@@ -28,44 +37,24 @@ export default function App() {
 
           {/* Navigation par onglets (Recommandations, Offres, Mise à jour) */}
           <nav className="flex items-center gap-1 bg-[#F6F6F4] p-1 rounded-lg border border-[#E4E4E0]">
-            <button
-              type="button"
-              onClick={() => setActiveTab("recommandations")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeTab === "recommandations"
-                  ? "bg-white text-[#1A1A1A] shadow-sm font-semibold"
-                  : "text-[#555555] hover:text-[#1A1A1A]"
-              }`}
-            >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>Recommandations</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("offres")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeTab === "offres"
-                  ? "bg-white text-[#1A1A1A] shadow-sm font-semibold"
-                  : "text-[#555555] hover:text-[#1A1A1A]"
-              }`}
-            >
-              <ListFilter className="w-3.5 h-3.5" />
-              <span>Offres</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("mise_a_jour")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                activeTab === "mise_a_jour"
-                  ? "bg-white text-[#1A1A1A] shadow-sm font-semibold"
-                  : "text-[#555555] hover:text-[#1A1A1A]"
-              }`}
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Mise à jour</span>
-            </button>
+            {NAV_TABS.map(({ id, label, Icon }) => {
+              const isActive = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveTab(id)}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6F54] focus-visible:ring-offset-1 ${
+                    isActive
+                      ? "bg-[#E8F4F0] text-[#1F6F54] border border-[#C6E4DA] shadow-xs font-semibold"
+                      : "text-[#555555] bg-transparent border border-transparent hover:bg-[#E8F4F0]/50 hover:text-[#1F6F54]"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </nav>
         </div>
       </header>
@@ -84,7 +73,7 @@ export default function App() {
           <p className="font-medium text-[#1A1A1A]">
             Projet Master 2 Intelligence Artificielle — Université Paris 8
           </p>
-          <p>
+          <p className="font-semibold text-[#1F6F54]">
             ANTON NELCON Steve • LIMACHE Adrien • MOULAI HACENE Rania • ZAID Ibtissam • ZHENG Caroline
           </p>
         </div>

@@ -59,6 +59,7 @@ class GraphState(TypedDict, total=False):
     top_k: int
     sources: List[str]
     regions: List[str]
+    overrides: Dict[str, Any]
     # Valeurs intermédiaires
     markdown: str
     profile: CandidateProfile
@@ -99,6 +100,13 @@ class RecommendationGraph:
         profile = self.pipeline.extractor.extract(state["markdown"])
         # Choix du candidat dans l'interface (extract() le laisse volontairement vide)
         profile.desired_contract_types = [c.strip() for c in state.get("desired_contract_types", []) if c and c.strip()]
+        overrides = state.get("overrides") or {}
+        if overrides.get("domain"):
+            profile.domain = str(overrides["domain"]).strip()
+        if overrides.get("target_role"):
+            profile.target_role = str(overrides["target_role"]).strip()
+        if isinstance(overrides.get("competences"), list) and overrides["competences"]:
+            profile.competences = [str(s).strip() for s in overrides["competences"] if str(s).strip()]
         return {"profile": profile}
 
     def _filtered(self, state: GraphState) -> bool:
@@ -190,9 +198,10 @@ class RecommendationGraph:
         return g.compile()
 
     # ------------------------------------------------------------------ API publique
-    def _initial_state(self, cv_path, desired_contract_types, top_k, sources, regions) -> GraphState:
+    def _initial_state(self, cv_path, desired_contract_types, top_k, sources, regions, overrides=None) -> GraphState:
         return {"cv_path": str(cv_path), "desired_contract_types": list(desired_contract_types or []),
-                "top_k": top_k, "sources": list(sources or []), "regions": list(regions or [])}
+                "top_k": top_k, "sources": list(sources or []), "regions": list(regions or []),
+                "overrides": dict(overrides or {})}
 
     @staticmethod
     def _to_result(state: GraphState) -> RecommendationResult:
@@ -207,17 +216,19 @@ class RecommendationGraph:
                                     notes=state.get("notes", []))
 
     def run(self, cv_path, desired_contract_types: Optional[List[str]] = None, top_k: int = 5,
-            sources: Optional[List[str]] = None, regions: Optional[List[str]] = None) -> RecommendationResult:
+            sources: Optional[List[str]] = None, regions: Optional[List[str]] = None,
+            overrides: Optional[Dict[str, Any]] = None) -> RecommendationResult:
         """Même signature et même résultat que `RecommendationPipeline.run`. Les appels sont sérialisés."""
-        state = self._initial_state(cv_path, desired_contract_types, top_k, sources, regions)
+        state = self._initial_state(cv_path, desired_contract_types, top_k, sources, regions, overrides)
         with self.pipeline._lock:
             final = self.graph.invoke(state)
         return self._to_result(final)
 
     def stream(self, cv_path, desired_contract_types: Optional[List[str]] = None, top_k: int = 5,
-               sources: Optional[List[str]] = None, regions: Optional[List[str]] = None) -> Iterator[Dict[str, Any]]:
+               sources: Optional[List[str]] = None, regions: Optional[List[str]] = None,
+               overrides: Optional[Dict[str, Any]] = None) -> Iterator[Dict[str, Any]]:
         """Émet {"node": nom} après chaque nœud, puis {"node": "done", "result": RecommendationResult}."""
-        state = self._initial_state(cv_path, desired_contract_types, top_k, sources, regions)
+        state = self._initial_state(cv_path, desired_contract_types, top_k, sources, regions, overrides)
         with self.pipeline._lock:
             for update in self.graph.stream(state, stream_mode="updates"):
                 for node, delta in update.items():

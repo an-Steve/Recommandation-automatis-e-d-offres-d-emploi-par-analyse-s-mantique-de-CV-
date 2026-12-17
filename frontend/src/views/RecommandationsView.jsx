@@ -1,13 +1,29 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
   Upload, Search, ChevronDown, ChevronUp, ExternalLink, 
-  Lightbulb, Check, AlertCircle, FileText, Mail, Copy, Download, X, Loader2
+  Lightbulb, Check, AlertCircle, FileText, Mail, Copy, Download, X, Loader2,
+  Eye, EyeOff, Trash2, Bookmark
 } from "lucide-react";
 import { api } from "../services/api";
+import SiteLogo from "../components/SiteLogo";
+import PdfCanvasPreview from "../components/PdfCanvasPreview";
+import CustomSelect from "../components/CustomSelect";
+import ProfileSummaryCard from "../components/ProfileSummaryCard";
 
 const CONTRACTS = ["CDI", "CDD", "Stage", "Alternance", "Freelance"];
 const TOP_K_CHOICES = [3, 5, 10];
 const DEGREE_LABEL = { 0: "non détecté", 2: "Bac+2", 3: "Bac+3", 4: "Bac+4", 5: "Bac+5", 8: "Doctorat" };
+const SAVED_OFFERS_KEY = "jobmatch_saved_offers";
+
+function getOfferKey(item) {
+  const offer = item?.metadata || item || {};
+  return String(
+    offer.source_url ||
+      offer.id ||
+      item?.job_id ||
+      `${offer.poste || ""}|${offer.company || ""}|${offer.location || ""}`
+  );
+}
 
 const TIPS = [
   "Votre CV n'est pas conservé en entier : seul votre profil est enregistré.",
@@ -16,8 +32,39 @@ const TIPS = [
   "Vous pourrez trier les résultats par pertinence ou par date de publication."
 ];
 
+function getAffinityMeta(rawScore) {
+  const value = Math.max(0, Math.min(100, Number(rawScore) || 0));
+  if (value >= 70) {
+    return {
+      value,
+      label: "Forte",
+      textClass: "text-[#1F6F54]",
+      barClass: "bg-[#1F6F54]",
+      badgeClass: "bg-[#E8F4F0] text-[#1F6F54] border-[#C6E4DA]"
+    };
+  }
+  if (value >= 40) {
+    return {
+      value,
+      label: "Moyenne",
+      textClass: "text-[#D97706]",
+      barClass: "bg-[#F59E0B]",
+      badgeClass: "bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]"
+    };
+  }
+  return {
+    value,
+    label: "Faible",
+    textClass: "text-[#DC2626]",
+    barClass: "bg-[#DC2626]",
+    badgeClass: "bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]"
+  };
+}
+
 export default function RecommandationsView() {
   const [file, setFile] = useState(null);
+  const [cvPreviewUrl, setCvPreviewUrl] = useState(null);
+  const [showCvPreview, setShowCvPreview] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [contracts, setContracts] = useState([]);
   const [selectedRegions, setSelectedRegions] = useState([]);
@@ -44,6 +91,15 @@ export default function RecommandationsView() {
   const [result, setResult] = useState(null);
   const [sortChoice, setSortChoice] = useState("Pertinence");
   const [openExpanders, setOpenExpanders] = useState({});
+  const [showSavedPanel, setShowSavedPanel] = useState(false);
+  const [savedOffers, setSavedOffers] = useState(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_OFFERS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
 
   // État pour la rédaction de lettre de motivation
   const [uploadedCvId, setUploadedCvId] = useState(null);
@@ -57,6 +113,50 @@ export default function RecommandationsView() {
   const [letterCopied, setLetterCopied] = useState(false);
 
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVED_OFFERS_KEY, JSON.stringify(savedOffers));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [savedOffers]);
+
+  const savedOfferKeys = new Set(savedOffers.map((o) => getOfferKey(o)));
+
+  const toggleSaveOffer = (item) => {
+    const key = getOfferKey(item);
+    setSavedOffers((prev) => {
+      const exists = prev.some((o) => getOfferKey(o) === key);
+      if (exists) {
+        return prev.filter((o) => getOfferKey(o) !== key);
+      }
+      return [item, ...prev];
+    });
+  };
+
+  useEffect(() => {
+    if (!file) {
+      setCvPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setCvPreviewUrl(url);
+    setShowCvPreview(true);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const isPdfFile = Boolean(
+    file && (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"))
+  );
+
+  const handleClearFile = (e) => {
+    e.stopPropagation();
+    setFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
   useEffect(() => {
     setUploadedCvId(null);
@@ -148,8 +248,12 @@ export default function RecommandationsView() {
     setErrorMessage(null);
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
+    runRecommendation(null);
+  };
+
+  const runRecommendation = async (overrides = null) => {
     if (!file) {
       setErrorMessage("Ajoutez d'abord votre CV.");
       return;
@@ -168,7 +272,8 @@ export default function RecommandationsView() {
           contracts,
           top_k: topK,
           sources: selectedSites,
-          regions: selectedRegions
+          regions: selectedRegions,
+          overrides
         });
       } catch (asyncErr) {
         // Repli synchrone direct
@@ -177,7 +282,8 @@ export default function RecommandationsView() {
           contracts,
           top_k: topK,
           sources: selectedSites,
-          regions: selectedRegions
+          regions: selectedRegions,
+          overrides
         });
         setResult(syncRes);
         setIsLoading(false);
@@ -347,7 +453,7 @@ export default function RecommandationsView() {
     <div className="max-w-3xl mx-auto px-4 text-[#1A1A1A]">
       {/* Titre & Description principale */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-[#1A1A1A] mb-2 font-serif">
+        <h1 className="inline-block text-2xl font-bold tracking-tight text-[#1A1A1A] mb-2 font-serif border-b-2 border-[#1F6F54] pb-1">
           Trouvez les offres qui vous ressemblent
         </h1>
         <p className="text-[#555555] text-sm leading-relaxed">
@@ -366,44 +472,113 @@ export default function RecommandationsView() {
       {/* Formulaire de recherche */}
       <form onSubmit={handleSubmit} className="mb-8 space-y-5">
         {/* Champ Votre CV */}
-        <div>
+        <div className="space-y-3">
           <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">
             Votre CV
           </label>
-          <div 
-            onClick={() => fileInputRef.current?.click()}
-            onDragOver={handleDragOver}
-            onDragEnter={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            className={`border transition-colors rounded-lg p-5 text-center cursor-pointer ${
-              isDragging
-                ? "border-[#1F6F54] bg-[#E8F4F0]"
-                : "border-[#E4E4E0] hover:border-[#1F6F54] bg-[#F6F6F4]"
-            }`}
-          >
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              onChange={handleFileChange} 
-              accept=".pdf,.docx" 
-              className="hidden" 
-            />
-            <div className="flex flex-col items-center justify-center gap-1.5">
-              <Upload className="w-5 h-5 text-[#555555]" />
-              {file ? (
-                <div className="text-xs">
-                  <span className="font-semibold text-[#1F6F54]">{file.name}</span>
-                  <span className="text-[#777777] ml-2">({(file.size / 1024).toFixed(0)} Ko)</span>
-                </div>
-              ) : (
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleFileChange} 
+            accept=".pdf,.docx" 
+            className="hidden" 
+          />
+
+          {!file ? (
+            <div 
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={handleDragOver}
+              onDragEnter={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={`border transition-colors rounded-lg p-5 text-center cursor-pointer ${
+                isDragging
+                  ? "border-[#1F6F54] bg-[#E8F4F0]"
+                  : "border-[#E4E4E0] hover:border-[#1F6F54] bg-[#F6F6F4]"
+              }`}
+            >
+              <div className="flex flex-col items-center justify-center gap-1.5">
+                <Upload className="w-5 h-5 text-[#555555]" />
                 <div className="text-xs text-[#555555]">
                   <span className="underline font-medium text-[#1F6F54]">Choisissez un fichier</span> ou glissez-le ici
                   <p className="text-[11px] text-[#777777] mt-0.5">PDF ou DOCX, un seul fichier.</p>
                 </div>
+              </div>
+            </div>
+          ) : (
+            <div className="border border-[#C6E4DA] bg-[#F2FBF7] rounded-lg p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-[#1F6F54] text-white flex items-center justify-center shrink-0">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-[#1A1A1A] truncate">
+                        {file.name}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-[#E8F4F0] text-[#1F6F54] border border-[#C6E4DA] shrink-0">
+                        {isPdfFile ? "PDF" : "DOCX"}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[#555555]">
+                      {(file.size / 1024).toFixed(0)} Ko · Prêt pour l'analyse
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {isPdfFile && cvPreviewUrl && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setShowCvPreview((prev) => !prev)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white border border-[#C6E4DA] text-[#1F6F54] hover:bg-[#E8F4F0] transition-colors cursor-pointer"
+                      >
+                        {showCvPreview ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        <span>{showCvPreview ? "Masquer l'aperçu" : "Afficher l'aperçu"}</span>
+                      </button>
+                      <a
+                        href={cvPreviewUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white border border-[#E4E4E0] text-[#444444] hover:text-[#1A1A1A] transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Ouvrir</span>
+                      </a>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white border border-[#E4E4E0] text-[#444444] hover:text-[#1A1A1A] transition-colors cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Changer</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearFile}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-white border border-[#FECACA] text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Retirer</span>
+                  </button>
+                </div>
+              </div>
+
+              {isPdfFile && showCvPreview && (
+                <PdfCanvasPreview file={file} />
+              )}
+
+              {!isPdfFile && (
+                <p className="text-[11px] text-[#555555]">
+                  L'aperçu intégré est disponible pour les fichiers PDF. Votre fichier DOCX sera tout de même analysé normalement.
+                </p>
               )}
             </div>
-          </div>
+          )}
         </div>
 
         {/* Contrats souhaités */}
@@ -440,18 +615,14 @@ export default function RecommandationsView() {
               <label className="text-xs font-semibold text-[#1A1A1A]">Lieu</label>
               <span className="text-[11px] text-[#777777]">« France » regroupe tout.</span>
             </div>
-            <select
+            <CustomSelect
               value={selectedRegions[0] || ""}
-              onChange={(e) => setSelectedRegions(e.target.value ? [e.target.value] : [])}
-              className="w-full bg-[#F6F6F4] border border-[#E4E4E0] rounded-lg px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#1F6F54]"
-            >
-              <option value="">Partout</option>
-              {filterOptions.regions.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label} {r.count ? `(${r.count})` : ""}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedRegions(val ? [val] : [])}
+              options={[
+                { value: "", label: "Partout" },
+                ...filterOptions.regions
+              ]}
+            />
           </div>
 
           <div>
@@ -489,13 +660,14 @@ export default function RecommandationsView() {
                   type="button"
                   key={s.value}
                   onClick={() => toggleSite(s.value)}
-                  className={`px-3 py-1 rounded-full text-xs transition-all border ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs transition-all border ${
                     active 
                       ? "bg-[#1F6F54] text-white border-[#1F6F54] font-medium" 
                       : "bg-[#F6F6F4] text-[#444444] border-[#E4E4E0] hover:border-[#CCCCCC]"
                   }`}
                 >
-                  {s.label}
+                  <SiteLogo site={s.value} />
+                  <span>{s.label}</span>
                 </button>
               );
             })}
@@ -503,17 +675,115 @@ export default function RecommandationsView() {
         </div>
 
         {/* Bouton Analyser mon CV */}
-        <div className="pt-2">
+        <div className="pt-2 flex flex-wrap items-center gap-3">
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full sm:w-auto px-5 py-2 rounded-lg text-xs font-medium bg-[#1F6F54] hover:bg-[#185943] text-white transition-colors flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
+            className="w-full sm:w-auto px-5 py-2 rounded-lg text-xs font-medium bg-[#1F6F54] hover:bg-[#185943] text-white transition-colors flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
           >
             <Search className="w-3.5 h-3.5" />
             <span>Analyser mon CV</span>
           </button>
+
+          {savedOffers.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowSavedPanel((prev) => !prev)}
+              className={`w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-medium border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                showSavedPanel
+                  ? "bg-[#E8F4F0] text-[#1F6F54] border-[#C6E4DA]"
+                  : "bg-white text-[#444444] border-[#E4E4E0] hover:border-[#1F6F54] hover:text-[#1F6F54]"
+              }`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 ${showSavedPanel ? "fill-[#1F6F54]" : ""}`} />
+              <span>Offres sauvegardées ({savedOffers.length})</span>
+            </button>
+          )}
         </div>
       </form>
+
+      {/* Panneau des offres sauvegardées */}
+      {showSavedPanel && (
+        <div className="mb-8 border border-[#C6E4DA] rounded-lg p-5 bg-[#F2FBF7] space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Bookmark className="w-4 h-4 text-[#1F6F54] fill-[#1F6F54]" />
+              <h3 className="font-semibold text-sm text-[#1A1A1A]">
+                Offres sauvegardées ({savedOffers.length})
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSavedPanel(false)}
+              className="text-xs text-[#555555] hover:text-[#1A1A1A] cursor-pointer"
+            >
+              Fermer
+            </button>
+          </div>
+
+          {savedOffers.length === 0 ? (
+            <p className="text-xs text-[#555555]">
+              Aucune offre sauvegardée pour le moment.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {savedOffers.map((item) => {
+                const offer = item.metadata || item;
+                const evalData = item.evaluation || item;
+                const score = evalData.final_score ?? evalData.score ?? 0;
+                const affinity = getAffinityMeta(score);
+                const key = getOfferKey(item);
+                const metaItems = [
+                  offer.company,
+                  offer.location,
+                  offer.type_de_contrat
+                ].filter(Boolean);
+
+                return (
+                  <div
+                    key={key}
+                    className="border border-[#E4E4E0] rounded-lg p-3.5 bg-white flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold text-[#1A1A1A] truncate">
+                        {offer.poste || "Poste non précisé"}
+                      </div>
+                      <div className="text-[11px] text-[#777777] truncate">
+                        {metaItems.join(" · ") || "—"}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${affinity.badgeClass}`}>
+                        {affinity.value}/100
+                      </span>
+                      {offer.source_url && (
+                        <a
+                          href={offer.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-[#1F6F54] text-white hover:bg-[#185943] transition-colors"
+                        >
+                          <span>Ouvrir</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => toggleSaveOffer(item)}
+                        title="Retirer des favoris"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium border border-[#FECACA] text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Bloc de progression en direct */}
       {isLoading && (
@@ -546,49 +816,12 @@ export default function RecommandationsView() {
         <div className="space-y-6">
           {/* Bloc Votre Profil */}
           {profile && (
-            <div className="border border-[#E4E4E0] rounded-lg p-5 bg-[#F6F6F4]">
-              <h5 className="font-semibold text-sm text-[#1A1A1A] mb-3 font-serif">
-                Votre profil tel que nous l'avons compris
-              </h5>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-                <div>
-                  <span className="text-[11px] text-[#777777] block">Poste visé</span>
-                  <span className="text-xs font-bold text-[#1A1A1A] block">
-                    {profile.target_role || profile.poste_cible || "—"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-[#777777] block">Niveau d'études</span>
-                  <span className="text-xs font-bold text-[#1A1A1A] block">
-                    {DEGREE_LABEL[profile.parcours_academique || profile.niveau_etude_max || 0] || `Bac+${profile.parcours_academique}`}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-[#777777] block">Expérience</span>
-                  <span className="text-xs font-bold text-[#1A1A1A] block">
-                    {profile.total_experience_years || profile.annees_experience_totale 
-                      ? `${profile.total_experience_years || profile.annees_experience_totale} an(s)` 
-                      : "—"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Badges gris de compétences */}
-              {(profile.competences || profile.competences_totales || []).length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#E4E4E0]">
-                  {(profile.competences || profile.competences_totales || []).map((s, idx) => (
-                    <span key={idx} className="px-2 py-0.5 rounded bg-[#E4E4E0] text-[11px] text-[#333333]">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <p className="text-[11px] text-[#777777] mt-3">
-                Si une information est fausse, vérifiez la lisibilité de votre CV : l'analyse repose sur son texte.
-              </p>
-            </div>
+            <ProfileSummaryCard
+              profile={profile}
+              selectedContracts={contracts}
+              isLoading={isLoading}
+              onRerunWithOverrides={(ovr) => runRecommendation(ovr)}
+            />
           )}
 
           {/* En-tête des résultats & Tri */}
@@ -627,6 +860,7 @@ export default function RecommandationsView() {
               const offer = item.metadata || item;
               const evalData = item.evaluation || item;
               const score = evalData.final_score ?? evalData.score ?? 0;
+              const affinity = getAffinityMeta(score);
               const isExpanded = openExpanders[idx];
 
               const metaItems = [
@@ -649,10 +883,43 @@ export default function RecommandationsView() {
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0">
-                      <div className="text-[11px] text-[#777777]">Affinité</div>
-                      <div className="text-lg font-bold text-[#1A1A1A] leading-tight">
-                        {score} <span className="text-xs text-[#777777] font-normal">/100</span>
+                    <div className="flex items-start gap-3 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleSaveOffer(item)}
+                        title={savedOfferKeys.has(getOfferKey(item)) ? "Retirer des favoris" : "Sauvegarder l'offre"}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                          savedOfferKeys.has(getOfferKey(item))
+                            ? "bg-[#E8F4F0] text-[#1F6F54] border-[#C6E4DA]"
+                            : "bg-[#F6F6F4] text-[#555555] border-[#E4E4E0] hover:border-[#1F6F54] hover:text-[#1F6F54]"
+                        }`}
+                      >
+                        <Bookmark
+                          className={`w-3.5 h-3.5 ${
+                            savedOfferKeys.has(getOfferKey(item)) ? "fill-[#1F6F54]" : ""
+                          }`}
+                        />
+                        <span className="hidden sm:inline">
+                          {savedOfferKeys.has(getOfferKey(item)) ? "Sauvegardée" : "Sauvegarder"}
+                        </span>
+                      </button>
+
+                      <div className="text-right min-w-[120px] space-y-1">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <span className="text-[11px] text-[#777777]">Affinité</span>
+                          <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${affinity.badgeClass}`}>
+                            {affinity.label}
+                          </span>
+                        </div>
+                        <div className={`text-lg font-bold leading-tight tabular-nums ${affinity.textClass}`}>
+                          {affinity.value} <span className="text-xs text-[#777777] font-normal">/100</span>
+                        </div>
+                        <div className="w-full h-2 rounded-full bg-[#F0F0EC] overflow-hidden border border-[#E4E4E0]">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${affinity.barClass}`}
+                            style={{ width: `${affinity.value}%` }}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
