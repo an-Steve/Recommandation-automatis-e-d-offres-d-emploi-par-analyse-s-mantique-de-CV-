@@ -511,18 +511,42 @@ export default function RecommandationsView() {
             Importez votre CV : notre <span className="font-semibold text-[#1F6F54]">analyse sémantique</span> le compare en profondeur aux offres collectées et vous explique clairement vos atouts, vos écarts et votre affinité pour chaque poste.
           </p>
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#1F6F54]">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#1F6F54]/20 px-2.5 py-1 shadow-2xs">
-              <Upload className="w-3 h-3" />
-              <span>1. Déposez votre CV</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#1F6F54]/20 px-2.5 py-1 shadow-2xs">
-              <Search className="w-3 h-3" />
-              <span>2. Analyse sémantique</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#1F6F54]/20 px-2.5 py-1 shadow-2xs">
-              <Check className="w-3 h-3" />
-              <span>3. Pourquoi ça matche</span>
-            </span>
+            {[
+              {
+                Icon: Upload,
+                label: "1. Déposez votre CV",
+                tooltip:
+                  "Importez votre CV au format PDF (ou texte). Seul votre profil structuré est extrait, le document complet n'est pas conservé.",
+              },
+              {
+                Icon: Search,
+                label: "2. Analyse sémantique",
+                tooltip:
+                  "L'IA compare le sens réel de vos expériences et compétences avec chaque offre collectée, au-delà des simples mots-clés.",
+              },
+              {
+                Icon: Check,
+                label: "3. Pourquoi ça matche",
+                tooltip:
+                  "Découvrez votre score d'affinité, vos compétences validées, les points à renforcer et des conseils pour améliorer votre CV.",
+              },
+            ].map(({ Icon, label, tooltip }) => (
+              <div key={label} className="relative group">
+                <span
+                  tabIndex={0}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#1F6F54]/20 px-2.5 py-1 shadow-2xs cursor-help hover:border-[#1F6F54]/50 hover:bg-[#1F6F54]/5 transition-colors focus:outline-none focus:ring-2 focus:ring-[#1F6F54]/25"
+                >
+                  <Icon className="w-3 h-3" />
+                  <span>{label}</span>
+                </span>
+                <div
+                  role="tooltip"
+                  className="pointer-events-none absolute left-0 sm:left-1/2 sm:-translate-x-1/2 top-full mt-2 w-64 z-30 rounded-lg bg-[#1A2E26] text-white text-[11px] font-normal leading-relaxed p-2.5 shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-150"
+                >
+                  {tooltip}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
