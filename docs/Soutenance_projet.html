@@ -654,8 +654,11 @@
   </div>
   <div class="slide-body">
     <h2>Volume et qualité du corpus collecté (829 offres)</h2>
-    <div class="chart-wrap">
-      <img src="assets_soutenance/chart_sources_repartition.png" alt="Répartition des 829 offres et taux de complétude" />
+    <div class="chart-wrap" style="max-height:46vh;">
+      <img src="assets_soutenance/chart_sources_repartition.png" alt="Répartition des 829 offres et taux de complétude" style="max-height:42vh;" />
+    </div>
+    <div class="card white accent" style="margin-top:0.7rem; padding:0.7rem 1.1rem; font-size:0.82rem; line-height:1.45;">
+      <strong>Ce que montre ce graphique :</strong> À gauche, les 829 offres de l'audit viennent surtout d'Indeed (48,4 %) et LinkedIn (34,3 %), complétés par WTTJ et HelloWork. À droite, toutes les colonnes clés (poste, entreprise, compétences, missions) sont remplies à <strong>99,76 %–100 %</strong>. Notre chaîne de nettoyage produit donc un corpus complet et directement exploitable.
     </div>
   </div>
   <div class="slide-footer">
@@ -1406,11 +1409,11 @@
   </div>
   <div class="slide-body">
     <h2>Score Global de Robustesse : 76.8 / 100</h2>
-    <div class="chart-wrap" style="max-height:47vh;">
-      <img src="assets_soutenance/chart_audit_scores.png" alt="Score d'audit de robustesse 76.8 / 100" style="max-height:43vh;" />
+    <div class="chart-wrap" style="max-height:44vh;">
+      <img src="assets_soutenance/chart_audit_scores.png" alt="Score d'audit de robustesse 76.8 / 100" style="max-height:40vh;" />
     </div>
-    <div class="card white accent" style="margin-top:0.75rem; padding:0.7rem 1.1rem; font-size:0.83rem;">
-      <strong>Points clés :</strong> Base très saine (<strong>25/25</strong> qualité, <strong>22.2/25</strong> vectoriel). Le point bas (<strong>12.5/25</strong> sur les URLs) vient des offres expirées ou protégées par anti-bot sur les sites d'origine.
+    <div class="card white accent" style="margin-top:0.7rem; padding:0.7rem 1.1rem; font-size:0.82rem; line-height:1.45;">
+      <strong>Ce que montre ce graphique :</strong> L'audit automatique évalue le pipeline sur 4 axes de 25 points pour un total de <strong>76,8 / 100</strong>. La qualité des données (<strong>25/25</strong>) et la recherche vectorielle (<strong>22,2/25</strong>) sont très solides. Le score plus bas sur les URLs (<strong>12,5/25</strong>) vient simplement d'offres expirées ou bloquées par les protections anti-bot des sites sources.
     </div>
   </div>
   <div class="slide-footer">
@@ -1427,11 +1430,11 @@
   </div>
   <div class="slide-body">
     <h2>Précision Vectorielle (MRR / Top-K) &amp; Gain FastEmbed</h2>
-    <div class="chart-wrap" style="max-height:47vh;">
-      <img src="assets_soutenance/chart_retrieval_metrics.png" alt="Métriques ChromaDB MRR 0.812 et comparaison FastEmbed vs Ollama" style="max-height:43vh;" />
+    <div class="chart-wrap" style="max-height:44vh;">
+      <img src="assets_soutenance/chart_retrieval_metrics.png" alt="Métriques ChromaDB MRR 0.812 et comparaison FastEmbed vs Ollama" style="max-height:40vh;" />
     </div>
-    <div class="card white accent" style="margin-top:0.75rem; padding:0.7rem 1.1rem; font-size:0.83rem;">
-      <strong>Points clés :</strong> La bonne offre apparaît dans le <strong>Top-3 dans 100 % des cas</strong> (MRR 0.812), et FastEmbed divise le temps d'indexation par ~50 sur CPU (~500 ms au lieu de 25–30 s).
+    <div class="card white accent" style="margin-top:0.7rem; padding:0.7rem 1.1rem; font-size:0.82rem; line-height:1.45;">
+      <strong>Ce que montre ce graphique :</strong> À gauche, le moteur vectoriel classe la bonne offre en 1re position dans 62,5 % des cas (MRR 0,812) et dans le <strong>Top-3 dans 100 % des cas</strong>. À droite, le passage à <strong>FastEmbed ONNX</strong> divise par ~50 le temps d'indexation sur CPU (~500 ms par offre contre 25–30 s avec Ollama HTTP), supprimant tout timeout.
     </div>
   </div>
   <div class="slide-footer">
@@ -1448,16 +1451,16 @@
   </div>
   <div class="slide-body">
     <h2>Latences mesurées sur CPU &amp; Couverture de tests</h2>
-    <div class="chart-wrap" style="margin-bottom:0.55rem; max-height:40vh;">
-      <img src="assets_soutenance/chart_latence_pipeline.png" alt="Latences mesurées sur CPU et répartition des étapes" style="max-height:37vh;" />
+    <div class="chart-wrap" style="margin-bottom:0.5rem; max-height:38vh;">
+      <img src="assets_soutenance/chart_latence_pipeline.png" alt="Latences mesurées sur CPU et répartition des étapes" style="max-height:35vh;" />
     </div>
     <div class="grid-3">
-      <div class="card" style="padding:0.75rem 1rem;"><strong>283 tests passants</strong><br><span class="muted" style="font-size:0.82rem;">Sur 17 fichiers isolés (~20 s), 24 fichiers au total.</span></div>
-      <div class="card" style="padding:0.75rem 1rem;"><strong>GLiNER CPU</strong><br><span class="muted" style="font-size:0.82rem;">7 383.33 ms / offre (p95 : 9 723.75 ms), 54 hard / 5 soft skills.</span></div>
-      <div class="card orange" style="padding:0.75rem 1rem;"><strong>Goulot principal</strong><br><span class="muted" style="font-size:0.82rem;">Inférence LLM locale (~45% du temps total sur CPU).</span></div>
+      <div class="card" style="padding:0.65rem 0.9rem;"><strong>283 tests passants</strong><br><span class="muted" style="font-size:0.8rem;">Sur 17 fichiers isolés (~20 s), 24 fichiers au total.</span></div>
+      <div class="card" style="padding:0.65rem 0.9rem;"><strong>GLiNER CPU</strong><br><span class="muted" style="font-size:0.8rem;">7 383.33 ms / offre (p95 : 9 723.75 ms), 54 hard / 5 soft skills.</span></div>
+      <div class="card orange" style="padding:0.65rem 0.9rem;"><strong>Goulot principal</strong><br><span class="muted" style="font-size:0.8rem;">Inférence LLM locale (~45% du temps total sur CPU).</span></div>
     </div>
-    <div class="card white accent" style="margin-top:0.55rem; padding:0.65rem 1rem; font-size:0.82rem;">
-      <strong>Points clés :</strong> Sur CPU, le LLM local représente ~45 % du temps total ; le cache profil réduit l'analyse à ~110 s et 283 tests valident la fiabilité du code.
+    <div class="card white accent" style="margin-top:0.5rem; padding:0.6rem 1rem; font-size:0.8rem; line-height:1.4;">
+      <strong>Ce que montre ce graphique :</strong> À gauche, une première analyse prend ~172 s sur CPU puis descend à ~110 s grâce au cache du profil (après 60 s de préchauffage au démarrage). À droite, le camembert montre que la rédaction des explications par le LLM local consomme ~45 % du temps total, devant le reranking (~30 %).
     </div>
   </div>
   <div class="slide-footer">
