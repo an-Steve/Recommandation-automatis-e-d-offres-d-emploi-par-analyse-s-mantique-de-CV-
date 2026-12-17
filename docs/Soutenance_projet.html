@@ -283,7 +283,7 @@
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Master 2 IA, Université Paris 8</span>
-    <span>Slide 1 / 39</span>
+    <span>Slide 1 / 42</span>
   </div>
 </section>
 
@@ -298,25 +298,25 @@
     <div class="grid-2">
       <div class="card accent">
         <ul class="clean">
-          <li><strong>1. Contexte, Problématique &amp; Objectifs</strong></li>
+          <li><strong>1. Contexte, Problématique &amp; Outils</strong></li>
           <li><strong>2. Données : Collecte, Nettoyage &amp; Enrichissement</strong></li>
           <li><strong>3. Moteur de Recommandation &amp; Explicabilité</strong></li>
-          <li><strong>4. Architecture Technique &amp; Déploiement</strong></li>
+          <li><strong>4. Architecture Technique &amp; Stockage</strong></li>
         </ul>
       </div>
       <div class="card accent">
         <ul class="clean">
-          <li><strong>5. Interface Utilisateur &amp; Démonstration</strong></li>
-          <li><strong>6. Évaluation, Benchmarks &amp; Résultats</strong></li>
-          <li><strong>7. Extraits de Code Clés</strong></li>
-          <li><strong>8. Impressions Personnelles &amp; Conclusion</strong></li>
+          <li><strong>5. Déploiement Cloud &amp; Microsoft Azure</strong></li>
+          <li><strong>6. Interface Utilisateur &amp; Démonstration</strong></li>
+          <li><strong>7. Évaluation, Benchmarks &amp; Résultats</strong></li>
+          <li><strong>8. Code Clé, Impressions &amp; Conclusion</strong></li>
         </ul>
       </div>
     </div>
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Sommaire</span>
-    <span>Slide 2 / 39</span>
+    <span>Slide 2 / 42</span>
   </div>
 </section>
 
@@ -334,7 +334,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Cadrage du projet</span>
-    <span>Slide 3 / 39</span>
+    <span>Slide 3 / 42</span>
   </div>
 </section>
 
@@ -368,7 +368,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Introduction &amp; Contexte</span>
-    <span>Slide 4 / 39</span>
+    <span>Slide 4 / 42</span>
   </div>
 </section>
 
@@ -393,7 +393,92 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — Problématique</span>
-    <span>Slide 5 / 39</span>
+    <span>Slide 5 / 42</span>
+  </div>
+</section>
+
+<!-- SLIDE 6 : OUTILS & LANGAGES UTILISÉS -->
+<section class="slide" data-note="Présenter l'ensemble des langages, frameworks, modèles IA et outils utilisés dans le projet (issus de requirements.txt et de l'infrastructure).">
+  <div class="slide-top">
+    <span class="kicker">Partie 1 · Outils &amp; Langages</span>
+    <span class="timing-pill">Stack technique complète</span>
+  </div>
+  <div class="slide-body">
+    <h2>Langages, Modèles &amp; Outils utilisés</h2>
+    <div style="display:flex; flex-wrap:wrap; gap:0.55rem; margin-bottom:0.85rem;">
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#3776AB"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#FFD43B">Py</text></svg>
+        Python 3.11
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#336791"/><text x="12" y="16" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">SQL</text></svg>
+        PostgreSQL 16
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#E34F26"/><text x="12" y="16" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff">&lt;/&gt;</text></svg>
+        HTML / CSS / JS
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FF4B4B"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">S</text></svg>
+        Streamlit &amp; Flask
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#EE4C2C"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">PT</text></svg>
+        PyTorch &amp; ONNX
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#1F6F54"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">LG</text></svg>
+        LangGraph &amp; Ollama
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#2496ED"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">Dk</text></svg>
+        Docker
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#0078D4"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">Az</text></svg>
+        Microsoft Azure
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#181717"/><text x="12" y="16" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">Git</text></svg>
+        Git / GitHub
+      </span>
+    </div>
+    <div class="grid-3" style="gap:0.95rem;">
+      <div class="card accent">
+        <h3>Langages &amp; Web / API</h3>
+        <ul class="clean" style="font-size:0.82rem;">
+          <li><strong>Python 3.11</strong> (cœur du projet, scripts &amp; tests)</li>
+          <li><strong>SQL</strong> (PostgreSQL) · <strong>HTML / CSS / JS</strong> (supports)</li>
+          <li><strong>Flask</strong> &amp; <strong>Flask-CORS</strong> (API REST :5000)</li>
+          <li><strong>Streamlit</strong> (interface utilisateur JobMatch)</li>
+          <li><strong>Pydantic v2</strong> (validation &amp; schémas typés)</li>
+        </ul>
+      </div>
+      <div class="card accent">
+        <h3>IA, NLP &amp; Retrieval</h3>
+        <ul class="clean" style="font-size:0.82rem;">
+          <li><strong>Docling</strong> &amp; <strong>PyPDF</strong> (parsing CV PDF/DOCX + OCR)</li>
+          <li><strong>spaCy</strong> (<code>fr_core_news_sm</code>) &amp; <strong>GLiNER</strong> (Zero-Shot)</li>
+          <li><strong>Ollama</strong> (<code>llama3.2:1b</code>, <code>mistral</code>) &amp; <strong>LangChain / LangGraph</strong></li>
+          <li><strong>FastEmbed ONNX</strong> (<code>nomic-embed-text-v1.5</code>)</li>
+          <li><strong>PyTorch / Sentence-Transformers</strong> (<code>bge-reranker-v2-m3</code>) &amp; <strong>Rank-BM25</strong></li>
+        </ul>
+      </div>
+      <div class="card accent">
+        <h3>Données, Scraping &amp; Infra</h3>
+        <ul class="clean" style="font-size:0.82rem;">
+          <li><strong>PostgreSQL 16</strong> + <strong>SQLAlchemy 2</strong> (stockage SQL)</li>
+          <li><strong>ChromaDB</strong> (base vectorielle HNSW)</li>
+          <li><strong>JobSpy</strong>, <strong>BeautifulSoup4</strong>, <strong>Requests</strong> (scraping)</li>
+          <li><strong>Pandas</strong>, <strong>NumPy</strong>, <strong>Pytest</strong> (data &amp; 283 tests)</li>
+          <li><strong>Docker</strong>, <strong>Microsoft Azure</strong>, <strong>Git / GitHub</strong> &amp; <strong>VS Code</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Partie 1 — Outils &amp; Langages du projet</span>
+    <span>Slide 6 / 42</span>
   </div>
 </section>
 
@@ -429,7 +514,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 1 — But du projet &amp; Objectifs</span>
-    <span>Slide 6 / 39</span>
+    <span>Slide 7 / 42</span>
   </div>
 </section>
 
@@ -447,7 +532,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Ingénierie des données</span>
-    <span>Slide 7 / 39</span>
+    <span>Slide 8 / 42</span>
   </div>
 </section>
 
@@ -505,7 +590,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Les 4 phases du projet</span>
-    <span>Slide 8 / 39</span>
+    <span>Slide 9 / 42</span>
   </div>
 </section>
 
@@ -557,7 +642,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Collecte multi-sources</span>
-    <span>Slide 9 / 39</span>
+    <span>Slide 10 / 42</span>
   </div>
 </section>
 
@@ -575,7 +660,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Données vérifiées : 829 offres en base PostgreSQL</span>
-    <span>Slide 10 / 39</span>
+    <span>Slide 11 / 42</span>
   </div>
 </section>
 
@@ -608,10 +693,13 @@
         </ul>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> (1) La déduplication sans date évite de réimporter la même offre chaque nuit. (2) Le nettoyeur supprime le blabla RH/RGPD pour ne garder que les vraies missions.
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Déduplication &amp; Normalisation</span>
-    <span>Slide 11 / 39</span>
+    <span>Slide 12 / 42</span>
   </div>
 </section>
 
@@ -644,10 +732,13 @@
         <div class="kpi-lbl">Score de confiance moyen GLiNER (seuil 0.40)</div>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> Contrairement à un LLM génératif, GLiNER extrait uniquement des mots présents dans l'annonce (<strong>0 hallucination</strong>, 0 coût API) avec un vocabulaire adapté à chaque métier.
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 2 — Enrichissement GLiNER &amp; Heuristiques</span>
-    <span>Slide 12 / 39</span>
+    <span>Slide 13 / 42</span>
   </div>
 </section>
 
@@ -662,10 +753,24 @@
     <p style="margin-top:0.8rem; max-width:72%; font-size:1.1rem;">
       De la lecture multimodale du CV à la recommandation classée, calibrée et justifiée sous contrôle d'un graphe LangGraph.
     </p>
+    <div class="grid-3" style="margin-top:1.5rem;">
+      <div style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); border-radius:10px; padding:0.85rem 1rem;">
+        <strong style="color:#fff; font-size:0.95rem;">1. Lire le CV</strong>
+        <p style="font-size:0.82rem; margin-top:0.25rem;">Docling + extraction structurée sans invention.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); border-radius:10px; padding:0.85rem 1rem;">
+        <strong style="color:#fff; font-size:0.95rem;">2. Trouver &amp; Classer</strong>
+        <p style="font-size:0.82rem; margin-top:0.25rem;">Recherche hybride (sens + mots exacts) puis reranking.</p>
+      </div>
+      <div style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); border-radius:10px; padding:0.85rem 1rem;">
+        <strong style="color:#fff; font-size:0.95rem;">3. Expliquer</strong>
+        <p style="font-size:0.82rem; margin-top:0.25rem;">Score calibré 0–100 et contrôle anti-hallucination.</p>
+      </div>
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Cœur IA &amp; Retrieval</span>
-    <span>Slide 13 / 39</span>
+    <span>Slide 14 / 42</span>
   </div>
 </section>
 
@@ -696,10 +801,13 @@
         </ul>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> (1) Docling lit les CV multi-colonnes sans mélanger le texte (et passe en OCR si c'est un scan). (2) Le garde-fou verbatim garantit 0 compétence inventée et le cache accélère la ré-analyse.
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Parsing &amp; Extraction de profil</span>
-    <span>Slide 14 / 39</span>
+    <span>Slide 15 / 42</span>
   </div>
 </section>
 
@@ -732,10 +840,13 @@
         </p>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> On met le CV et les offres dans le <strong>même gabarit</strong> pour que le modèle d'IA compare ce qui est comparable (poste avec poste, compétences avec compétences).
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Alignement sémantique CV / Offre</span>
-    <span>Slide 15 / 39</span>
+    <span>Slide 16 / 42</span>
   </div>
 </section>
 
@@ -764,10 +875,13 @@
         <p class="muted"><code>BM25Okapi</code> avec tokenisation dédiée (préserve <code>c++</code>, <code>c#</code>, supprime accents &amp; pluriels simples). Construit en mémoire depuis ChromaDB.</p>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> Le <strong>Dense</strong> comprend les synonymes (ex. <em>IA</em> ≈ <em>Machine Learning</em>), tandis que <strong>BM25</strong> repère les mots-clés exacts (ex. <em>Docker</em>, <em>C++</em>). La fusion RRF réunit le meilleur des deux.
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Retrieval Hybride</span>
-    <span>Slide 16 / 39</span>
+    <span>Slide 17 / 42</span>
   </div>
 </section>
 
@@ -801,10 +915,13 @@
         </ul>
       </div>
     </div>
+    <div class="card white accent" style="margin-top:0.85rem; padding:0.75rem 1.1rem; font-size:0.84rem;">
+      <strong>Points clés :</strong> Le Cross-Encoder relit en détail les 20 meilleures offres. La calibration (<code>T = 3.0</code>) évite les scores bloqués à 99% et les pénalités reflètent les écarts réels.
+    </div>
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Reranking &amp; Scoring calibré</span>
-    <span>Slide 17 / 39</span>
+    <span>Slide 18 / 42</span>
   </div>
 </section>
 
@@ -878,7 +995,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 3 — Graphe LangGraph</span>
-    <span>Slide 18 / 39</span>
+    <span>Slide 19 / 42</span>
   </div>
 </section>
 
@@ -896,7 +1013,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Architecture &amp; Infrastructure</span>
-    <span>Slide 19 / 39</span>
+    <span>Slide 20 / 42</span>
   </div>
 </section>
 
@@ -949,8 +1066,8 @@
         <text x="605" y="191" text-anchor="middle" font-size="11" fill="#E4F5EE">→ Rerank → Explain → Validate</text>
         <rect x="507" y="216" width="196" height="74" rx="6" fill="#fff" stroke="#B5651D"/>
         <text x="605" y="241" text-anchor="middle" font-size="12" font-weight="700" fill="#B5651D">Ollama Local (:11434)</text>
-        <text x="605" y="259" text-anchor="middle" font-size="11" fill="#5C636E">llama3.2:1b (Extraction)</text>
-        <text x="605" y="275" text-anchor="middle" font-size="11" fill="#5C636E">&amp; Explications structurées</text>
+        <text x="605" y="259" text-anchor="middle" font-size="11" fill="#5C636E">llama3.2:1b / mistral (LLM)</text>
+        <text x="605" y="275" text-anchor="middle" font-size="11" fill="#5C636E">Extraction &amp; Explications</text>
 
         <rect x="740" y="12" width="210" height="296" rx="10" fill="#F6F6F4" stroke="#E4E4E0"/>
         <text x="845" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#1F6F54">4. UI &amp; DÉPLOIEMENT</text>
@@ -970,7 +1087,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Architecture 4 couches</span>
-    <span>Slide 20 / 39</span>
+    <span>Slide 21 / 42</span>
   </div>
 </section>
 
@@ -1013,7 +1130,7 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Schéma relationnel &amp; vectoriel</span>
-    <span>Slide 21 / 39</span>
+    <span>Slide 22 / 42</span>
   </div>
 </section>
 
@@ -1047,14 +1164,75 @@
   </div>
   <div class="slide-footer">
     <span>Partie 4 — Ingénierie de performance</span>
-    <span>Slide 22 / 39</span>
+    <span>Slide 23 / 42</span>
   </div>
 </section>
 
-<!-- SLIDE 22 : PARTIE 5 COVER -->
-<section class="slide section-cover" data-note="Transition vers la Partie 5 : l'interface utilisateur JobMatch, ses choix ergonomiques et la démonstration.">
+<!-- PARTIE 5 COVER : AZURE CLOUD -->
+<section class="slide section-cover" data-note="Transition vers la Partie 5 : présentation de Microsoft Azure Cloud, de la mise en ligne de l'application et du scraping automatique quotidien à 1h du matin.">
   <div class="slide-top">
     <span class="kicker">Partie 5</span>
+    <span class="timing-pill">Cloud &amp; Automatisation</span>
+  </div>
+  <div class="slide-body">
+    <h1 style="font-size:clamp(2.2rem, 3.8vw, 3.2rem);">Déploiement Cloud &amp; Microsoft Azure</h1>
+    <p style="margin-top:0.8rem; max-width:72%; font-size:1.1rem;">
+      Hébergement en ligne de la plateforme JobMatch sur le cloud Microsoft Azure et actualisation automatique des offres chaque nuit.
+    </p>
+  </div>
+  <div class="slide-footer">
+    <span>Partie 5 — Déploiement Cloud &amp; Azure</span>
+    <span>Slide 24 / 42</span>
+  </div>
+</section>
+
+<!-- SLIDE AZURE : EXPLICATION AZURE CLOUD + EN LIGNE + SCRAPING 1H -->
+<section class="slide" data-note="Expliquer simplement ce qu'est Microsoft Azure Cloud, montrer que le site est accessible en ligne 24/7, et souligner que le scraping tourne automatiquement tous les jours à 1h du matin.">
+  <div class="slide-top">
+    <span class="kicker">Partie 5 · Microsoft Azure Cloud</span>
+    <span class="timing-pill">cv-reco-paris8.belgiumcentral.cloudapp.azure.com</span>
+  </div>
+  <div class="slide-body">
+    <h2>Microsoft Azure : Mise en ligne &amp; Scraping automatique</h2>
+    <div class="grid-3" style="gap:1.1rem;">
+      <div class="card accent">
+        <h3>Qu'est-ce qu'Azure Cloud ?</h3>
+        <p class="muted" style="font-size:0.88rem; margin-bottom:0.5rem;">
+          <strong>Microsoft Azure</strong> est une plateforme de <em>Cloud Computing</em> (informatique dans le nuage) qui fournit des serveurs virtuels, du stockage et du réseau à la demande.
+        </p>
+        <ul class="clean" style="font-size:0.84rem;">
+          <li>Évite d'héberger le projet sur un PC personnel.</li>
+          <li>Machine virtuelle hébergée en Europe (<code>belgiumcentral</code>).</li>
+        </ul>
+      </div>
+      <div class="card white accent">
+        <h3>Application accessible en ligne</h3>
+        <p class="muted" style="font-size:0.88rem; margin-bottom:0.6rem;">
+          L'ensemble de la plateforme (Streamlit + API Flask + PostgreSQL + ChromaDB + Ollama) est déployé et accessible <strong>24h/24 en ligne</strong> :
+        </p>
+        <p style="font-size:0.8rem; word-break:break-all;">
+          <code>https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/</code>
+        </p>
+      </div>
+      <div class="card orange">
+        <h3>Scraping automatique à 1h00</h3>
+        <div class="kpi-val orange" style="margin:0.2rem 0 0.4rem 0;">01:00</div>
+        <p class="muted" style="font-size:0.86rem;">
+          <strong>Tous les jours à 1h du matin</strong>, le serveur lance automatiquement le pipeline de scraping (<code>daily_scraper.py</code>) pour collecter, dédupliquer et indexer les nouvelles offres sans intervention humaine.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-footer">
+    <span>Partie 5 — Microsoft Azure Cloud &amp; Automatisation</span>
+    <span>Slide 25 / 42</span>
+  </div>
+</section>
+
+<!-- PARTIE 6 COVER (ex-Partie 5) -->
+<section class="slide section-cover" data-note="Transition vers la Partie 6 : l'interface utilisateur JobMatch, ses choix ergonomiques et la démonstration.">
+  <div class="slide-top">
+    <span class="kicker">Partie 6</span>
     <span class="timing-pill">Ergonomie &amp; Démonstration</span>
   </div>
   <div class="slide-body">
@@ -1064,15 +1242,15 @@
     </p>
   </div>
   <div class="slide-footer">
-    <span>Partie 5 — Ergonomie &amp; Démonstration</span>
-    <span>Slide 23 / 39</span>
+    <span>Partie 6 — Ergonomie &amp; Démonstration</span>
+    <span>Slide 26 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 23 : IDENTITÉ VISUELLE & 3 ONGLETS -->
 <section class="slide" data-note="Montrer comment l'interface Streamlit reprend exactement la charte que nous utilisons dans cette présentation, avec les 3 pages définies dans src/ui/app_streamlit.py.">
   <div class="slide-top">
-    <span class="kicker">Partie 5 · Interface JobMatch</span>
+    <span class="kicker">Partie 6 · Interface JobMatch</span>
     <span class="timing-pill">src/ui/app_streamlit.py &amp; i18n_theme.py</span>
   </div>
   <div class="slide-body">
@@ -1106,15 +1284,15 @@
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 5 — Ergonomie JobMatch</span>
-    <span>Slide 24 / 39</span>
+    <span>Partie 6 — Ergonomie JobMatch</span>
+    <span>Slide 27 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 25 : CAPTURES D'ÉCRAN — RECOMMANDATIONS & ANALYSE CV -->
 <section class="slide" data-note="Captures réelles de l'application JobMatch : accueil dépôt de CV, aperçu PDF en direct, récapitulatif du profil et offres recommandées avec score d'affinité.">
   <div class="slide-top">
-    <span class="kicker">Partie 5 · Captures de l'application</span>
+    <span class="kicker">Partie 6 · Captures de l'application</span>
     <span class="timing-pill">Onglet Recommandations</span>
   </div>
   <div class="slide-body">
@@ -1122,7 +1300,7 @@
     <div class="grid-3" style="align-items:center;">
       <div class="chart-wrap" style="flex-direction:column; padding:0.45rem;">
         <img src="assets_soutenance/ui_p11_1.png" alt="Page d'accueil Recommandations JobMatch" style="max-height:46vh;" />
-        <span class="muted" style="font-size:0.74rem; margin-top:0.35rem;">1. Dépôt CV, filtres &amp; Clair/Sombre, FR/EN</span>
+        <span class="muted" style="font-size:0.74rem; margin-top:0.35rem;">1. Accueil JobMatch : dépôt CV, filtres &amp; workflow</span>
       </div>
       <div class="chart-wrap" style="flex-direction:column; padding:0.45rem;">
         <img src="assets_soutenance/ui_p12_1.png" alt="Aperçu PDF et analyse du CV en cours" style="max-height:46vh;" />
@@ -1135,15 +1313,15 @@
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 5 — Captures d'écran (Recommandations)</span>
-    <span>Slide 25 / 39</span>
+    <span>Partie 6 — Captures d'écran (Recommandations)</span>
+    <span>Slide 28 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 26 : CAPTURES D'ÉCRAN — OFFRES & MISE À JOUR -->
 <section class="slide" data-note="Captures réelles des onglets Offres (statistiques + tableau filtrable) et Mise à jour (collecte par domaine et rapport).">
   <div class="slide-top">
-    <span class="kicker">Partie 5 · Captures de l'application</span>
+    <span class="kicker">Partie 6 · Captures de l'application</span>
     <span class="timing-pill">Onglets Offres &amp; Mise à jour</span>
   </div>
   <div class="slide-body">
@@ -1160,15 +1338,15 @@
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 5 — Captures d'écran (Offres &amp; Mise à jour)</span>
-    <span>Slide 26 / 39</span>
+    <span>Partie 6 — Captures d'écran (Offres &amp; Mise à jour)</span>
+    <span>Slide 29 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 24 : SCÉNARIO DE DÉMONSTRATION LIVE -->
 <section class="slide" data-note="Si le réseau fonctionne pendant la soutenance, faire la démo live sur https://cv-reco-paris8.belgiumcentral.cloudapp.azure.com/. Sinon suivre ces 4 étapes préparées.">
   <div class="slide-top">
-    <span class="kicker">Partie 5 · Démonstration</span>
+    <span class="kicker">Partie 6 · Démonstration</span>
     <span class="timing-pill">cv-reco-paris8.belgiumcentral.cloudapp.azure.com</span>
   </div>
   <div class="slide-body">
@@ -1197,15 +1375,15 @@
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 5 — Scénario de démo</span>
-    <span>Slide 27 / 39</span>
+    <span>Partie 6 — Scénario de démo</span>
+    <span>Slide 30 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 25 : PARTIE 6 COVER -->
-<section class="slide section-cover" data-note="Transition vers la Partie 6 : évaluation quantitative, benchmarks et limites honnêtes du projet.">
+<section class="slide section-cover" data-note="Transition vers la Partie 7 : évaluation quantitative, benchmarks et limites honnêtes du projet.">
   <div class="slide-top">
-    <span class="kicker">Partie 6</span>
+    <span class="kicker">Partie 7</span>
     <span class="timing-pill">Évaluation scientifique</span>
   </div>
   <div class="slide-body">
@@ -1215,15 +1393,15 @@
     </p>
   </div>
   <div class="slide-footer">
-    <span>Partie 6 — Évaluation scientifique</span>
-    <span>Slide 28 / 39</span>
+    <span>Partie 7 — Évaluation scientifique</span>
+    <span>Slide 31 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 26 : AUDIT DE ROBUSTESSE 76.8 / 100 -->
 <section class="slide" data-note="Présenter le score global 76.8 / 100 sur 4 axes de 25 points. Souligner le 25/25 sur le dataset, 22.2/25 sur ChromaDB, et expliquer le 12.5/25 sur les URLs (50% joignables à 282.89 ms car expiration/protection anti-bot des sites sources).">
   <div class="slide-top">
-    <span class="kicker">Partie 6 · Audit Global</span>
+    <span class="kicker">Partie 7 · Audit Global</span>
     <span class="timing-pill">scripts/audit_pipeline_robustness.py</span>
   </div>
   <div class="slide-body">
@@ -1233,15 +1411,15 @@
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 6 — Audit : 16 URLs testées (50.0% actives, latence moyenne 282.89 ms)</span>
-    <span>Slide 29 / 39</span>
+    <span>Partie 7 — Audit : 16 URLs testées (50.0% actives, latence moyenne 282.89 ms)</span>
+    <span>Slide 32 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 27 : MÉTRIQUES RETRIEVAL & FASTEMBED -->
 <section class="slide" data-note="Chiffres exacts de RAPPORT_AUDIT_PIPELINE.md et README.md : MRR 0.812, Top-1 62.5%, Top-3 et Top-5 100.0%, latence cosinus 463.02 ms. Et le gain majeur FastEmbed (~500 ms/doc vs 25-30s Ollama HTTP).">
   <div class="slide-top">
-    <span class="kicker">Partie 6 · Recherche Vectorielle</span>
+    <span class="kicker">Partie 7 · Recherche Vectorielle</span>
     <span class="timing-pill">RAPPORT_AUDIT_PIPELINE.md &amp; README.md</span>
   </div>
   <div class="slide-body">
@@ -1251,15 +1429,15 @@
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 6 — Précision Top-3 &amp; Top-5 : 100.0% | MRR : 0.812</span>
-    <span>Slide 30 / 39</span>
+    <span>Partie 7 — Précision Top-3 &amp; Top-5 : 100.0% | MRR : 0.812</span>
+    <span>Slide 33 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 28 : LATENCES CPU & SUITE DE TESTS -->
 <section class="slide" data-note="Chiffres mesurés sur CPU avec un CV synthétique (README.md §10) et état exact des tests unitaires (17 fichiers, 283 tests en ~20s sur 24 fichiers de tests au total).">
   <div class="slide-top">
-    <span class="kicker">Partie 6 · Latences &amp; Qualité Logicielle</span>
+    <span class="kicker">Partie 7 · Latences &amp; Qualité Logicielle</span>
     <span class="timing-pill">README.md §10 &amp; §12</span>
   </div>
   <div class="slide-body">
@@ -1274,15 +1452,15 @@
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 6 — Benchmarks CPU &amp; Tests</span>
-    <span>Slide 31 / 39</span>
+    <span>Partie 7 — Benchmarks CPU &amp; Tests</span>
+    <span>Slide 34 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 32 : PARTIE 7 COVER — EXTRAITS DE CODE -->
-<section class="slide section-cover" data-note="Transition vers la Partie 7 : présentation de 4 extraits de code représentatifs de notre architecture (déduplication MD5, extraction GLiNER, fusion RRF et graphe LangGraph).">
+<section class="slide section-cover" data-note="Transition vers la Partie 8 : présentation de 4 extraits de code représentatifs de notre architecture (déduplication MD5, extraction GLiNER, fusion RRF et graphe LangGraph).">
   <div class="slide-top">
-    <span class="kicker">Partie 7</span>
+    <span class="kicker">Partie 8</span>
     <span class="timing-pill">Au cœur de l'implémentation</span>
   </div>
   <div class="slide-body">
@@ -1292,15 +1470,15 @@
     </p>
   </div>
   <div class="slide-footer">
-    <span>Partie 7 — Extraits de code clés</span>
-    <span>Slide 32 / 39</span>
+    <span>Partie 8 — Extraits de code clés</span>
+    <span>Slide 35 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 33 : CODE CLÉ 1/2 — DONNÉES & EXTRACTION -->
 <section class="slide" data-note="Extraits réels de src/pipeline/deduplication.py (hash MD5 déterministe sans date) et src/parsers/gliner_extractor.py (extraction Zero-Shot avec coupure propre sur limite de mot).">
   <div class="slide-top">
-    <span class="kicker">Partie 7 · Données &amp; Extraction</span>
+    <span class="kicker">Partie 8 · Données &amp; Extraction</span>
     <span class="timing-pill">deduplication.py &amp; gliner_extractor.py</span>
   </div>
   <div class="slide-body">
@@ -1337,15 +1515,15 @@ entities = self.model.predict_entities(
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 7 — Extraits de code (Collecte &amp; Enrichissement)</span>
-    <span>Slide 33 / 39</span>
+    <span>Partie 8 — Extraits de code (Collecte &amp; Enrichissement)</span>
+    <span>Slide 36 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 34 : CODE CLÉ 2/2 — MOTEUR IA & LANGGRAPH -->
 <section class="slide" data-note="Extraits réels de src/retrieval/hybrid_retriever.py (fusion RRF pondérée Dense alpha=0.65 + BM25) et src/agents/recommend_graph.py (graphe LangGraph avec nœud validate anti-hallucination).">
   <div class="slide-top">
-    <span class="kicker">Partie 7 · Moteur IA &amp; Orchestration</span>
+    <span class="kicker">Partie 8 · Moteur IA &amp; Orchestration</span>
     <span class="timing-pill">hybrid_retriever.py &amp; recommend_graph.py</span>
   </div>
   <div class="slide-body">
@@ -1378,15 +1556,15 @@ g.add_edge(<span class="code-str">"explain"</span>, <span class="code-str">"vali
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 7 — Extraits de code (Retrieval &amp; LangGraph)</span>
-    <span>Slide 34 / 39</span>
+    <span>Partie 8 — Extraits de code (Retrieval &amp; LangGraph)</span>
+    <span>Slide 37 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 35 : PARTIE 8 COVER — NOS IMPRESSIONS PERSONNELLES -->
 <section class="slide section-cover" data-note="Transition vers nos impressions personnelles et le bilan humain de l'équipe.">
   <div class="slide-top">
-    <span class="kicker">Partie 8</span>
+    <span class="kicker">Partie 9</span>
     <span class="timing-pill">Bilan humain &amp; technique</span>
   </div>
   <div class="slide-body">
@@ -1396,15 +1574,15 @@ g.add_edge(<span class="code-str">"explain"</span>, <span class="code-str">"vali
     </p>
   </div>
   <div class="slide-footer">
-    <span>Partie 8 — Nos impressions personnelles</span>
-    <span>Slide 35 / 39</span>
+    <span>Partie 9 — Nos impressions personnelles</span>
+    <span>Slide 38 / 42</span>
   </div>
 </section>
 
 <!-- SLIDE 36 : PARTIE 8 — IMPRESSIONS PERSONNELLES -->
 <section class="slide" data-note="Retours d'expérience individuels et répartition réelle des contributions (Soutenance 2, slides 19 & 28).">
   <div class="slide-top">
-    <span class="kicker">Partie 8 · Retours d'expérience</span>
+    <span class="kicker">Partie 9 · Retours d'expérience</span>
     <span class="timing-pill">Bilan humain &amp; technique</span>
   </div>
   <div class="slide-body">
@@ -1413,33 +1591,33 @@ g.add_edge(<span class="code-str">"explain"</span>, <span class="code-str">"vali
       <div class="card accent" style="padding:0.9rem;">
         <h3 style="font-size:0.92rem;">Steve</h3>
         <p style="font-size:0.78rem; font-style:italic; color:var(--jm-accent); margin-bottom:0.35rem;">« Excellent projet et très bonne équipe »</p>
-        <p class="muted" style="font-size:0.78rem;">Phases 0 &amp; 1 : chaîne de données, FastEmbed ONNX, normalisation &amp; Azure.</p>
+        <p class="muted" style="font-size:0.78rem;">Phases 0 &amp; 1 : chaîne de données, FastEmbed ONNX, Azure, <span style="color:var(--jm-accent); font-weight:600;">Docker</span> &amp; interface.</p>
       </div>
       <div class="card accent" style="padding:0.9rem;">
         <h3 style="font-size:0.92rem;">Adrien</h3>
-        <p class="muted" style="font-size:0.8rem;">Phases 0 &amp; 1 : scraping multi-sources, nettoyage, extraction GLiNER et indexation vectorielle.</p>
+        <p class="muted" style="font-size:0.78rem;">Phases 0 &amp; 1 : scraping multi-sources, nettoyage, GLiNER, indexation &amp; interface.</p>
       </div>
       <div class="card accent" style="padding:0.9rem;">
         <h3 style="font-size:0.92rem;">Rania</h3>
-        <p class="muted" style="font-size:0.8rem;">Phases 2 &amp; 3 : graphe LangGraph, retrieval hybride, cross-encoder, explicabilité et correctifs qualité.</p>
+        <p class="muted" style="font-size:0.78rem;">Phases 2 &amp; 3 : graphe LangGraph, retrieval hybride, reranker, explicabilité &amp; interface.</p>
       </div>
       <div class="card accent" style="padding:0.9rem;">
         <h3 style="font-size:0.92rem;">Ibtissam</h3>
         <p style="font-size:0.78rem; font-style:italic; color:var(--jm-accent); margin-bottom:0.35rem;">« Rend la recherche plus ciblée et personnalisée »</p>
-        <p class="muted" style="font-size:0.78rem;">Lettre de motivation FR/EN, débogage du site et tests.</p>
+        <p class="muted" style="font-size:0.78rem;">Lettre de motivation FR/EN, interface, débogage du site &amp; tests.</p>
       </div>
       <div class="card accent" style="padding:0.9rem;">
         <h3 style="font-size:0.92rem;">Caroline</h3>
-        <p class="muted" style="font-size:0.8rem;">Phase finale : débogage, amélioration de l'interface Streamlit et tests de fiabilité.</p>
+        <p class="muted" style="font-size:0.78rem;">Phase finale : <span style="color:var(--jm-accent); font-weight:600;">Docker</span>, amélioration de l'interface, débogage et tests de fiabilité.</p>
       </div>
     </div>
     <div class="card" style="margin-top:1rem;">
-      <strong>Enseignement collectif :</strong> En IA appliquée, la robustesse vient autant du code déterministe (garde-fous verbatim, regex, cache, validation) que des modèles neuronaux.
+      <strong>Bilan d'équipe — Excellent projet et très bonne équipe :</strong> chacun a contribué à l'<strong>interface JobMatch</strong> en plus de ses briques IA/données. La robustesse vient autant du code déterministe que des modèles neuronaux.
     </div>
   </div>
   <div class="slide-footer">
-    <span>Partie 8 — Impressions de l'équipe</span>
-    <span>Slide 36 / 39</span>
+    <span>Partie 9 — Impressions de l'équipe</span>
+    <span>Slide 39 / 42</span>
   </div>
 </section>
 
@@ -1457,7 +1635,7 @@ g.add_edge(<span class="code-str">"explain"</span>, <span class="code-str">"vali
   </div>
   <div class="slide-footer">
     <span>Conclusion &amp; Perspectives</span>
-    <span>Slide 37 / 39</span>
+    <span>Slide 40 / 42</span>
   </div>
 </section>
 
@@ -1490,7 +1668,7 @@ g.add_edge(<span class="code-str">"explain"</span>, <span class="code-str">"vali
   </div>
   <div class="slide-footer">
     <span>Conclusion &amp; Perspectives</span>
-    <span>Slide 38 / 39</span>
+    <span>Slide 41 / 42</span>
   </div>
 </section>
 
@@ -1531,7 +1709,7 @@ g.add_edge(<span class="code-str">"explain"</span>, <span class="code-str">"vali
   </div>
   <div class="slide-footer">
     <span><span class="brand-dot"></span>JobMatch — Fin de la soutenance</span>
-    <span>Slide 39 / 39</span>
+    <span>Slide 42 / 42</span>
   </div>
 </section>
 
@@ -1541,7 +1719,7 @@ g.add_edge(<span class="code-str">"explain"</span>, <span class="code-str">"vali
 
 <div class="controls">
   <button onclick="prevSlide()" title="Précédent (←)">◀</button>
-  <span id="counter">1 / 39</span>
+  <span id="counter">1 / 42</span>
   <button onclick="nextSlide()" title="Suivant (→)">▶</button>
   <button onclick="toggleNotes()" title="Notes orateur (N)">Notes</button>
   <button onclick="toggleFullscreen()" title="Plein écran (F)">⛶</button>
