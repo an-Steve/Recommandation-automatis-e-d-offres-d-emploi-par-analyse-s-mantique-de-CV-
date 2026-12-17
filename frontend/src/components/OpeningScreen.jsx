@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Briefcase, ArrowRight } from "lucide-react";
+import { Briefcase } from "lucide-react";
 
 const LOADING_STEPS = [
   "Initialisation de l'interface JobMatch...",
@@ -33,13 +33,6 @@ export default function OpeningScreen({ onComplete }) {
     return () => clearInterval(timer);
   }, [onComplete]);
 
-  const handleSkip = () => {
-    setIsFading(true);
-    setTimeout(() => {
-      onComplete();
-    }, 250);
-  };
-
   const stepIndex = Math.min(
     LOADING_STEPS.length - 1,
     Math.floor((progress / 100) * LOADING_STEPS.length)
@@ -58,18 +51,10 @@ export default function OpeningScreen({ onComplete }) {
       </div>
 
       {/* En-tête discret */}
-      <div className="relative z-10 w-full max-w-4xl flex items-center justify-between text-xs text-[#666666]">
+      <div className="relative z-10 w-full max-w-4xl flex items-center justify-center text-xs text-[#666666]">
         <span className="font-medium text-[#1F6F54]">
           Master 2 Intelligence Artificielle — Paris 8
         </span>
-        <button
-          type="button"
-          onClick={handleSkip}
-          className="inline-flex items-center gap-1 text-[#555555] hover:text-[#1F6F54] font-medium transition-colors cursor-pointer"
-        >
-          <span>Passer</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
       </div>
 
       {/* Centre : Logo, Titre & Barre de chargement */}
