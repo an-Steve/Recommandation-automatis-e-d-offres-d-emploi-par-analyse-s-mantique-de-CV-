@@ -405,10 +405,48 @@
   </div>
   <div class="slide-body">
     <h2>Langages, Modèles &amp; Outils utilisés</h2>
+    <div style="display:flex; flex-wrap:wrap; gap:0.55rem; margin-bottom:0.85rem;">
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#3776AB"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#FFD43B">Py</text></svg>
+        Python 3.11
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#336791"/><text x="12" y="16" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">SQL</text></svg>
+        PostgreSQL 16
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#E34F26"/><text x="12" y="16" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff">&lt;/&gt;</text></svg>
+        HTML / CSS / JS
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FF4B4B"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">S</text></svg>
+        Streamlit &amp; Flask
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#EE4C2C"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">PT</text></svg>
+        PyTorch &amp; ONNX
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#1F6F54"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">LG</text></svg>
+        LangGraph &amp; Ollama
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#2496ED"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">Dk</text></svg>
+        Docker
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#0078D4"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">Az</text></svg>
+        Microsoft Azure
+      </span>
+      <span class="card white" style="display:inline-flex; align-items:center; gap:0.45rem; padding:0.35rem 0.7rem; border-radius:8px; font-size:0.82rem; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#181717"/><text x="12" y="16" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">Git</text></svg>
+        Git / GitHub
+      </span>
+    </div>
     <div class="grid-3" style="gap:0.95rem;">
       <div class="card accent">
         <h3>Langages &amp; Web / API</h3>
-        <ul class="clean" style="font-size:0.84rem;">
+        <ul class="clean" style="font-size:0.82rem;">
           <li><strong>Python 3.11</strong> (cœur du projet, scripts &amp; tests)</li>
           <li><strong>SQL</strong> (PostgreSQL) · <strong>HTML / CSS / JS</strong> (supports)</li>
           <li><strong>Flask</strong> &amp; <strong>Flask-CORS</strong> (API REST :5000)</li>
@@ -418,7 +456,7 @@
       </div>
       <div class="card accent">
         <h3>IA, NLP &amp; Retrieval</h3>
-        <ul class="clean" style="font-size:0.84rem;">
+        <ul class="clean" style="font-size:0.82rem;">
           <li><strong>Docling</strong> &amp; <strong>PyPDF</strong> (parsing CV PDF/DOCX + OCR)</li>
           <li><strong>spaCy</strong> (<code>fr_core_news_sm</code>) &amp; <strong>GLiNER</strong> (Zero-Shot)</li>
           <li><strong>Ollama</strong> (<code>llama3.2:1b</code>, <code>mistral</code>) &amp; <strong>LangChain / LangGraph</strong></li>
@@ -428,12 +466,12 @@
       </div>
       <div class="card accent">
         <h3>Données, Scraping &amp; Infra</h3>
-        <ul class="clean" style="font-size:0.84rem;">
+        <ul class="clean" style="font-size:0.82rem;">
           <li><strong>PostgreSQL 16</strong> + <strong>SQLAlchemy 2</strong> (stockage SQL)</li>
           <li><strong>ChromaDB</strong> (base vectorielle HNSW)</li>
           <li><strong>JobSpy</strong>, <strong>BeautifulSoup4</strong>, <strong>Requests</strong> (scraping)</li>
           <li><strong>Pandas</strong>, <strong>NumPy</strong>, <strong>Pytest</strong> (data &amp; 283 tests)</li>
-          <li><strong>Microsoft Azure</strong>, <strong>Git / GitHub</strong> &amp; <strong>VS Code</strong></li>
+          <li><strong>Docker</strong>, <strong>Microsoft Azure</strong>, <strong>Git / GitHub</strong> &amp; <strong>VS Code</strong></li>
         </ul>
       </div>
     </div>
