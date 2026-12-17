@@ -203,7 +203,7 @@ export default function OffresView() {
 
         {/* Sites */}
         <div>
-          <div className="flex items-center justify-between mb-1">
+          <div className="flex items-baseline gap-2 mb-1">
             <label className="text-xs font-semibold text-[#1A1A1A]">Site</label>
             <span className="text-[11px] text-[#777777]">Aucun choix : tous les sites.</span>
           </div>
